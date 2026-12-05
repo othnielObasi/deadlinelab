@@ -69,6 +69,16 @@ else
     [ $ok -eq 1 ] && pass "all seven target programs compile with -Werror (against the QNX stub)"
 fi
 
+# The QNX build's own rules must cover every program. A dry run needs no QNX
+# tools, so this catches a broken target/Makefile before anyone reaches a target.
+# -B: list every build command even when the binaries are already up to date.
+if quiet make -n -B -C target QCC_VARIANT=gcc_ntox86_64 ARCH=x86_64 all \
+   && [ "$(grep -c -- '-o bin/x86_64/' "$WORK/out")" -eq 8 ]; then
+    pass "QNX build rules cover all seven programs and libdlab_preload.so (make -n)"
+else
+    fail "QNX build rules (make -n -C target all)"; last_lines
+fi
+
 ok=1
 for s in scripts/*.sh; do
     shell=sh; head -n 1 "$s" | grep -q bash && shell=bash      # target scripts are plain sh

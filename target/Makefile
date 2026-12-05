@@ -34,7 +34,18 @@ $(BIN):
 	mkdir -p $@
 
 # Every program links the recording library; recording stays off unless DLAB_RECORD=1.
-$(BIN)/%: workload/%/%.c $(LIB_SRC) $(HEADERS) | $(BIN)
+# One rule per program: a pattern rule like workload/%/%.c cannot work, because
+# make substitutes only the first % in a prerequisite.
+$(BIN)/estop-sensor: workload/estop-sensor/estop-sensor.c $(LIB_SRC) $(HEADERS) | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
+
+$(BIN)/estop-controller: workload/estop-controller/estop-controller.c $(LIB_SRC) $(HEADERS) | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
+
+$(BIN)/estop-actuator: workload/estop-actuator/estop-actuator.c $(LIB_SRC) $(HEADERS) | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
+
+$(BIN)/log-server: workload/log-server/log-server.c $(LIB_SRC) $(HEADERS) | $(BIN)
 	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
 
 $(BIN)/dlab-fault: dlab-fault/dlab-fault.c $(LIB_SRC) $(HEADERS) | $(BIN)

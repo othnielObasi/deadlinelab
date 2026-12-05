@@ -97,12 +97,19 @@ static void test_receive_reply_pulse_and_mark(void)
     unsigned char buf[16];
     CHECK(MsgReceive(3, buf, sizeof buf, NULL) == 77);
     CHECK(MsgReply(77, 0, NULL, 0) == 0 && fake.last_rcvid == 77);
-    CHECK(MsgSendPulse(6, 20, 5, 99) == 0);
+    /* Regression: QNX 8.0 declares the pulse value as long. A value that needs
+       more than 32 bits must reach the kernel and the recording intact. */
+    const long big = 0x123456789L;
+    CHECK(MsgSendPulse(6, 20, 5, big) == 0 && fake.last_pulse_value == big);
     dlab_rec_mark(1, 4321);
 
     CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_RECEIVE && ev.id == 3 && ev.status == 77 && ev.payload[2] == 3);
     CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_REPLY && ev.id == 77 && ev.status == 0);
-    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_PULSE && ev.id == 6 && ev.status == 20 && ev.len == 8);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_PULSE && ev.id == 6 && ev.status == 20 && ev.len == 16);
+    int32_t code; int64_t value;                           /* payload: int32 code, int32 0, int64 value */
+    memcpy(&code, ev.payload, sizeof code);
+    memcpy(&value, ev.payload + 8, sizeof value);
+    CHECK(code == 5 && value == big);
     CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_MARK && ev.id == 1 && ev.status == 4321);
     dlab_ring_close(r);
 }

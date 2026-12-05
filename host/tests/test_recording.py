@@ -232,6 +232,28 @@ def test_preload_names_from_dlab_component_and_can_be_switched_off(tmp_path, hos
     assert sum(1 for e in load_recording(out).events if e.kind == "send") == 2
 
 
+def test_preload_leaves_the_programs_environment_alone(tmp_path, host_tools):
+    # Regression (found preparing gate 6b on QNX): the preload library set
+    # DLAB_RECORD=1 for the whole process before main() ran, so a program with
+    # DeadlineLab's wrappers built in (the e-stop programs call dlab_rec_init)
+    # switched its own recording on as well, and every message was recorded twice.
+    name = unique("unit-env")
+    out = tmp_path / "env.dlr"
+    rec = start_recorder(host_tools, [name], out)
+    env = dict(os.environ, LD_PRELOAD=str(host_tools / "libdlab_preload.so"), DLAB_QUIET="1",
+               DLAB_COMPONENT=name)
+    env.pop("DLAB_RECORD", None)
+    seen = subprocess.run([str(host_tools / "preload_victim"), "env"], env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    assert seen == "(unset)"
+    env["DLAB_RECORD"] = "1"                                      # a value the user set is kept
+    seen = subprocess.run([str(host_tools / "preload_victim"), "env"], env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    assert seen == "1"
+    code, err = stop(rec)
+    assert code == 0, err
+
+
 def test_record_everything_finds_programs_without_a_list(tmp_path, host_tools):
     # --all removes rings left by earlier runs, then records every program
     # that starts recording, linked or preloaded.

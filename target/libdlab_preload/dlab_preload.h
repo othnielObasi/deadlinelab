@@ -12,7 +12,7 @@ typedef struct {
     long    (*send)(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
     rcvid_t (*receive)(int chid, void *msg, size_t bytes, struct _msg_info *info);
     int     (*reply)(rcvid_t rcvid, long status, const void *msg, size_t bytes);
-    int     (*pulse)(int coid, int priority, int code, int value);
+    int     (*pulse)(int coid, int priority, int code, long value);
 } dlab_real_t;
 
 extern dlab_real_t dlab_real;

@@ -5,6 +5,7 @@
  * without a rebuild, and that results and errno pass through unchanged.
  *
  * Usage: preload_victim <messages> [fork]
+ *        preload_victim env     print DLAB_RECORD as this program sees it, or "(unset)"
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <errno.h>
@@ -34,6 +35,11 @@ static int send_all(int n, int32_t who)
 
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "env") == 0) {
+        const char *v = getenv("DLAB_RECORD");
+        printf("%s\n", v != NULL ? v : "(unset)");
+        return 0;
+    }
     int n = argc > 1 ? atoi(argv[1]) : 10;
     if (argc > 2 && strcmp(argv[2], "fork") == 0) {
         pid_t child = fork();

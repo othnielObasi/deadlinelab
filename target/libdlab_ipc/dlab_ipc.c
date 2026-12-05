@@ -187,11 +187,13 @@ int dlab_MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes)
     return REAL_MsgReply(rcvid, status, msg, bytes);
 }
 
-int dlab_MsgSendPulse(int coid, int priority, int code, int value)
+int dlab_MsgSendPulse(int coid, int priority, int code, long value)
 {
     if (g_on) {
-        int32_t pulse[2] = { code, value };
-        rec(DLAB_EV_PULSE, coid, priority, pulse, sizeof pulse);
+        /* Payload: int32 code, int32 0, int64 value. The value is a long on
+           QNX 8.0, so all 64 bits are kept. */
+        struct { int32_t code; int32_t zero; int64_t value; } pulse = { code, 0, value };
+        rec(DLAB_EV_PULSE, coid, priority, &pulse, sizeof pulse);
     }
     return REAL_MsgSendPulse(coid, priority, code, value);
 }

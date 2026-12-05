@@ -37,5 +37,5 @@ rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info)
     return fake.receive_rcvid;
 }
 int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes) { (void)msg; (void)bytes; fake.replies++; fake.last_rcvid = rcvid; fake.last_status = status; return 0; }
-int MsgSendPulse(int coid, int priority, int code, int value) { (void)coid; (void)priority; (void)code; (void)value; fake.pulses++; return 0; }
+int MsgSendPulse(int coid, int priority, int code, long value) { (void)coid; (void)priority; (void)code; fake.pulses++; fake.last_pulse_value = value; return 0; }
 int ThreadCtl(int cmd, void *data) { (void)cmd; (void)data; return 0; }

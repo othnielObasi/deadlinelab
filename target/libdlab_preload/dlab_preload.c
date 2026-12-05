@@ -100,7 +100,6 @@ static void dlab_preload_start(void)
     if (flag != NULL && strcmp(flag, "0") == 0) {
         return;                                  /* explicitly off */
     }
-    setenv("DLAB_RECORD", "1", 1);
     char name[DLAB_COMPONENT_MAX];
     const char *given = getenv("DLAB_COMPONENT");
     if (given != NULL && given[0] != '\0') {
@@ -109,7 +108,17 @@ static void dlab_preload_start(void)
         program_name(name, sizeof name);
     }
     sanitise(name);
-    if (dlab_rec_init(name) == 1 && getenv("DLAB_QUIET") == NULL) {
+    /* dlab_rec_init() records only when DLAB_RECORD=1. Set it for that call
+       alone, then give the program its environment back unchanged: a program
+       with DeadlineLab's wrappers built in (dlab_rec_init in its main) must not
+       switch its own recording on too, or every message is recorded twice. */
+    char saved[32];
+    int was_set = flag != NULL;
+    if (was_set) snprintf(saved, sizeof saved, "%s", flag);   /* setenv may invalidate flag */
+    setenv("DLAB_RECORD", "1", 1);
+    int rc = dlab_rec_init(name);
+    if (was_set) setenv("DLAB_RECORD", saved, 1); else unsetenv("DLAB_RECORD");
+    if (rc == 1 && getenv("DLAB_QUIET") == NULL) {
         fprintf(stderr, "dlab-preload: recording %s (pid %d)\n", name, (int)getpid());
     }
 }
@@ -132,7 +141,7 @@ int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes)
     return dlab_MsgReply(rcvid, status, msg, bytes);
 }
 
-int MsgSendPulse(int coid, int priority, int code, int value)
+int MsgSendPulse(int coid, int priority, int code, long value)
 {
     resolve();
     return dlab_MsgSendPulse(coid, priority, code, value);

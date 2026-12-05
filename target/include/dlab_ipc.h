@@ -36,7 +36,7 @@ int dlab_rec_enabled(void);
 long    dlab_MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
 rcvid_t dlab_MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info);
 int     dlab_MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes);
-int     dlab_MsgSendPulse(int coid, int priority, int code, int value);
+int     dlab_MsgSendPulse(int coid, int priority, int code, long value);   /* QNX 8.0: value is long */
 
 #ifndef DLAB_IPC_NO_REDIRECT
 #define MsgSend      dlab_MsgSend

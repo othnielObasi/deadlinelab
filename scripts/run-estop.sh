@@ -10,11 +10,16 @@
 # Results:  /tmp/dlab/results-<mode>.jsonl    (one line per trial)
 #           /tmp/dlab/faults-<mode>.jsonl     (every CPU-hog burst)
 #           /tmp/dlab/recording-<mode>.dlr    (every message, when RECORD=1)
+#           /tmp/dlab/preload-run-<mode>.dlr  (every message, when RECORD=preload)
 #
 # Tunables (environment variables):
 #   TRIALS=10000  PERIOD_MS=10  DEADLINE_US=5000  CPU=0
 #   HOG_BURST_US=6000  HOG_PPM=10000 (1% of periods)  SEED=42  BIN=<script dir>
 #   RECORD=0           set to 1 to record every message with dlab-recorder
+#                      (the wrappers built into each program), or to preload to
+#                      record the programs from outside, as if they were not built
+#                      with DeadlineLab: their own recording stays off,
+#                      libdlab_preload.so records them, dlab-recorder --all collects
 #
 # SPDX-License-Identifier: Apache-2.0
 
@@ -64,14 +69,8 @@ wait_for() {
 
 echo "DeadlineLab e-stop: mode=$MODE trials=$TRIALS deadline=${DEADLINE_US}us cpu=$CPU hog=${HOG_BURST_US}us@${HOG_PPM}ppm seed=$SEED record=$RECORD"
 
-if [ "$RECORD" = "1" ]; then
-    export DLAB_RECORD=1
-    # Low priority and not pinned: the recorder must never compete with the workload.
-    "$BIN/dlab-recorder" --components estop-sensor,estop-controller,estop-actuator,log-server \
-        --out "/tmp/dlab/recording-$MODE.dlr" --label "estop-$MODE" --priority 8 \
-        --ready /tmp/dlab/recorder.ready &
-    REC_PID=$!
-    # Start the components only once the recorder has cleared old rings and is listening.
+# Start the components only once the recorder has cleared old rings and is listening.
+wait_recorder_ready() {
     n=0
     while [ ! -f /tmp/dlab/recorder.ready ]; do
         n=$((n + 1))
@@ -80,18 +79,43 @@ if [ "$RECORD" = "1" ]; then
         fi
         sleep 1
     done
-else
+}
+
+# PRE goes in front of the four e-stop programs only (not this script or its
+# helpers), so RECORD=preload records exactly what the built-in wrappers would.
+PRE=""
+case "$RECORD" in
+  1)
+    export DLAB_RECORD=1
+    # Low priority and not pinned: the recorder must never compete with the workload.
+    "$BIN/dlab-recorder" --components estop-sensor,estop-controller,estop-actuator,log-server \
+        --out "/tmp/dlab/recording-$MODE.dlr" --label "estop-$MODE" --priority 8 \
+        --ready /tmp/dlab/recorder.ready &
+    REC_PID=$!
+    wait_recorder_ready ;;
+  preload)
     unset DLAB_RECORD
-fi
+    PRELOAD_LIB="$(cd "$BIN" && pwd)/libdlab_preload.so"
+    if [ ! -f "$PRELOAD_LIB" ]; then echo "error: $PRELOAD_LIB not found" >&2; exit 1; fi
+    PRE="env LD_PRELOAD=$PRELOAD_LIB DLAB_QUIET=1"
+    "$BIN/dlab-recorder" --all --out "/tmp/dlab/preload-run-$MODE.dlr" --label "preload-estop-$MODE" \
+        --priority 8 --ready /tmp/dlab/recorder.ready &
+    REC_PID=$!
+    wait_recorder_ready ;;
+  0)
+    unset DLAB_RECORD ;;
+  *)
+    echo "error: RECORD must be 0, 1 or preload, not '$RECORD'" >&2; exit 2 ;;
+esac
 
 # Priorities: sensor 45 > controller 40 = actuator 40 > CPU hog 30 > log server 10
-"$BIN/log-server" --priority 10 --cpu "$CPU" --work-us 200 $SERVER_FLAGS &
+$PRE "$BIN/log-server" --priority 10 --cpu "$CPU" --work-us 200 $SERVER_FLAGS &
 PIDS="$PIDS $!"
-"$BIN/estop-actuator" --priority 40 --cpu "$CPU" --deadline-us "$DEADLINE_US" \
+$PRE "$BIN/estop-actuator" --priority 40 --cpu "$CPU" --deadline-us "$DEADLINE_US" \
     --max-trials "$TRIALS" --label "estop-$MODE" --out "/tmp/dlab/results-$MODE.jsonl" &
 ACT_PID=$!
 PIDS="$PIDS $ACT_PID"
-"$BIN/estop-controller" --priority 40 --cpu "$CPU" --compute-us 300 &
+$PRE "$BIN/estop-controller" --priority 40 --cpu "$CPU" --compute-us 300 &
 PIDS="$PIDS $!"
 # The hog's 7 ms period deliberately differs from the sensor's 10 ms, so
 # bursts drift across every phase of the control cycle.
@@ -101,7 +125,7 @@ PIDS="$PIDS $!"
 FAULT_PID=$!
 PIDS="$PIDS $FAULT_PID"
 
-if ! "$BIN/estop-sensor" --trials "$TRIALS" --period-ms "$PERIOD_MS" --priority 45 --cpu "$CPU"; then
+if ! $PRE "$BIN/estop-sensor" --trials "$TRIALS" --period-ms "$PERIOD_MS" --priority 45 --cpu "$CPU"; then
     echo "error: estop-sensor failed; stopping the run. No results were kept." >&2
     exit 1
 fi
