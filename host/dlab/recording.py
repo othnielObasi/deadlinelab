@@ -1,0 +1,141 @@
+"""Read recordings written by dlab-recorder (recording-<mode>.dlr).
+
+JSON lines: a meta line, one line per recorded event, and a closing
+summary with events and drops per component. A recording with drops,
+gaps in a component's sequence numbers, or no summary (the recorder did
+not finish cleanly) is incomplete and must not be used for replay
+evidence; inspect() says so.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .results import ResultFormatError
+
+KINDS = {"send", "send_done", "receive", "reply", "pulse", "mark"}
+
+
+@dataclass
+class Event:
+    component: str
+    seq: int
+    t: int
+    pid: int
+    tid: int
+    kind: str
+    id: int
+    status: int
+    length: int
+    full_length: int
+    payload: bytes
+
+
+@dataclass
+class Recording:
+    path: Path
+    meta: dict
+    events: list[Event] = field(default_factory=list)
+    summary: dict | None = None
+    truncated: bool = False          # the last line was cut off mid-write
+
+
+def load_recording(path: str | Path) -> Recording:
+    path = Path(path)
+    meta = None
+    events: list[Event] = []
+    summary = None
+    truncated = False
+    with path.open() as handle:
+        lines = handle.read().split("\n")
+    last = max((i for i, text in enumerate(lines) if text.strip()), default=-1)
+    for number, line in enumerate(lines, start=1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as exc:
+            if number - 1 == last and summary is None:
+                # A recorder killed mid-write leaves half a line. Keep what
+                # came before; inspect() reports the recording as incomplete.
+                truncated = True
+                continue
+            raise ResultFormatError(f"{path}:{number}: not valid JSON ({exc.msg})") from exc
+        if "meta" in obj:
+            meta = obj["meta"]
+        elif "summary" in obj:
+            summary = obj["summary"]
+        else:
+            try:
+                if obj["k"] not in KINDS:
+                    raise ResultFormatError(f"{path}:{number}: unknown event kind {obj['k']!r}")
+                events.append(Event(
+                    component=obj["c"], seq=int(obj["seq"]), t=int(obj["t"]), pid=int(obj["pid"]),
+                    tid=int(obj["tid"]), kind=obj["k"], id=int(obj["id"]), status=int(obj["st"]),
+                    length=int(obj["len"]), full_length=int(obj["full"]), payload=bytes.fromhex(obj["p"]),
+                ))
+            except (KeyError, ValueError) as exc:
+                raise ResultFormatError(f"{path}:{number}: malformed event ({exc})") from exc
+    if meta is None or meta.get("kind") != "recording":
+        raise ResultFormatError(f"{path}: not a DeadlineLab recording (no recording meta line)")
+    return Recording(path=path, meta=meta, events=events, summary=summary, truncated=truncated)
+
+
+@dataclass
+class ComponentReport:
+    events: int
+    dropped: int
+    gaps: int
+    kinds: dict
+    span_ms: float
+
+
+@dataclass
+class RecordingReport:
+    components: dict[str, ComponentReport]
+    complete: bool
+    problems: list[str]
+    trials_marked: int
+
+    def to_dict(self) -> dict:
+        return {"complete": self.complete, "problems": self.problems, "trials_marked": self.trials_marked,
+                "components": {k: vars(v) for k, v in self.components.items()}}
+
+
+def inspect(rec: Recording) -> RecordingReport:
+    cps = float(rec.meta.get("cycles_per_sec") or 1e9)
+    by_comp: dict[str, list[Event]] = defaultdict(list)
+    for ev in rec.events:
+        by_comp[ev.component].append(ev)
+    problems: list[str] = []
+    if rec.truncated:
+        problems.append("The last line was cut off: the recorder stopped while writing.")
+    if rec.summary is None:
+        problems.append("No summary line: the recorder did not finish cleanly, so events may be missing.")
+    reports: dict[str, ComponentReport] = {}
+    # --all recordings list no components up front: use what the summary and events show.
+    names = rec.meta.get("components") or sorted(set(by_comp) | set(rec.summary or {}))
+    for name in names:
+        evs = sorted(by_comp.get(name, []), key=lambda e: e.seq)
+        gaps = sum(1 for a, b in zip(evs, evs[1:]) if b.seq != a.seq + 1)
+        if evs and evs[0].seq != 0:
+            gaps += 1
+        info = (rec.summary or {}).get(name, {})
+        dropped = int(info.get("dropped", 0))
+        unread = int(info.get("unread", 0))
+        if unread:
+            problems.append(f"{name}: {unread} events were claimed but never finished (was it killed mid-write?)")
+        if rec.summary is not None and not info.get("opened", bool(evs)):
+            problems.append(f"{name}: never recorded (did it start with DLAB_RECORD=1?)")
+        if dropped:
+            problems.append(f"{name}: {dropped} events dropped because its ring was full")
+        if gaps:
+            problems.append(f"{name}: {gaps} gaps in its sequence numbers")
+        span = (evs[-1].t - evs[0].t) / cps * 1000 if len(evs) > 1 else 0.0
+        reports[name] = ComponentReport(len(evs), dropped, gaps, dict(Counter(e.kind for e in evs)), span)
+    marked = sum(1 for e in rec.events if e.kind == "mark" and e.id == 1 and e.status > 0)
+    return RecordingReport(reports, not problems, problems, marked)

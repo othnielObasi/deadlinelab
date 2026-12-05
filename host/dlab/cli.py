@@ -1,0 +1,436 @@
+"""`dlab` command line.
+
+Phase 1 commands:
+  dlab doctor  [--target IP]                     check the environment
+  dlab analyze RESULTS [--faults FAULTS]         summarise one run
+  dlab compare BASELINE VARIANT                  compare two live runs
+  dlab serve   [--dir runs] [--port 8765]        dashboard with live run files
+
+Phase 2 commands:
+  dlab replay-plan RESULTS --faults FAULTS       plan to replay one late stop
+  dlab fidelity REPLAY_RESULTS --plan PLAN       did the replays reproduce it?
+  dlab inspect-recording RECORDING               drops, gaps and event counts
+
+Every command writes an event log to runs/<id>.jsonl and supports --json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .correlate import correlate
+from .doctor import format_checks, run_checks
+from .events import EventLog
+from .results import ResultFormatError, load_faults, load_results
+from .stats import MIN_TRIALS_FOR_CLAIMS, compare, summarize
+from .verdicts import LabelledResult, Verdict
+
+
+def _fmt_rate(rate: float, low: float, high: float) -> str:
+    return f"{rate:.3%}  (95% CI {low:.3%} to {high:.3%})"
+
+
+def _source_warning(source: str) -> str | None:
+    if source != "qnx-target":
+        return (
+            f"WARNING: source is '{source}', not 'qnx-target'. "
+            "These numbers were not measured on QNX and must not be reported as results."
+        )
+    return None
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    log = EventLog("doctor")
+    results = run_checks(args.target)
+    log.emit("doctor_checks", checks=[c.__dict__ for c in results])
+    if args.json:
+        print(json.dumps([c.__dict__ for c in results], indent=2))
+    else:
+        print(format_checks(results))
+    return 0 if all(c.ok or not c.required for c in results) else 1
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    log = EventLog("analyze")
+    run = load_results(args.results)
+    summary = summarize([t.response_us for t in run.trials], run.deadline_us)
+    report: dict = {"label": run.label, "source": run.source, "deadline_us": run.deadline_us,
+                    "summary": summary.to_dict(), "unanswered": int(run.meta.get("unanswered") or 0)}
+
+    if args.faults:
+        faults = load_faults(args.faults)
+        fault_cps = faults.meta.get("cycles_per_sec")
+        if fault_cps and run.meta.get("cycles_per_sec") and float(fault_cps) != float(run.meta["cycles_per_sec"]):
+            print(f"error: {args.faults} was written with a different clock rate than {args.results}; "
+                  "are they from the same run on the same target?", file=sys.stderr)
+            return 2
+        corr = correlate(run, faults)
+        report["correlation"] = corr.to_dict()
+
+    log.emit("analysis", input=str(run.path), report=report)
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    warn = _source_warning(run.source)
+    if warn:
+        print(warn)
+    print(f"Run: {run.label}   deadline {run.deadline_us:.0f} us   source {run.source}")
+    print(f"  trials       {summary.trials}")
+    print(f"  misses       {summary.misses}")
+    print(f"  miss rate    {_fmt_rate(summary.miss_rate, summary.miss_rate_low95, summary.miss_rate_high95)}")
+    print(f"  p50 / p99    {summary.p50_us:.1f} / {summary.p99_us:.1f} us")
+    print(f"  max          {summary.max_us:.1f} us")
+    if not summary.enough_trials:
+        print(f"  note         fewer than {MIN_TRIALS_FOR_CLAIMS} trials: treat as exploratory")
+    unanswered = int(run.meta.get("unanswered") or 0)
+    if unanswered:
+        print(f"  unanswered   {unanswered} starts never got a response at all: these are misses too, "
+              "but have no time, so they are not in the numbers above")
+    if "correlation" in report:
+        c = report["correlation"]
+        print("  interference overlap (co-occurrence, not proof of cause):")
+        print(f"    missed trials overlapping a fault action   "
+              f"{c['misses_with_overlap']}/{c['misses']} ({c['miss_overlap_share']:.0%})")
+        print(f"    on-time trials overlapping a fault action  "
+              f"{c['on_time_with_overlap']}/{c['on_time_trials']} ({c['on_time_overlap_share']:.1%})")
+    print(f"Event log: {log.path}")
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    log = EventLog("compare")
+    base = load_results(args.baseline)
+    var = load_results(args.variant)
+    if base.deadline_us != var.deadline_us:
+        print("error: the two runs use different deadlines; compare like with like.", file=sys.stderr)
+        return 2
+
+    comp = compare([t.response_us for t in base.trials], [t.response_us for t in var.trials],
+                   base.deadline_us)
+    labelled = LabelledResult(Verdict.UNCONFIRMED, comparison_reason(base.label, var.label))
+    report = {"baseline": base.label, "variant": var.label, "comparison": comp.to_dict(),
+              **labelled.to_dict()}
+    log.emit("comparison", baseline=str(base.path), variant=str(var.path), report=report)
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    for warn in {_source_warning(base.source), _source_warning(var.source)} - {None}:
+        print(warn)
+    b, v = comp.baseline, comp.variant
+    print(f"Compare: {base.label} (baseline) vs {var.label} (variant), deadline {base.deadline_us:.0f} us")
+    print(f"  {'':12}{'baseline':>22}{'variant':>22}")
+    print(f"  {'trials':12}{b.trials:>22}{v.trials:>22}")
+    print(f"  {'misses':12}{b.misses:>22}{v.misses:>22}")
+    print(f"  {'miss rate':12}{b.miss_rate:>22.3%}{v.miss_rate:>22.3%}")
+    print(f"  {'p99 us':12}{b.p99_us:>22.1f}{v.p99_us:>22.1f}")
+    print(f"  {'max us':12}{b.max_us:>22.1f}{v.max_us:>22.1f}")
+    print(f"  miss-rate change {comp.miss_rate_diff:+.3%} "
+          f"(95% CI {comp.miss_rate_diff_low95:+.3%} to {comp.miss_rate_diff_high95:+.3%})")
+    print(f"  latency distributions differ: Mann-Whitney p = {comp.mann_whitney_p:.3g}")
+    print(f"Verdict: {labelled.verdict.value}. {labelled.reason}")
+    print(f"Event log: {log.path}")
+    return 0
+
+
+def comparison_reason(label_a: str, label_b: str) -> str:
+    """Why a two-run comparison is Unconfirmed, in words true for these runs."""
+    replays = [label.startswith("replay-") for label in (label_a, label_b)]
+    if all(replays):
+        return ("Both runs replay the same recorded failure, but a verdict also needs the evidence gate's "
+                "interleaved runs and solo confirmation (Phase 3).")
+    if any(replays):
+        return "One run is a replay and the other a live run, so they are not like for like."
+    return ("Live runs, not replays of the same failure: conditions are similar but not identical. "
+            "A controlled verdict needs replay.")
+
+
+def cmd_replay_plan(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .replay import PlanError, build_plan
+
+    log = EventLog("replay-plan")
+    run = load_results(args.results)
+    faults = load_faults(args.faults) if args.faults else None
+    try:
+        plan = build_plan(run, faults, trial=args.trial, repeat=args.repeat,
+                          spacing_us=args.spacing_us, context_us=args.context_us)
+    except PlanError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    Path(args.out).write_text(plan.to_text())
+    log.emit("replay_plan", results=str(run.path), trial=plan.trial, bursts=len(plan.bursts), out=args.out)
+    late = plan.original_response_us - plan.deadline_us
+    print(f"Plan for trial {plan.trial} of {plan.source}: recorded response {plan.original_response_us:.1f} us "
+          f"({'%.1f us late' % late if late > 0 else 'on time'}).")
+    print(f"  {len(plan.bursts)} interference burst(s) overlapped it; {plan.repeat} repetitions, {plan.spacing_us} us apart.")
+    if faults is None:
+        print("  warning: no --faults file, so the plan has no interference and will probably not reproduce the miss.")
+    elif not plan.bursts:
+        print("  warning: no recorded interference overlapped this stop; something else made it late.")
+    if late <= 0:
+        print("  warning: this stop met its deadline, so there is no failure to reproduce.")
+    print(f"Wrote {args.out}. On the target: sh replay-estop.sh {Path(args.out).name} fixed")
+    return 0
+
+
+def cmd_fidelity(args: argparse.Namespace) -> int:
+    from .replay import PlanError, fidelity, load_plan
+
+    log = EventLog("fidelity")
+    replay = load_results(args.results)
+    try:
+        plan = load_plan(args.plan) if args.plan else None
+        fid = fidelity(replay, plan)
+    except PlanError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    log.emit("fidelity", results=str(replay.path), report=fid.to_dict())
+    if args.json:
+        print(json.dumps(fid.to_dict(), indent=2))
+        return 0
+    warn = _source_warning(replay.source)
+    if warn:
+        print(warn)
+    print(f"Replay fidelity for {replay.label}: {fid.reproduced} of {fid.repetitions} replays missed the deadline again")
+    print(f"  rate {_fmt_rate(fid.rate, fid.low95, fid.high95)}")
+    print(f"Verdict: {fid.verdict.verdict.value}. {fid.verdict.reason}")
+    print(f"Event log: {log.path}")
+    return 0
+
+
+def cmd_inspect_recording(args: argparse.Namespace) -> int:
+    from .recording import inspect, load_recording
+
+    log = EventLog("inspect-recording")
+    rec = load_recording(args.recording)
+    report = inspect(rec)
+    log.emit("recording_inspected", recording=str(rec.path), report=report.to_dict())
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+        return 0 if report.complete else 1
+    print(f"Recording {rec.meta.get('label', rec.path.name)}: {len(rec.events)} events, {report.trials_marked} trials marked")
+    for name, c in report.components.items():
+        kinds = ", ".join(f"{k} {v}" for k, v in sorted(c.kinds.items())) or "none"
+        print(f"  {name:18} {c.events:>8} events  dropped {c.dropped}  gaps {c.gaps}  over {c.span_ms:.0f} ms  ({kinds})")
+    if report.complete:
+        print("Complete: no drops, no gaps.")
+    else:
+        print("Incomplete:")
+        for p in report.problems:
+            print(f"  - {p}")
+    return 0 if report.complete else 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .serve import default_dashboard, make_server
+
+    runs_dir = Path(args.dir)
+    dashboard = Path(args.dashboard) if args.dashboard else default_dashboard()
+    if not dashboard.is_file():
+        print(f"error: dashboard not found at {dashboard}; pass --dashboard PATH", file=sys.stderr)
+        return 2
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        server = make_server(runs_dir, args.host, args.port, dashboard, tuple(args.allow_host))
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    host, port = server.server_address[:2]
+    shown = {"0.0.0.0": "127.0.0.1", "::": "[::1]"}.get(host, f"[{host}]" if ":" in host else host)
+    print(f"DeadlineLab: http://{shown}:{port}/  (production mode: live data only)")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print("warning: there is no sign-in yet. Anyone who can reach this address can see every run.")
+        print("  Other machines can open it by this machine's IP address; to use its name, add --allow-host NAME.")
+    print(f"Watching {runs_dir.resolve()} for results-<mode>.jsonl and related files. Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
+    return 0
+
+
+def cmd_deadlines(args: argparse.Namespace) -> int:
+    from .deadlines import DeadlineError, flows, load_deadlines, measure, write_results
+    from .recording import inspect, load_recording
+
+    rec = load_recording(args.recording)
+    if args.suggest:
+        rows = flows(rec)
+        if not rows:
+            print("The recording has no messages. Was recording on (DLAB_RECORD=1, or the preload library)?")
+            return 1
+        print(f"Message flows in {rec.path.name}, most frequent first. A deadline's start and end")
+        print("are usually two of these. 'type' is the message's first 2 bytes (marks: their code).\n")
+        print(f"  {'component':<24} {'event':<8} {'type':>8} {'count':>8} {'bytes':>6}")
+        for comp, kind, tag, n, size in rows[: args.limit]:
+            shown = "-" if tag is None else (f"{tag}" if kind == "mark" else f"0x{tag:04x}")
+            print(f"  {comp:<24} {kind:<8} {shown:>8} {n:>8} {size:>6}")
+        if len(rows) > args.limit:
+            print(f"  ... and {len(rows) - args.limit} more (--limit)")
+        print("\nNext: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING")
+        return 0
+    if not args.spec:
+        print("error: give a deadline file, or --suggest to see what the recording holds", file=sys.stderr)
+        return 2
+    try:
+        specs = load_deadlines(args.spec)
+    except DeadlineError as exc:
+        print(f"error: {args.spec}: {exc}", file=sys.stderr)
+        return 2
+    report = inspect(rec)
+    warn = _source_warning(str(rec.meta.get("source", "")))
+    if warn:
+        print(warn)
+    if not report.complete:
+        print("warning: the recording is incomplete, so some responses may be missing:")
+        for problem in report.problems:
+            print(f"  - {problem}")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    worst = 0
+    for spec in specs:
+        try:
+            res = measure(rec, spec)
+        except DeadlineError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        path = write_results(res, rec, out_dir / f"results-{spec.name}.jsonl")
+        n = len(res.trials)
+        print(f"\n{spec.name}: {spec.start.component} {spec.start.event} -> {spec.end.component} {spec.end.event}, "
+              f"budget {spec.budget_us:g} us")
+        if n == 0:
+            print("  no start and end pairs found. Check component names, event kinds and types with --suggest.")
+            worst = max(worst, 1)
+        else:
+            summary = summarize([t["response_us"] for t in res.trials], spec.budget_us)
+            print(f"  responses    {n}")
+            print(f"  late         {res.misses} ({_fmt_rate(summary.miss_rate, summary.miss_rate_low95, summary.miss_rate_high95)})")
+            print(f"  p50 / p99    {summary.p50_us:.1f} / {summary.p99_us:.1f} us    max {summary.max_us:.1f} us")
+        if res.unanswered:
+            print(f"  unanswered   {res.unanswered}: started but never answered within the budget")
+        if res.unmatched_ends:
+            print(f"  note         {res.unmatched_ends} end events had no start (recording began mid-flow?)")
+        if res.unreadable_ids:
+            print(f"  note         {res.unreadable_ids} messages were too short to hold the ID; check [deadline.id]")
+        if res.in_flight:
+            print(f"  note         {res.in_flight} still in flight when the recording ended (not judged)")
+        print(f"  -> {path}")
+        if res.misses or res.unanswered:
+            worst = max(worst, 3)
+    print("\nSee them: dlab serve --dir " + str(out_dir) + "   or share: dlab report " + str(out_dir / "results-*.jsonl"))
+    return worst
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from .report import ReportError, write_report
+
+    paths = [Path(p) for p in args.files]
+    out = Path(args.output)
+    try:
+        names = write_report(paths, out)
+    except ReportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    runs = [n for n in names if n.startswith("results-")]
+    sources = {load_results(p).source for p in paths if p.name.startswith("results-")}
+    print(f"Report: {out}  ({len(runs)} run{'s' if len(runs) != 1 else ''}, {out.stat().st_size / 1e6:.1f} MB)")
+    print("It opens in any browser with no server and makes no network requests.")
+    if sources != {"qnx-target"}:
+        print("note: some runs were not measured on QNX; the report says so on every page.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="dlab", description="DeadlineLab host tools")
+    parser.add_argument("--version", action="version", version=f"dlab {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("doctor", help="check the QNX development environment")
+    p.add_argument("--target", help="QNX target IP or hostname to test for reachability")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("analyze", help="summarise one run from the target")
+    p.add_argument("results", help="results-<mode>.jsonl copied from the target")
+    p.add_argument("--faults", help="faults-<mode>.jsonl from the same run")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_analyze)
+
+    p = sub.add_parser("compare", help="compare two live runs (not yet a controlled experiment)")
+    p.add_argument("baseline")
+    p.add_argument("variant")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("replay-plan", help="make a plan to replay one late stop on the target")
+    p.add_argument("results", help="results-<mode>.jsonl from the failing run")
+    p.add_argument("--faults", help="faults-<mode>.jsonl from the same run")
+    p.add_argument("--trial", default="worst", help="trial number, or 'worst' (default)")
+    p.add_argument("--repeat", type=int, default=100)
+    p.add_argument("--spacing-us", type=int, default=None, help="gap between repetitions (default: automatic)")
+    p.add_argument("--context-us", type=int, default=0, help="also include bursts ending up to this long before the signal")
+    p.add_argument("-o", "--out", default="plan.txt")
+    p.set_defaults(func=cmd_replay_plan)
+
+    p = sub.add_parser("fidelity", help="how often a replayed late stop missed its deadline again")
+    p.add_argument("results", help="results-replay-<variant>.jsonl from the target")
+    p.add_argument("--plan", help="the plan that was replayed")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_fidelity)
+
+    p = sub.add_parser("inspect-recording", help="check a recording for drops and gaps")
+    p.add_argument("recording", help="recording-<mode>.dlr from the target")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_inspect_recording)
+
+    p = sub.add_parser("deadlines", help="measure your own deadlines in any recording")
+    p.add_argument("spec", nargs="?", help="deadlines.toml: which events start and end each deadline, and its budget")
+    p.add_argument("recording", help="a recording (.dlr) from dlab-recorder")
+    p.add_argument("--suggest", action="store_true", help="list the message flows in the recording, to help write the file")
+    p.add_argument("--limit", type=int, default=25, help="rows to show with --suggest")
+    p.add_argument("-o", "--out-dir", default="runs", help="where to write results-<deadline>.jsonl (default: runs)")
+    p.set_defaults(func=cmd_deadlines)
+
+    p = sub.add_parser("report", help="turn run files into one HTML file you can share")
+    p.add_argument("files", nargs="+", help="results-, faults- and gate- files to include")
+    p.add_argument("-o", "--output", default="deadlinelab-report.html", help="where to write the report")
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("serve", help="serve the dashboard with live run files")
+    p.add_argument("--dir", default="runs", help="folder holding results-<mode>.jsonl and related files")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--dashboard", help="path to dashboard/index.html (default: the repository copy)")
+    p.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                   help="also answer to this host name (for example the target lab PC's name); repeatable")
+    p.set_defaults(func=cmd_serve)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except (ResultFormatError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:   # for example, a results file with no trials in it
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

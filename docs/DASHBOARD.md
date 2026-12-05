@@ -1,0 +1,159 @@
+# Dashboard
+
+`dashboard/index.html` is one self-contained file: no build step, no framework, no server required.
+
+It is one application with two views that share the same data, theme and top bar:
+
+| View | URL | What it is |
+| --- | --- | --- |
+| Overview | `#` (the root) | The landing page: the one story, a replay of the current run's worst stop, how it works, QNX mechanisms, measured results, and how to run it |
+| Lab | `#lab`, or `#lab/<section>` such as `#lab/gate` | The working dashboard for inspecting runs |
+
+The Overview's Results section lists only runs measured on a QNX target. To update the pipeline status or add links to the repository, video and codelab, edit the `PIPELINE` and `LINKS` constants near the end of the file; empty links are not shown.
+
+## Standalone and production-ready
+
+The page is fully self-contained: one HTML file with its script, styles and font inside it. It makes no requests to any other site, so it works on isolated lab networks. A test fails if an external link is ever added.
+
+When served by `dlab serve`, the page runs in **production mode**:
+
+| Behaviour | Production (`dlab serve`) | Standalone (opened as a file or on GitHub Pages) |
+| --- | --- | --- |
+| Data | Live runs from the server only | Demo data until files are loaded |
+| Server unreachable at start | "Cannot reach the DeadlineLab server" with a Try again button. Never demo data | Not applicable |
+| Connection lost later | Keeps the last data, marked stale with the time it was received; recovers automatically | Not applicable |
+| No runs yet | "No runs yet", waiting for files to arrive | Not applicable |
+| Load files and drag-and-drop | Off | On |
+
+The server also sends a strict Content-Security-Policy: only the page's own script may run (pinned by its SHA-256 hash), and the page may only talk back to the server it came from. It sends `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `nosniff`, and answers `GET /api/health` for monitoring.
+
+It answers only requests addressed to it by IP address, by `localhost`, or by a name you allow (the `Host` header), and refuses others with 421. This stops DNS rebinding, where a web page on another site points its own hostname at your machine to read run files through your browser. To open the server by a machine name, such as a lab PC's hostname, add `--allow-host NAME`.
+
+Response times are computed from the raw `ClockCycles()` stamps, exactly as the target does, not from the rounded `response_us` field. A results file with no trials (the run stopped before any stop arrived) is listed as a file problem rather than shown as "all 0 stops on time".
+
+The server ships its own copy of the page inside the Python package (`host/dlab/web/index.html`), so `pip install` works without the repository. `make web` refreshes that copy from `dashboard/index.html`; `make host` and `make test` run it automatically, and a test fails if the two copies differ.
+
+**Not yet production features:** there is no sign-in, so bind to 127.0.0.1 (the default) unless the network is trusted. Multi-user access, run history at scale and streaming during a run are planned; see the PRD.
+
+## Shareable links
+
+The address always records what you are looking at: `#lab?run=fixed&compare=inherit&trial=5281`, optionally with a section (`#lab/timeline?run=...`). Opening the link restores the same run, comparison and selected stop. **Copy link** in the selected-stop bar copies it.
+
+## Working in the lab
+
+One **selected stop** drives every section. Selecting a stop updates the replay, the selected-stop bar, the markers on both charts, the thread timeline, the minimal cause and the evidence gate. Sections with no data for that stop say so and offer to select a stop that has it.
+
+| To | Do this |
+| --- | --- |
+| Select a stop | Click a red dot or a column in the every-stop chart, use Worst stop, Typical stop or the trial box, or use Select in the late-stop table |
+| Step through late stops | Previous and Next in the selected-stop bar, or focus the every-stop chart and press the left and right arrow keys |
+| Zoom | Drag across the every-stop chart or the thread timeline. Double-click, Escape or Reset zoom to go back. A zoomed chart pans to follow the selected stop |
+| Replay | Replay in the selected-stop bar plays the selected stop at 1/400 speed |
+
+Late-stop dots are keyboard-focusable (when a run has 300 or fewer) and show their tooltip on focus. Every chart has a table view.
+
+## Four ways to open it
+
+| How | Data shown | Use it for |
+| --- | --- | --- |
+| Open the file directly, or host it on GitHub Pages | Synthetic demo data, bannered on every view | Showing the design; the hosted explorer |
+| **Load files** button, or drag files onto the page | Result files you copied from the target | Looking at a real run with no setup |
+| `dlab serve --dir runs` then open http://127.0.0.1:8765/ | Everything in `runs/`, refreshed every 3 seconds, in production mode | Live and deployed use |
+| `dlab report runs/results-*.jsonl -o report.html` | The files you name, inside the page: a snapshot, no server, no network requests | Sharing results by email, chat or ticket, or carrying them into an isolated lab |
+
+Add `?source=demo` to the URL to force demo data even when served.
+
+## Honesty rules the page enforces
+
+- Demo data carries a banner saying nothing on the page was measured on QNX.
+- Any run whose `meta.source` is not `qnx-target` is named in a warning banner.
+- A comparison of two live runs is always labelled **Unconfirmed**. Stronger verdicts come only from gate files, which record replays.
+- Statistics match `host/dlab/stats.py` exactly (Wilson intervals, Newcombe difference, linear-interpolation percentiles).
+
+## Files
+
+One run per `<mode>`. Only `results-<mode>.jsonl` is required; each optional file switches on its section, and its absence shows an empty state saying which phase produces it.
+
+| File | Written by | Section |
+| --- | --- | --- |
+| `results-<mode>.jsonl` | `estop-actuator` (Phase 1) | Headline, stop replay, every stop, tail curve, comparison |
+| `faults-<mode>.jsonl` | `dlab-fault` (Phase 1) | Interference bands on the every-stop chart |
+| `trace-<mode>.json` | Trace capture (Phase 2) | Thread timeline |
+| `minimal-<mode>.json` | `dlab minimize` (Phase 3) | Minimal cause |
+| `margin-<mode>.json` | `dlab margin` (Phase 3) | Margin map |
+| `gate-<mode>.json` | Evidence gate (Phase 3) | Evidence gate |
+
+### results and faults (JSON lines)
+
+The formats written by the Phase 1 target programs, unchanged. First line `{"meta": {...}}`, then one object per line. Timestamps are `ClockCycles()` values; `meta.cycles_per_sec` converts them.
+
+### trace-<mode>.json
+
+```json
+{
+  "kind": "trace", "source": "qnx-target", "trial": 5281,
+  "deadline_us": 5000, "response_us": 6702.4, "window_us": [-540, 7200],
+  "lanes": [
+    { "name": "estop-controller", "priority": 40, "spans": [
+      { "state": "running", "t0": 14.2, "t1": 18.2 },
+      { "state": "blocked", "t0": 18.2, "t1": 5870.0, "note": "waiting for the log server to reply" }
+    ] }
+  ]
+}
+```
+
+`state` is `running`, `ready` (could run, another thread has the CPU) or `blocked`. Times are microseconds relative to the stop signal.
+
+A trace file may also hold several traces, one per stop: `{"kind": "traces", "traces": [ {trace}, {trace} ]}`. The lab shows the trace for whichever stop is selected.
+
+### minimal-<mode>.json
+
+```json
+{
+  "kind": "minimal_cause", "source": "qnx-target", "trial": 5281,
+  "recorded_events": 4812, "replays_per_test": 10,
+  "causing_events": [
+    { "t_us": -340, "what": "The CPU hog starts a 6 ms burst at priority 30",
+      "evidence": "Without this burst the stop is on time in 10 of 10 replays" }
+  ],
+  "conclusion": "Plain-language explanation of the chain."
+}
+```
+
+### margin-<mode>.json
+
+```json
+{
+  "kind": "margin", "source": "qnx-target", "deadline_us": 5000, "step_us": 50, "replays_per_step": 10,
+  "messages": [ { "message": "Log request", "from": "estop-controller", "to": "log-server", "margin_us": 1150 } ]
+}
+```
+
+### gate-<mode>.json
+
+```json
+{
+  "kind": "gate", "source": "qnx-target", "baseline": "fixed", "variant": "inherit", "trial": 5281,
+  "change": "Let the log server inherit its caller's priority",
+  "proposed_by": "AI diagnostician", "textbook_fix": "Priority inheritance",
+  "stages": [
+    { "name": "Validity", "detail": "In the allowed catalogue", "pass": true },
+    { "name": "Smoke", "detail": "10 replays per arm", "trials": 10, "baseline_misses": 10, "variant_misses": 0, "pass": true },
+    { "name": "Full", "detail": "1,000 interleaved replays per arm", "trials": 1000, "baseline_misses": 962, "variant_misses": 0, "pass": true },
+    { "name": "Solo", "detail": "200 replays of the fix alone", "trials": 200, "variant_misses": 0, "pass": true }
+  ],
+  "verdict": "Fix accepted"
+}
+```
+
+`pass` may be `true`, `false` or `null` (stage not run). `verdict` uses the fixed labels: Reproduced, Minimal cause confirmed, Fix accepted, Partial, Unconfirmed.
+
+## `dlab serve` endpoints
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /` | The dashboard |
+| `GET /api/runs` | `{"runs": [{"id", "files": [{"name", "kind", "mtime", "size"}]}]}`; a run is listed once its results file exists |
+| `GET /api/file?name=NAME` | One run file. Only names matching the patterns above, directly inside the runs folder, are served |
+
+The server binds to 127.0.0.1 by default and uses only the Python standard library.

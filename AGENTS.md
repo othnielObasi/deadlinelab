@@ -1,0 +1,159 @@
+# AGENTS.md: getting DeadlineLab to production
+
+Instructions for any coding agent (Claude, Codex, Copilot or another) working on this repository. Read this file before changing anything. Its job is to make sure DeadlineLab reaches production, meaning:
+
+1. **A submission the QNX Global Hackathon 2026 will accept** (due 15 December 2026), in the Developer Tooling & Host Tools category.
+2. **A tool an engineer can run on a real QNX 8.0 target and trust**: every number it shows was measured, and every verdict follows from that evidence.
+
+One command checks everything that can be checked automatically:
+
+```sh
+make check            # code gates; QNX evidence shows as PENDING
+make check-release    # the same, but PENDING items fail: use this before submitting
+```
+
+`make check` must end with `0 failed` after every change you make. Never report a change as done otherwise.
+
+## What the project is
+
+DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. None of it has run on QNX yet.
+
+**Real-world use comes first.** A QNX engineer must be able to point DeadlineLab at their own system, without changing their code, and learn something within an hour ([docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md)). Judge every change by whether it makes that path shorter, safer or more trustworthy. Winning the hackathon follows from that, not the other way round.
+
+| Path | What it is | Runs on |
+| --- | --- | --- |
+| `target/workload/` | E-stop scenario: sensor, controller, actuator, log server | QNX 8.0 |
+| `target/dlab-fault/` | Seeded CPU-hog fault injector | QNX 8.0 |
+| `target/libdlab_ipc/` | Message-recording wrappers, lock-free ring, replay-plan parser | QNX 8.0 (portable parts tested on Linux) |
+| `target/libdlab_preload/` | `libdlab_preload.so`: records unmodified programs via `LD_PRELOAD` | QNX 8.0 (tested on Linux against a shared fake kernel) |
+| `target/dlab-recorder/`, `target/dlab-replay/` | Recorder and replayer | QNX 8.0 |
+| `target/tests/` | C unit tests, plus `qnx_stub/`: fake QNX headers so the C code builds and runs on Linux | Linux only |
+| `host/dlab/` | `dlab` CLI: doctor, deadlines, analyze, compare, report, serve, replay-plan, fidelity, inspect-recording | Linux, macOS, Windows (Python 3.11+) |
+| `examples/` | Deadline files, starting with the e-stop scenario's | |
+| `dashboard/index.html` | The whole app in one file; `host/dlab/web/index.html` is a copy (`make web`) | Any browser |
+| `scripts/` | Run scripts used on the target; `check-release.sh` is the release check | QNX (`sh`) / Linux |
+| `docs/` | Runbooks: `PHASE1.md`, `PHASE2.md`, `DASHBOARD.md` | |
+| `evidence/` | Proof that it builds for and runs on QNX 8.0: committed, see `evidence/README.md` | |
+
+## Rules that are never broken
+
+These protect the project's credibility. A judge or an engineer who finds one broken stops trusting everything else.
+
+1. **No invented numbers.** Every latency, miss rate, overhead or fidelity figure in the README, docs, app, video or description comes from a file in `evidence/` whose meta says `"source": "qnx-target"`. If there is no such file, write "not yet measured".
+2. **Verdict labels are fixed.** Reproduced, Minimal cause confirmed, Fix accepted, Bounded by analysis, Partial, Unconfirmed. A live before/after comparison is always Unconfirmed. Reproduced needs a ≥ 95% miss rate over **at least 100** replays. Do not loosen a threshold to make a result pass.
+3. **Status claims match reality.** Do not write "works on QNX", "tested", "production-ready" or "built" for anything without evidence in `evidence/`. Keep the README status line, the app's `PIPELINE` list and `pipeline-note` in step with the code.
+4. **The app stays self-contained.** No external scripts, fonts, styles, images or network calls. It must work on an isolated lab network. Served by `dlab serve` it shows live data only, never demo data.
+5. **Fail loudly, never quietly.** A program that cannot get its priority or CPU, write its output, or record every event must say so and exit non-zero. A partial result must never look like a complete one.
+6. **Every bug fix has a regression test that fails before the fix.** Run the new test against the old code and say that you did.
+7. **Every file says where it came from.** Only a build for QNX writes `"source": "qnx-target"` (`DLAB_SOURCE` in `dlab_common.h`); Linux test builds write `linux-test-build`. Derived files (`dlab deadlines`) copy the recording's source and never upgrade it.
+8. **Nothing leaves the machine.** The app, reports and CLI make no network requests. A report contains the run files and nothing else.
+9. **The host and the target agree.** The plan format is parsed in C (`dlab_plan.c`) and in Python (`replay.py`) with identical rules. Change both together and extend the parity tests in `host/tests/test_replay.py`.
+10. **Keep the app copy in sync.** Edit `dashboard/index.html`, then run `make web`. Never edit `host/dlab/web/index.html` directly.
+
+## Build and test
+
+```sh
+make test                 # C unit tests (Linux, against qnx_stub) + host test suite
+make -C target host-test  # C tests only
+cd host && python3 -m pytest -q tests
+make target               # real QNX build: needs QNX SDP 8.0 and `source qnxsdp-env.sh`
+```
+
+The C code is built on Linux with `-Wall -Wextra -Werror`. Keep it warning-free.
+
+## Production gates
+
+`scripts/check-release.sh` checks gates 1 to 4 and reports gates 5 to 7 as PENDING until their evidence exists. Gate 8 is manual: confirm each item and say how you confirmed it.
+
+### Gate 1: Code health (automatic)
+- `make test` passes.
+- C tests pass under AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer.
+- Every target program compiles against the stub with `-Werror`.
+- Every shell script passes `sh -n`.
+
+### Gate 2: App (automatic, plus a manual look)
+- The packaged copy matches `dashboard/index.html`.
+- No external resources: no `src=`, `href=`, `url()` or `@import` pointing off-site, and no `fetch` to anything but the page's own server.
+- `dlab serve` smoke test: page returns 200 with a Content-Security-Policy, `/api/health` answers, and a foreign `Host` header gets 421.
+- Manual, in a real browser at desktop and phone width (375 px), light and dark mode: no console errors; no "NaN", "undefined" or "null" on screen; keyboard focus visible; live mode updates when a file in `runs/` changes.
+
+### Gate 3: Repository (automatic)
+- `LICENSE` is Apache-2.0, and `third_party/fonts/Archivo-OFL.txt` is present.
+- The README states the QNX version, the target (QEMU or hardware) and the toolchain, as the hackathon requires.
+- No secrets or personal data: no private keys, tokens, `.env` files or personal email addresses.
+- `.gitignore` keeps `runs/` and build output out of the repository.
+
+### Gate 4: Honesty (automatic)
+- Every results file in `evidence/` says `"source": "qnx-target"`.
+- The README status line does not claim QNX results unless gate 6 passes.
+
+### Gate 5: Builds for QNX 8.0 (evidence)
+- `evidence/qnx-build.log`: the output of `make target`, showing all seven programs and `libdlab_preload.so` built with `qcc` and no errors.
+
+### Gate 6: Runs on QNX 8.0, Phase 1 (evidence)
+- `evidence/results-fixed.jsonl` and `evidence/results-inherit.jsonl`, from `scripts/run-estop.sh` on the target.
+- Each has at least 1,000 trials; `fixed` has at least one late stop.
+- `evidence/target.txt` says where they were measured: QEMU or hardware, CPU, and QNX build (`uname -a`).
+
+### Gate 6b: Works on a system it was not built into (evidence)
+- `evidence/preload-run.dlr`: a recording made with `LD_PRELOAD=libdlab_preload.so` and `dlab-recorder --all`, of programs not built with DeadlineLab (the e-stop programs with recording left off count; a real third-party system is better).
+- `evidence/preload-deadlines.toml` and the `results-*.jsonl` that `dlab deadlines` made from it.
+- For the e-stop scenario, `examples/estop-deadlines.toml` on a recording must give the same late stops as the actuator's own results file. This is the check that `dlab deadlines` measures correctly.
+
+### Gate 7: Record and replay, Phase 2 (evidence)
+- `evidence/recording-fixed.dlr`: `dlab inspect-recording` says complete.
+- `evidence/results-fixed-norecord.jsonl`: an unrecorded run of the same scenario, so the recording overhead can be stated.
+- `evidence/plan.txt` and `evidence/results-replay-fixed.jsonl`: `dlab fidelity` gives Reproduced.
+
+If gate 7 cannot pass by the deadline, the Build Plan's fallback applies: submit with gates 1 to 6, and say plainly in the README and the video that replay is written but not yet proven.
+
+### Gate 8: Submission (manual)
+- The public GitHub repository shows the Apache-2.0 licence in its About section.
+- `LINKS.repo` and `LINKS.video` are filled in near the end of `dashboard/index.html` (the check flags them while empty).
+- A demo video under 3 minutes, public on YouTube, showing DeadlineLab running on the QNX target, with no third-party trademarks or copyrighted music.
+- The text description names the QNX-specific files and APIs (the README's "How it uses QNX" table) so reviewers can verify the connection.
+- The category on the form is Developer Tooling & Host Tools.
+
+## How to audit the code
+
+When asked to review or audit, read every file in the area: do not skim. Look for these, which are the bugs this project has actually had:
+
+- **C, target:**
+  - Ignored return values: `pthread_setschedparam`, `ThreadCtl`, `MsgSend`, `fclose`, `fprintf` on output files.
+  - Unchecked bounds and shifts.
+  - Integer narrowing before range checks.
+  - Strings written into JSON without `dlab_json_str`.
+  - Copying a buffer's size instead of the received length.
+  - Anything that drops data without counting it.
+- **Concurrency:** the ring's ordering (`head`, `tail`, per-slot `ready`). Any change there needs the ThreadSanitizer run and `test_no_drops_when_ring_has_room`.
+- **Python, host:**
+  - Tracebacks where a clear `error:` message belongs.
+  - Host and target disagreeing (plan parsing, how a late stop is decided).
+  - Files from different runs or clocks mixed together.
+- **Statistics:** degenerate inputs (zero trials, all values equal, tiny samples) and verdicts that claim more than the sample size supports.
+- **Server:** path handling, the `Host` check, exceptions that drop a connection without a reply.
+- **App:**
+  - Empty and single-trial runs.
+  - A request that never answers.
+  - Wording that overstates what was measured.
+  - Anything that shows a verdict a file merely claims.
+- **Scripts:**
+  - Background processes left running after a failure.
+  - Exit codes not checked.
+  - Fixed sleeps where the script should wait for a process.
+- **Docs:** claims that no longer match the code (binary counts, features, status).
+- **Wording:** e-stop words ("stop", "arm") shown for a run that measures someone else's system. The app's `words(run)` decides.
+
+Report findings ranked by severity. For each, give what goes wrong, how you confirmed it (a test that failed, a sanitizer report, a reproduced run), and the fix. Say what you could not verify, above all anything that only QNX can confirm.
+
+## Things only QNX can confirm
+
+Linux tests use `target/tests/qnx_stub/`, which imitates QNX. These assumptions need a real target:
+
+- `struct _msg_info` has a `msglen` field (used by the `MsgReceive` wrapper).
+- `_NTO_CHF_FIXED_PRIORITY` behaves as documented, so the `fixed` run shows the inversion and `inherit` does not.
+- `sleep` in the target's `sh` accepts whole seconds (the scripts use only whole seconds).
+- `LD_PRELOAD` and `dlsym(RTLD_NEXT, "MsgSend")` work for QNX's libc as they do for glibc, and `MsgSend` and friends are called through the dynamic symbol table (not inlined).
+- `/proc/self/exefile` gives the program's path (the preload library's default component name).
+- Shared-memory objects appear as files in `/dev/shmem` (what `dlab-recorder --all` watches).
+- Timing under QEMU is not hardware timing. Say which one every result came from.

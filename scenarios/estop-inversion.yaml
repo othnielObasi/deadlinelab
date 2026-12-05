@@ -1,0 +1,33 @@
+# Scenario: emergency stop under priority inversion.
+#
+# This file documents the parameters scripts/run-estop.sh uses. Nothing
+# reads it yet: the script is the source of truth. A scenario runner that
+# reads these files is planned; until then, keep the two in step by hand.
+# The assert block states the pass criteria intended for that runner.
+
+name: estop-priority-inversion
+deadline_us: 5000
+trials: 10000
+seed: 42
+cpu: 0                     # pin everything to one CPU so interference is real
+
+workload:
+  sensor:     { period_ms: 10, priority: 45 }
+  controller: { priority: 40, compute_us: 300 }
+  actuator:   { priority: 40 }
+  log_server: { priority: 10, work_us: 200, fixed_priority: true }
+
+faults:
+  - type: cpu_hog
+    priority: 30           # above the log server, below the controller
+    period_ms: 7           # not a multiple of the sensor period, so overlaps vary
+    burst_us: 6000
+    probability_ppm: 10000 # 1% of periods
+
+variants:
+  baseline: {}                                   # fixed-priority server: inversion possible
+  inherit:  { log_server: { fixed_priority: false } }   # QNX default: client-driven priority
+
+assert:
+  miss_rate_upper95_max: 0.005
+  p99_us_max: 4000

@@ -1,0 +1,23 @@
+[project]
+name = "dlab"
+version = "0.1.0"
+description = "DeadlineLab host tools: analyse, compare and (later) replay timing failures on QNX 8.0"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+dlab = "dlab.cli:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["dlab*"]
+
+[tool.setuptools.package-data]
+dlab = ["web/index.html"]
