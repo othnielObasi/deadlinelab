@@ -1,0 +1,29 @@
+# The e-stop scenario's deadline, written as a deadline file. Measuring a
+# recording of the e-stop run with this file gives the same answer as the
+# actuator's own results file, which is how we check `dlab deadlines`.
+#
+#   dlab deadlines examples/estop-deadlines.toml runs/recording-fixed.dlr
+#
+# The e-stop messages are dlab_msg_t (target/include/dlab_common.h):
+#   bytes 0-1  type    0x1001 stop signal, 0x1003 stop command
+#   bytes 2-3  reserved
+#   bytes 4-7  trial   the same number from sensor to actuator
+
+[[deadline]]
+name = "estop"
+budget_us = 5000
+pair = "id"
+
+[deadline.start]
+component = "estop-sensor"
+event = "send"
+type = 0x1001
+
+[deadline.end]
+component = "estop-actuator"
+event = "receive"
+type = 0x1003
+
+[deadline.id]
+offset = 4
+size = 4

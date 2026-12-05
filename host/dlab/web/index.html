@@ -2060,11 +2060,11 @@ function renderGate() {
    ===================================================================== */
 
 /* Fill these in when they exist; empty links are simply not shown. */
-const LINKS = { repo: "", video: "", codelab: "" };
+const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", codelab: "" };
 
 /* Update as phases land. built | in-progress | planned */
 const PIPELINE = [
-  { name: "Record", status: "in-progress", text: "Capture every message and its timing." },
+  { name: "Record", status: "built", text: "Capture every message and its timing." },
   { name: "Replay", status: "in-progress", text: "Make a rare failure happen on demand." },
   { name: "Shrink", status: "planned", text: "Cut it down to the events that cause it." },
   { name: "Propose", status: "planned", text: "AI suggests fixes from a safe catalogue." },
@@ -2085,7 +2085,7 @@ function renderHome() {
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
   $("#pipeline-note").textContent =
-    "Written so far: measurement, fault injection, recording, replay, statistics and this app. None of it has run on QNX yet; measured results will appear below once it has.";
+    "On a QNX 8.0 target (QEMU): measurement, fault injection and recording, with or without rebuilding the programs. Replay brought a recorded late stop back in 100 of 100 replays for the e-stop scenario; replay for any system comes next.";
 
   // Results: measured runs only
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));

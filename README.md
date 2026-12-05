@@ -6,7 +6,7 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: written, not yet run on QNX.** Recording (with or without rebuilding your programs), deadline measurement for any system, replay of the e-stop scenario, the dashboard and shareable reports are written; their portable parts are tested on Linux. Minimization, the evidence gate and the AI agent come next. No results are published yet: every number in this repository will come from a real QNX 8.0 target.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement and replay of the e-stop scenario have run on a QNX 8.0 target; the results are [below](#measured-on-qnx-80). Replay for any system, minimization, the evidence gate and the AI agent come next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
 ## Try it on your own system
 
@@ -38,6 +38,22 @@ A robot arm must stop within 5 ms of an emergency signal. Under rare interferenc
 | They study logs and guess at the cause | It is shrunk to the few events that cause it |
 | They try a fix; a passing run may be luck | The fix is replayed 1,000 times and accepted on the numbers |
 | The bug can quietly return later | It is locked in as a regression test |
+
+## Measured on QNX 8.0
+
+The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel Xeon E3-1230 v3 host ([evidence/target.txt](evidence/target.txt)). Deadline 5,000 µs; 10,000 trials per run, 100 per replay. QEMU timing is not hardware timing.
+
+| What | Result | Evidence |
+| --- | --- | --- |
+| Build | Seven programs and `libdlab_preload.so` built with `qcc`, no errors | [qnx-build.log](evidence/qnx-build.log) |
+| Log server at fixed low priority, unrecorded | 19 of 10,000 stops late; p99 769.9 µs, worst 6,992.8 µs | [results-fixed-norecord.jsonl](evidence/results-fixed-norecord.jsonl) |
+| QNX default client-driven priority, unrecorded | 0 of 10,000 late; p99 613.2 µs, worst 872.5 µs. A live comparison: *Unconfirmed* | [results-inherit.jsonl](evidence/results-inherit.jsonl) |
+| Recording, wrappers built in | 130,012 messages, none dropped; 30 of 10,000 stops late in that run | [recording-fixed.dlr](evidence/recording-fixed.dlr), [results-fixed.jsonl](evidence/results-fixed.jsonl) |
+| Recording overhead | Median 563.6 → 575.4 µs, p99 769.9 → 1,410.2 µs (unrecorded run against recorded run) | the two files above |
+| Replay of a late stop (trial 1839, one CPU burst) | *Reproduced*: late in 100 of 100 replays | [plan.txt](evidence/plan.txt), [results-replay-fixed.jsonl](evidence/results-replay-fixed.jsonl) |
+| The same replay, client-driven priority | 0 of 100 late; worst 604.0 µs. *Unconfirmed* until the evidence gate | [results-replay-inherit.jsonl](evidence/results-replay-inherit.jsonl) |
+| Replay of the worst late stop (trial 81), which no recorded burst overlapped | *Unconfirmed*: late in 0 of 100 replays, so something the recording does not capture made it late | [plan-trial81.txt](evidence/plan-trial81.txt), [results-replay-fixed-trial81.jsonl](evidence/results-replay-fixed-trial81.jsonl) |
+| Recording unmodified programs (`LD_PRELOAD`) | 120,032 messages, none dropped; `dlab deadlines` found the same 27 late stops as the actuator's own results | [preload-run.dlr](evidence/preload-run.dlr), [results-preload-estop.jsonl](evidence/results-preload-estop.jsonl), [results-preload-fixed.jsonl](evidence/results-preload-fixed.jsonl) |
 
 ## What runs where
 

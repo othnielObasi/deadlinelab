@@ -16,7 +16,7 @@ make check-release    # the same, but PENDING items fail: use this before submit
 
 ## What the project is
 
-DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. None of it has run on QNX yet.
+DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. Built with `qcc`, measured, recorded (linked in and preloaded) and replayed on a QNX 8.0 QEMU target (gates 5 to 7, see `evidence/`); replay for any system has not been written yet.
 
 **Real-world use comes first.** A QNX engineer must be able to point DeadlineLab at their own system, without changing their code, and learn something within an hour ([docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md)). Judge every change by whether it makes that path shorter, safer or more trustworthy. Winning the hackathon follows from that, not the other way round.
 
@@ -148,12 +148,16 @@ Report findings ranked by severity. For each, give what goes wrong, how you conf
 
 ## Things only QNX can confirm
 
-Linux tests use `target/tests/qnx_stub/`, which imitates QNX. These assumptions need a real target:
+Linux tests use `target/tests/qnx_stub/`, which imitates QNX; its declarations and field types now match the QNX SDP 8.0 headers. These assumptions needed a real target. Confirmed on the QNX 8.0 QEMU target (see `evidence/`):
 
 - `struct _msg_info` has a `msglen` field (used by the `MsgReceive` wrapper).
-- `_NTO_CHF_FIXED_PRIORITY` behaves as documented, so the `fixed` run shows the inversion and `inherit` does not.
-- `sleep` in the target's `sh` accepts whole seconds (the scripts use only whole seconds).
-- `LD_PRELOAD` and `dlsym(RTLD_NEXT, "MsgSend")` work for QNX's libc as they do for glibc, and `MsgSend` and friends are called through the dynamic symbol table (not inlined).
+- `_NTO_CHF_FIXED_PRIORITY` behaves as documented: the `fixed` run shows the inversion and `inherit` does not.
+- `sleep` in the target's `sh` accepts whole seconds.
+- `LD_PRELOAD` and `dlsym(RTLD_NEXT, "MsgSend")` work for QNX's libc as they do for glibc, and `MsgSend` and friends are called through the dynamic symbol table.
 - `/proc/self/exefile` gives the program's path (the preload library's default component name).
 - Shared-memory objects appear as files in `/dev/shmem` (what `dlab-recorder --all` watches).
-- Timing under QEMU is not hardware timing. Say which one every result came from.
+
+Still open:
+
+- Timing under QEMU is not hardware timing. Say which one every result came from; hardware results need a board such as a Raspberry Pi 5.
+- The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH (`PermitRootLogin no`): copy files as `qnxuser` and run the scripts with `sudo`.

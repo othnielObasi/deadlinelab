@@ -2,7 +2,7 @@
 
 You have a QNX 8.0 system whose programs talk by message passing, and you want to know whether a response ever arrives too late. DeadlineLab can tell you, and you don't need to change or rebuild your programs.
 
-> **Status:** written and tested on Linux, using stand-ins for the QNX kernel calls. It has not yet run on a real QNX target. The steps below are what it is built to do; please report anything that differs on yours.
+> **Status:** run on a QNX 8.0 target (QEMU) with this repository's e-stop programs, their own recording off: `libdlab_preload.so` and `dlab-recorder --all` recorded every message, and `dlab deadlines` found the same late stops as the programs' own results ([evidence/](../evidence/README.md)). Not yet tried on a third-party system; please report anything that differs on yours.
 
 What you need:
 - **On the target:** `dlab-recorder` and `libdlab_preload.so` from `make target`.

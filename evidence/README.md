@@ -8,10 +8,15 @@ Only files produced on a real QNX 8.0 target belong here. Copy them as they are,
 | --- | --- | --- |
 | `qnx-build.log` | `make target 2>&1 \| tee evidence/qnx-build.log`, with the QNX SDP environment sourced | 5 |
 | `target.txt` | On the target, `uname -a`; then add a line saying QEMU or hardware, and which CPU | 6 |
-| `results-fixed.jsonl`, `results-inherit.jsonl`, `faults-fixed.jsonl` | `sh run-estop.sh fixed` and `sh run-estop.sh inherit` on the target ([PHASE1.md](../docs/PHASE1.md)) | 6 |
-| `preload-run.dlr`, `preload-deadlines.toml` | `dlab-recorder --all` with programs started under `LD_PRELOAD=libdlab_preload.so` ([YOUR-SYSTEM.md](../docs/YOUR-SYSTEM.md)) | 6b |
-| `results-fixed-norecord.jsonl` | A copy of a `fixed` run made without recording | 7 |
-| `recording-fixed.dlr` | `RECORD=1 sh run-estop.sh fixed` ([PHASE2.md](../docs/PHASE2.md)) | 7 |
-| `plan.txt`, `results-replay-fixed.jsonl` | `dlab replay-plan`, then `sh replay-estop.sh plan.txt fixed` | 7 |
+| `results-fixed-norecord.jsonl`, `faults-fixed-norecord.jsonl` | `sh run-estop.sh fixed` on the target, unrecorded ([PHASE1.md](../docs/PHASE1.md)) | 6, 7 |
+| `results-inherit.jsonl`, `faults-inherit.jsonl` | `sh run-estop.sh inherit` on the target, unrecorded | 6 |
+| `results-fixed.jsonl`, `faults-fixed.jsonl`, `recording-fixed.dlr` | `RECORD=1 sh run-estop.sh fixed` ([PHASE2.md](../docs/PHASE2.md)) | 6, 7 |
+| `plan.txt`, `results-replay-fixed.jsonl`, `replay-log-fixed.jsonl` | `dlab replay-plan results-fixed.jsonl --faults faults-fixed.jsonl --trial 1839`, then `sh replay-estop.sh plan.txt fixed` | 7 |
+| `results-replay-inherit.jsonl`, `replay-log-inherit.jsonl` | `sh replay-estop.sh plan.txt inherit`: the same recorded failure, with client-driven priority | 7 |
+| `plan-trial81.txt`, `results-replay-fixed-trial81.jsonl` | The default plan (the worst late stop, trial 81), which no recorded burst overlapped, replayed with `fixed` | 7 |
+| `preload-run.dlr`, `results-preload-fixed.jsonl`, `faults-preload-fixed.jsonl` | `RECORD=preload sh run-estop.sh fixed`: the programs' own recording off, `libdlab_preload.so` and `dlab-recorder --all` record them ([YOUR-SYSTEM.md](../docs/YOUR-SYSTEM.md)) | 6b |
+| `preload-deadlines.toml`, `results-preload-estop.jsonl` | A copy of `examples/estop-deadlines.toml`, and what `dlab deadlines` made from `preload-run.dlr` with it | 6b |
+
+The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH: copy files as `qnxuser` and run the scripts with `sudo`.
 
 `make check` shows which gates still need evidence.

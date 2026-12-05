@@ -1,0 +1,8 @@
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+Target: QEMU (not hardware). QNX timing measured inside a QEMU virtual machine; QEMU timing is not hardware timing.
+Image: QNX SDP 8.0 Quick Start Target Image for QEMU (com.qnx.qnx800.quickstart.qemu, image 20260902).
+Virtual machine: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), KVM acceleration, -cpu host, 2 vCPUs, 4 GB RAM.
+Target CPU as QNX reports it: 197294 Core i7/5/3 Stepping 3 3292MHz FPU 
+Host CPU: Intel(R) Xeon(R) CPU E3-1230 v3 @ 3.30GHz (4 cores, 8 threads), bare-metal server, Ubuntu 24.04, kernel 6.8.0-146-generic.
+Host isolation: none beyond a dedicated, otherwise idle machine (vCPU threads not pinned, no isolcpus).
+Toolchain: qcc -Vgcc_ntox86_64 (gcc 12.2.0), QNX SDP 8.0.

@@ -1,0 +1,12 @@
+make -C target QCC_VARIANT=gcc_ntox86_64 ARCH=x86_64
+make[1]: Entering directory '/home/ubuntu/deadlinelab/target'
+mkdir -p bin/x86_64
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/estop-sensor workload/estop-sensor/estop-sensor.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/estop-controller workload/estop-controller/estop-controller.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/estop-actuator workload/estop-actuator/estop-actuator.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/log-server workload/log-server/log-server.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/dlab-fault dlab-fault/dlab-fault.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/dlab-recorder dlab-recorder/dlab-recorder.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -o bin/x86_64/dlab-replay dlab-replay/dlab-replay.c libdlab_ipc/dlab_ring.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_plan.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -Iinclude -shared -fPIC -DDLAB_PRELOAD -Ilibdlab_preload -o bin/x86_64/libdlab_preload.so libdlab_preload/dlab_preload.c libdlab_ipc/dlab_ipc.c libdlab_ipc/dlab_ring.c
+make[1]: Leaving directory '/home/ubuntu/deadlinelab/target'
