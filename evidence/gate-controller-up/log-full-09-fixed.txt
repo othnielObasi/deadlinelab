@@ -1,0 +1,7 @@
+DeadlineLab replay: plan=/tmp/dlab/gate-controller-up/plan-100.txt variant=fixed repetitions=100 cpu=0 record=0
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+destop-controller: shutting down
+lab-replay: e100s troepp-eatcittuiaotnosr :o f100  ttrriiaall s1839,;  100h idgeha-drleisnoel umtiisosne st i(mdeerasd;l iwnoer s5000t  uwsa)k e-->u p/tmp/dlab/results-replay-fixed.jsonl 
+lateness: signal 212 us, burst 202 us -> /tmp/dlab/replay-log-fixed.jsonl
+log-server: served 100 log calls
+Done. Copy /tmp/dlab/results-replay-fixed.jsonl to the host and run: dlab fidelity results-replay-fixed.jsonl --plan plan.txt

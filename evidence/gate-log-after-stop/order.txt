@@ -1,0 +1,17 @@
+baseline fixed
+variant log-after-stop
+smoke 10
+blocks 10
+per_block 100
+solo 200
+block 01 fixed log-after-stop
+block 02 log-after-stop fixed
+block 03 fixed log-after-stop
+block 04 log-after-stop fixed
+block 05 fixed log-after-stop
+block 06 log-after-stop fixed
+block 07 fixed log-after-stop
+block 08 log-after-stop fixed
+block 09 fixed log-after-stop
+block 10 log-after-stop fixed
+complete

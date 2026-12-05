@@ -148,6 +148,8 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 
 `pass` may be `true`, `false` or `null` (stage not run). `verdict` uses the fixed labels: Reproduced, Minimal cause confirmed, Fix accepted, Partial, Unconfirmed.
 
+`dlab gate` ([PHASE3.md](PHASE3.md)) writes these files, with the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl` (named in `baseline` and `variant`), and adds optional fields the page shows when present: `diagnosis` (the proposer's reading of the evidence, labelled as such, never as a measurement), `reason` (why this verdict) and `replay_timing` (`timer`, `worst_signal_late_us`, `worst_burst_start_us`, `limit_us`, `runs`). The page shows a file's verdict only when both arms were measured on QNX; `make check` also recomputes every committed gate's verdict from its replays.
+
 ## `dlab serve` endpoints
 
 | Endpoint | Returns |

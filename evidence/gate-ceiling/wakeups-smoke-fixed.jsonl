@@ -1,0 +1,11 @@
+{"meta":{"kind":"replay-log","source":"estop-fixed","trial":1839,"repeat":10,"timer":"high-resolution","tick_ns":1000000}}
+{"rep":1,"signal_late_us":80,"burst_late_us":32}
+{"rep":2,"signal_late_us":204,"burst_late_us":181}
+{"rep":3,"signal_late_us":197,"burst_late_us":170}
+{"rep":4,"signal_late_us":128,"burst_late_us":143}
+{"rep":5,"signal_late_us":215,"burst_late_us":191}
+{"rep":6,"signal_late_us":73,"burst_late_us":24}
+{"rep":7,"signal_late_us":214,"burst_late_us":190}
+{"rep":8,"signal_late_us":204,"burst_late_us":176}
+{"rep":9,"signal_late_us":206,"burst_late_us":178}
+{"rep":10,"signal_late_us":220,"burst_late_us":188}

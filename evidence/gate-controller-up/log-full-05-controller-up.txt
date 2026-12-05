@@ -1,0 +1,7 @@
+DeadlineLab replay: plan=/tmp/dlab/gate-controller-up/plan-100.txt variant=controller-up repetitions=100 cpu=0 record=0
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+dlab-replay: 100 repetitions of trial 1839; high-resolution timers; worst wake-up lateness: signal 255 us, burst 256 us -> /tmp/dlab/replay-log-controller-up.jsonl
+estop-controller: shutting down
+estop-actuator: 100 trials, 100 deadline misses (deadline 5000 us) -> /tmp/dlab/results-replay-controller-up.jsonl
+log-server: served 100 log calls
+Done. Copy /tmp/dlab/results-replay-controller-up.jsonl to the host and run: dlab fidelity results-replay-controller-up.jsonl --plan plan.txt

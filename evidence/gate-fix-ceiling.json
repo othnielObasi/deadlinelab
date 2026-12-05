@@ -1,0 +1,68 @@
+{
+  "kind": "gate",
+  "source": "qnx-target",
+  "baseline": "fix-ceiling-before",
+  "variant": "fix-ceiling",
+  "trial": 1839,
+  "fix": "priority-ceiling",
+  "change": "Run the log server at fixed priority 40, its highest client's",
+  "proposed_by": "catalogue sweep (every fix is gated)",
+  "textbook_fix": "Priority ceiling",
+  "diagnosis": null,
+  "stages": [
+    {
+      "name": "Validity",
+      "detail": "In the fix catalogue and within bounds: 40 is the controller's own priority, below the sensor's 45; nothing else changes. Every replay ran on high-resolution timers; latest signal wake-up 287 us (limit 500 us)",
+      "pass": true
+    },
+    {
+      "name": "Smoke",
+      "detail": "10 replays per arm",
+      "trials": 10,
+      "baseline_misses": 10,
+      "variant_misses": 0,
+      "pass": true
+    },
+    {
+      "name": "Full",
+      "detail": "1,000 interleaved replays per arm (10 blocks of 100, alternating which runs first)",
+      "trials": 1000,
+      "baseline_misses": 1000,
+      "variant_misses": 0,
+      "pass": true,
+      "baseline_rate": 1.0,
+      "variant_rate_high95": 0.00383,
+      "miss_rate_change": -1.0,
+      "miss_rate_change_95": [
+        -1.0,
+        -0.9946
+      ],
+      "baseline_worst_us": 7418.0,
+      "variant_worst_us": 659.9
+    },
+    {
+      "name": "Solo",
+      "detail": "200 replays of the fix alone",
+      "trials": 200,
+      "variant_misses": 0,
+      "pass": true,
+      "variant_worst_us": 566.9
+    }
+  ],
+  "verdict": "Fix accepted",
+  "reason": "Late in 1000 of 1000 replays before the fix and 0 of 1000 after, interleaved; 0 of 200 late with the fix alone.",
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 287,
+    "worst_burst_start_us": 797,
+    "limit_us": 500,
+    "runs": 23
+  },
+  "thresholds": {
+    "baseline_reproduced_min": 0.95,
+    "fix_miss_rate_upper95_max": 0.005,
+    "solo_max_misses": 0,
+    "min_trials_per_arm": 1000,
+    "max_wake_late_us": 500
+  }
+}

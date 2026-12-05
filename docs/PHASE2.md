@@ -76,7 +76,7 @@ sh replay-estop.sh plan.txt inherit          # on the target
 dlab compare runs/results-replay-fixed.jsonl runs/results-replay-inherit.jsonl
 ```
 
-This compares both versions of the log server against the same recorded failure. It is the first controlled before-and-after. The formal verdict, with interleaved runs and a solo confirmation, comes with the evidence gate in Phase 3; until then the comparison still says Unconfirmed.
+This compares both versions of the log server against the same recorded failure. It is the first controlled before-and-after. The formal verdict, with interleaved runs and a solo confirmation, comes from the evidence gate ([PHASE3.md](PHASE3.md)); this comparison alone still says Unconfirmed.
 
 ## If replay does not reproduce the miss
 
@@ -87,7 +87,7 @@ This compares both versions of the log server against the same recorded failure.
 | The plan has no bursts | The stop was late for another reason | Pick another late stop with `--trial`, or investigate that stop in the dashboard |
 | Fidelity under 95% on QEMU only | Virtualisation timing noise | Run more repetitions; note the result honestly |
 
-If fidelity stays under 95% by 2 December, the Build Plan's fallback applies: skip minimization and keep the entry centred on measurement and comparison.
+If whole replay runs come out on time while others reproduce, look at the wake-up lateness in `replay-log-<variant>.jsonl`: lateness near a full tick (about 1,000 µs) means ordinary tick-based timers. `dlab-replay` uses QNX high-resolution timers for this reason and needs root for them (see [PHASE3.md](PHASE3.md)).
 
 ## What to send back
 

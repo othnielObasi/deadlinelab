@@ -1,0 +1,7 @@
+DeadlineLab replay: plan=/tmp/dlab/gate-ceiling/plan-200.txt variant=ceiling repetitions=200 cpu=0 record=0
+log-server: priority 40, FIXED priority (inversion possible), 200 us per log call
+destop-controller: shutting down
+llab-replay: 200 repetitioensst oopf- atcrtiuaalt o1839r;:  h200i gthr-iraelsso,l u0t idoena dtliimneer sm;i swsoerss t( dweaakdel-iunpe  l5000a tuesn)e s-s>:  /tmp/dlab/results-replay-ceiling.jsonls
+ignal 220 us, burst 717 us -> /tmp/dlab/replay-log-ceiling.jsonl
+og-server: served 200 log calls
+Done. Copy /tmp/dlab/results-replay-ceiling.jsonl to the host and run: dlab fidelity results-replay-ceiling.jsonl --plan plan.txt

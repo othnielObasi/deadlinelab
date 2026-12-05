@@ -1,0 +1,108 @@
+{
+  "model": "gpt-6-luna",
+  "max_completion_tokens": 16000,
+  "reasoning_effort": "high",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are the diagnostician in DeadlineLab, a tool that tests when real-time software on QNX 8.0 responds, not just what it does.\n\nYou receive measured evidence of one late response (a stop that missed its deadline), recorded on a QNX target, plus the system's configuration and a catalogue of fixes the test harness can apply.\n\nYour job: explain from the evidence why this stop was late, then rank the catalogue fixes by how likely each is to make this recorded failure meet its deadline when it is replayed.\n\nHow your answer is used: your top-ranked fix goes through DeadlineLab's evidence gate, which replays the same recorded failure 1,000 times before and after the fix, interleaved, and accepts the fix only if the numbers prove it. Your answer is a hypothesis for that gate, not a verdict. A wrong ranking costs a gate run; a misleading explanation misleads the engineer reading it.\n\nRules:\n- Base every statement on the evidence given. When you cite a time, priority or count, use the value as it appears in the evidence; do not estimate or invent measurements.\n- Compare the late stop's timeline with the typical on-time stop's to locate where the extra time went.\n- Use only fix IDs from the catalogue. Rank every catalogue fix you think could help in \"proposals\", best first; put the others in \"not_recommended\" with the reason.\n- Say plainly what the evidence does not show, in \"uncertainty\"."
+    },
+    {
+      "role": "user",
+      "content": "Evidence (JSON):\n{\n \"where_measured\": \"QNX 8.0 target (QEMU with KVM); timings in microseconds from the target's ClockCycles()\",\n \"system\": {\n  \"name\": \"e-stop\",\n  \"deadline\": \"from estop-sensor sending the stop signal to estop-actuator receiving the stop command\",\n  \"deadline_us\": 5000,\n  \"cpus\": \"every component is pinned to CPU 0 with ThreadCtl(_NTO_TCTL_RUNMASK); all use SCHED_FIFO\",\n  \"component\": [\n   {\n    \"name\": \"estop-sensor\",\n    \"priority\": 45,\n    \"does\": \"sends a stop signal to the controller every 10 ms (MsgSend; the controller replies at once)\"\n   },\n   {\n    \"name\": \"estop-controller\",\n    \"priority\": 40,\n    \"does\": \"on each stop signal: replies to the sensor, makes a blocking log call to the log server, computes for 300 us, then sends the stop command to the actuator\",\n    \"calls\": [\n     \"log-server\",\n     \"estop-actuator\"\n    ]\n   },\n   {\n    \"name\": \"log-server\",\n    \"priority\": 10,\n    \"does\": \"serves log calls, 200 us of CPU work each\",\n    \"fixed_priority\": true,\n    \"channel\": \"created with _NTO_CHF_FIXED_PRIORITY: its thread keeps priority 10 while serving a client, instead of taking the client's priority (the QNX default)\"\n   },\n   {\n    \"name\": \"estop-actuator\",\n    \"priority\": 40,\n    \"does\": \"receives the stop command; the deadline ends when it arrives\"\n   }\n  ],\n  \"interference\": [\n   {\n    \"name\": \"dlab-fault\",\n    \"priority\": 30,\n    \"does\": \"a CPU hog: 6 ms bursts of CPU work at priority 30, started in 1% of 7 ms periods; the replay re-creates the bursts that overlapped the recorded late stop\"\n   }\n  ]\n },\n \"run\": {\n  \"stops\": 10000,\n  \"late_stops\": 30,\n  \"median_response_us\": 575.4\n },\n \"late_stop\": {\n  \"trial\": 1839,\n  \"response_us\": 6610.7,\n  \"events\": [\n   {\n    \"t_us\": -2.2,\n    \"component\": \"estop-sensor\",\n    \"event\": \"mark 1\"\n   },\n   {\n    \"t_us\": 0.0,\n    \"component\": \"estop-sensor\",\n    \"event\": \"MsgSend: stop signal (estop-sensor -> estop-controller)\"\n   },\n   {\n    \"t_us\": 25.1,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgReceive: stop signal (estop-sensor -> estop-controller)\"\n   },\n   {\n    \"t_us\": 26.5,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 30.1,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend: log call (estop-controller -> log-server)\"\n   },\n   {\n    \"t_us\": 35.9,\n    \"component\": \"estop-sensor\",\n    \"event\": \"MsgSend returned\"\n   },\n   {\n    \"t_us\": 6074.4,\n    \"component\": \"log-server\",\n    \"event\": \"MsgReceive: log call (estop-controller -> log-server)\"\n   },\n   {\n    \"t_us\": 6276.7,\n    \"component\": \"log-server\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 6283.0,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend returned\"\n   },\n   {\n    \"t_us\": 6596.7,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend: stop command (estop-controller -> estop-actuator)\"\n   },\n   {\n    \"t_us\": 6610.7,\n    \"component\": \"estop-actuator\",\n    \"event\": \"MsgReceive: stop command (estop-controller -> estop-actuator)\"\n   },\n   {\n    \"t_us\": 6612.8,\n    \"component\": \"estop-actuator\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 6618.8,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend returned\"\n   }\n  ]\n },\n \"typical_on_time_stop\": {\n  \"trial\": 3554,\n  \"response_us\": 569.7,\n  \"events\": [\n   {\n    \"t_us\": -2.3,\n    \"component\": \"estop-sensor\",\n    \"event\": \"mark 1\"\n   },\n   {\n    \"t_us\": 0.0,\n    \"component\": \"estop-sensor\",\n    \"event\": \"MsgSend: stop signal (estop-sensor -> estop-controller)\"\n   },\n   {\n    \"t_us\": 24.7,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgReceive: stop signal (estop-sensor -> estop-controller)\"\n   },\n   {\n    \"t_us\": 25.8,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 29.5,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend: log call (estop-controller -> log-server)\"\n   },\n   {\n    \"t_us\": 35.2,\n    \"component\": \"estop-sensor\",\n    \"event\": \"MsgSend returned\"\n   },\n   {\n    \"t_us\": 48.7,\n    \"component\": \"log-server\",\n    \"event\": \"MsgReceive: log call (estop-controller -> log-server)\"\n   },\n   {\n    \"t_us\": 251.2,\n    \"component\": \"log-server\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 255.5,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend returned\"\n   },\n   {\n    \"t_us\": 555.9,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend: stop command (estop-controller -> estop-actuator)\"\n   },\n   {\n    \"t_us\": 569.7,\n    \"component\": \"estop-actuator\",\n    \"event\": \"MsgReceive: stop command (estop-controller -> estop-actuator)\"\n   },\n   {\n    \"t_us\": 572.0,\n    \"component\": \"estop-actuator\",\n    \"event\": \"MsgReply\"\n   },\n   {\n    \"t_us\": 578.1,\n    \"component\": \"estop-controller\",\n    \"event\": \"MsgSend returned\"\n   }\n  ]\n },\n \"interference_overlapping_the_late_stop\": [\n  {\n   \"from_us\": 59,\n   \"to_us\": 6059,\n   \"priority\": 30,\n   \"note\": \"microseconds from the stop signal; negative means before it\"\n  }\n ],\n \"catalogue\": [\n  {\n   \"id\": \"client-driven-priority\",\n   \"change\": \"Let the log server inherit its caller's priority (the QNX default)\",\n   \"what_changes\": \"log-server channel created without _NTO_CHF_FIXED_PRIORITY; its threads run at the priority of the client they are serving\",\n   \"bounds\": \"No priority above the controller's; sensor, actuator, deadline and interference unchanged\"\n  },\n  {\n   \"id\": \"priority-ceiling\",\n   \"change\": \"Run the log server at fixed priority 40, its highest client's\",\n   \"what_changes\": \"log-server keeps _NTO_CHF_FIXED_PRIORITY but runs at priority 40 instead of 10\",\n   \"bounds\": \"40 is the controller's own priority, below the sensor's 45; nothing else changes\"\n  },\n  {\n   \"id\": \"log-after-stop\",\n   \"change\": \"Send the stop command before logging the event\",\n   \"what_changes\": \"estop-controller --log-after-stop: compute and send the stop command, then make the log call\",\n   \"bounds\": \"The log entry is still written for every stop; priorities and interference unchanged\"\n  },\n  {\n   \"id\": \"raise-controller-priority\",\n   \"change\": \"Run the controller at priority 44 instead of 40\",\n   \"what_changes\": \"estop-controller runs at priority 44; the log server is unchanged\",\n   \"bounds\": \"44 stays below the sensor's 45; nothing else changes\"\n  }\n ],\n \"replay\": {\n  \"what\": \"the late stop re-created on the target from the recording, with the same bursts\",\n  \"replays\": 100,\n  \"late\": 100,\n  \"verdict\": \"Reproduced\"\n }\n}"
+    }
+  ],
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "deadlinelab_diagnosis",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "diagnosis": {
+            "type": "string",
+            "description": "What happened, in plain language, 2 to 5 sentences."
+          },
+          "cause": {
+            "type": "string",
+            "description": "The mechanism, in a few words."
+          },
+          "evidence_used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The facts from the evidence the diagnosis rests on."
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fix": {
+                  "type": "string",
+                  "enum": [
+                    "client-driven-priority",
+                    "log-after-stop",
+                    "priority-ceiling",
+                    "raise-controller-priority"
+                  ]
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "expected_effect": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fix",
+                "rationale",
+                "expected_effect"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "not_recommended": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fix": {
+                  "type": "string",
+                  "enum": [
+                    "client-driven-priority",
+                    "log-after-stop",
+                    "priority-ceiling",
+                    "raise-controller-priority"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fix",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "uncertainty": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "diagnosis",
+          "cause",
+          "evidence_used",
+          "proposals",
+          "not_recommended",
+          "uncertainty"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

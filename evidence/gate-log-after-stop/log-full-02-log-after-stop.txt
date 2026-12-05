@@ -1,0 +1,8 @@
+DeadlineLab replay: plan=/tmp/dlab/gate-log-after-stop/plan-100.txt variant=log-after-stop repetitions=100 cpu=0 record=0
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+estop-controller: stop command before the log call (--log-after-stop)
+dlab-replay: 100 repetitions of trial 1839; high-resolution timers; worst wake-up lateness: signal 243 us, burst 529 us -> /tmp/dlab/replay-log-log-after-stop.jsonl
+estop-controller: shutting down
+estop-actuator: 100 trials, 0 deadline misses (deadline 5000 us) -> /tmp/dlab/results-replay-log-after-stop.jsonl
+log-server: served 100 log calls
+Done. Copy /tmp/dlab/results-replay-log-after-stop.jsonl to the host and run: dlab fidelity results-replay-log-after-stop.jsonl --plan plan.txt

@@ -17,6 +17,10 @@ Only files produced on a real QNX 8.0 target belong here. Copy them as they are,
 | `preload-run.dlr`, `results-preload-fixed.jsonl`, `faults-preload-fixed.jsonl` | `RECORD=preload sh run-estop.sh fixed`: the programs' own recording off, `libdlab_preload.so` and `dlab-recorder --all` record them ([YOUR-SYSTEM.md](../docs/YOUR-SYSTEM.md)) | 6b |
 | `preload-deadlines.toml`, `results-preload-estop.jsonl` | A copy of `examples/estop-deadlines.toml`, and what `dlab deadlines` made from `preload-run.dlr` with it | 6b |
 
+| `gate-<variant>/` (one per fix) | `sh gate-estop.sh plan.txt <variant>` on the target ([PHASE3.md](../docs/PHASE3.md)): every replay's results, its wake-up log (`wakeups-*.jsonl`), the plans used and the run order | 7b |
+| `gate-fix-<variant>.json`, `results-fix-<variant>-before.jsonl`, `results-fix-<variant>.jsonl` | `dlab gate gate-<variant> -o evidence`; `make check` recomputes each verdict from its folder | 7b |
+| `proposal.json`, `proposal-request.json` | `dlab propose` with `--provider openai`: the AI diagnostician's answer, and exactly what was sent (`--dry-run`) | 7b |
+
 The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH: copy files as `qnxuser` and run the scripts with `sudo`.
 
 `make check` shows which gates still need evidence.

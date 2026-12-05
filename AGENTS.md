@@ -16,7 +16,7 @@ make check-release    # the same, but PENDING items fail: use this before submit
 
 ## What the project is
 
-DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. Built with `qcc`, measured, recorded (linked in and preloaded) and replayed on a QNX 8.0 QEMU target (gates 5 to 7, see `evidence/`); replay for any system has not been written yet.
+DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. Built with `qcc`, measured, recorded (linked in and preloaded), replayed, and fixes proposed (`dlab propose`) and put through the evidence gate (`dlab gate`) on a QNX 8.0 QEMU target (gates 5 to 7b, see `evidence/`); replay for any system and minimization have not been written yet.
 
 **Real-world use comes first.** A QNX engineer must be able to point DeadlineLab at their own system, without changing their code, and learn something within an hour ([docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md)). Judge every change by whether it makes that path shorter, safer or more trustworthy. Winning the hackathon follows from that, not the other way round.
 
@@ -46,9 +46,10 @@ These protect the project's credibility. A judge or an engineer who finds one br
 5. **Fail loudly, never quietly.** A program that cannot get its priority or CPU, write its output, or record every event must say so and exit non-zero. A partial result must never look like a complete one.
 6. **Every bug fix has a regression test that fails before the fix.** Run the new test against the old code and say that you did.
 7. **Every file says where it came from.** Only a build for QNX writes `"source": "qnx-target"` (`DLAB_SOURCE` in `dlab_common.h`); Linux test builds write `linux-test-build`. Derived files (`dlab deadlines`) copy the recording's source and never upgrade it.
-8. **Nothing leaves the machine.** The app, reports and CLI make no network requests. A report contains the run files and nothing else.
-9. **The host and the target agree.** The plan format is parsed in C (`dlab_plan.c`) and in Python (`replay.py`) with identical rules. Change both together and extend the parity tests in `host/tests/test_replay.py`.
+8. **Nothing leaves the machine, except one explicit request.** The app, reports and CLI make no network requests. A report contains the run files and nothing else. The one exception is `dlab propose` run without `--no-ai` or `--dry-run`: it sends the evidence summary that `--dry-run` prints to the AI provider the user chose (Anthropic or OpenAI), with the user's own key. Keep it that way: no other command may call out, and `--no-ai` must keep working on an isolated network.
+9. **The host and the target agree.** The plan format is parsed in C (`dlab_plan.c`) and in Python (`replay.py`) with identical rules. Change both together and extend the parity tests in `host/tests/test_replay.py`. The same goes for the fix catalogue (`host/dlab/catalogue.py`) and the variants `scripts/replay-estop.sh` and `scripts/gate-estop.sh` accept (`host/tests/test_catalogue.py`).
 10. **Keep the app copy in sync.** Edit `dashboard/index.html`, then run `make web`. Never edit `host/dlab/web/index.html` directly.
+11. **An AI answer is a hypothesis.** `dlab propose` may only name fixes in `host/dlab/catalogue.py`; anything else is refused. Its text is labelled as the proposer's reading, never shown as a measurement, and never decides a verdict. Only `dlab gate` decides, from replays.
 
 ## Build and test
 
@@ -107,6 +108,12 @@ The C code is built on Linux with `-Wall -Wextra -Werror`. Keep it warning-free.
 
 If gate 7 cannot pass by the deadline, the Build Plan's fallback applies: submit with gates 1 to 6, and say plainly in the README and the video that replay is written but not yet proven.
 
+### Gate 7b: A fix proven on replay evidence, Phase 3 (evidence)
+- `evidence/gate-<variant>/`: the folder `scripts/gate-estop.sh` wrote on the target, with every replay's results and wake-up log.
+- `evidence/gate-fix-<variant>.json` and its two `results-fix-*.jsonl` from `dlab gate`; `make check` recomputes each verdict from the folder (`dlab gate --check`) and fails if a file claims more than its replays.
+- `evidence/proposal.json` from `dlab propose`, if a proposer chose the fix.
+- At least one gate says *Fix accepted*.
+
 ### Gate 8: Submission (manual)
 - The public GitHub repository shows the Apache-2.0 licence in its About section.
 - `LINKS.repo` and `LINKS.video` are filled in near the end of `dashboard/index.html` (the check flags them while empty).
@@ -161,3 +168,4 @@ Still open:
 
 - Timing under QEMU is not hardware timing. Say which one every result came from; hardware results need a board such as a Raspberry Pi 5.
 - The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH (`PermitRootLogin no`): copy files as `qnxuser` and run the scripts with `sudo`.
+- Ordinary timers (`clock_nanosleep`) expire on the clock tick, 1 ms by default, and QNX 8.0's `ClockPeriod()` can no longer change it (it returns "Not supported"). Anything that must wake at a sub-tick offset uses a high-resolution timer (`timer_create`, `timer_settime(TIMER_TOLERANCE)` below one tick; root has `PROCMGR_AID_HIGH_RESOLUTION_TIMER`). Under QEMU these still wake up to about 300 µs late; a thread's measured start delay also includes waiting for the CPU behind higher-priority threads.

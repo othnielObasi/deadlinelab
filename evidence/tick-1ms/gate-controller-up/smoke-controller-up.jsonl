@@ -1,0 +1,11 @@
+{"meta":{"label":"replay-controller-up","deadline_us":5000,"cycles_per_sec":3292390017,"discarded":0,"source":"qnx-target"}}
+{"trial":1,"t_signal":11779801252665,"t_arrive":11779820284686,"response_us":5780.6,"miss":true}
+{"trial":2,"t_signal":11779965867216,"t_arrive":11779984902864,"response_us":5781.7,"miss":true}
+{"trial":3,"t_signal":11780130486921,"t_arrive":11780149522824,"response_us":5781.8,"miss":true}
+{"trial":4,"t_signal":11780295101775,"t_arrive":11780314141770,"response_us":5783.0,"miss":true}
+{"trial":5,"t_signal":11780459715531,"t_arrive":11780478761205,"response_us":5784.8,"miss":true}
+{"trial":6,"t_signal":11780624341158,"t_arrive":11780643381009,"response_us":5783.0,"miss":true}
+{"trial":7,"t_signal":11780788961394,"t_arrive":11780808001020,"response_us":5782.9,"miss":true}
+{"trial":8,"t_signal":11780953580868,"t_arrive":11780972620227,"response_us":5782.8,"miss":true}
+{"trial":9,"t_signal":11781118196178,"t_arrive":11781137240175,"response_us":5784.2,"miss":true}
+{"trial":10,"t_signal":11781282812922,"t_arrive":11781301905570,"response_us":5799.0,"miss":true}

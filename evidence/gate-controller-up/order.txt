@@ -1,0 +1,17 @@
+baseline fixed
+variant controller-up
+smoke 10
+blocks 10
+per_block 100
+solo 200
+block 01 fixed controller-up
+block 02 controller-up fixed
+block 03 fixed controller-up
+block 04 controller-up fixed
+block 05 fixed controller-up
+block 06 controller-up fixed
+block 07 fixed controller-up
+block 08 controller-up fixed
+block 09 fixed controller-up
+block 10 controller-up fixed
+complete

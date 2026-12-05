@@ -1,0 +1,68 @@
+{
+  "kind": "gate",
+  "source": "qnx-target",
+  "baseline": "fix-log-after-stop-before",
+  "variant": "fix-log-after-stop",
+  "trial": 1839,
+  "fix": "log-after-stop",
+  "change": "Send the stop command before logging the event",
+  "proposed_by": "AI diagnostician (gpt-6-luna)",
+  "textbook_fix": "Priority inheritance (a different change)",
+  "diagnosis": "The stop took 6610.7 us, exceeding the 5000 us deadline. Compared with the typical stop, the controller's log call did not reach the log server until 6074.4 us rather than 48.7 us; the recorded priority-30 CPU burst overlapped that wait, while the fixed-priority log server runs at priority 10. The controller was blocked on that call, so it could not send the stop command until 6596.7 us. The typical stop's log call was serviced promptly and the actuator received the command at 569.7 us.",
+  "stages": [
+    {
+      "name": "Validity",
+      "detail": "In the fix catalogue and within bounds: The log entry is still written for every stop; priorities and interference unchanged. Every replay ran on high-resolution timers; latest signal wake-up 334 us (limit 500 us)",
+      "pass": true
+    },
+    {
+      "name": "Smoke",
+      "detail": "10 replays per arm",
+      "trials": 10,
+      "baseline_misses": 10,
+      "variant_misses": 0,
+      "pass": true
+    },
+    {
+      "name": "Full",
+      "detail": "1,000 interleaved replays per arm (10 blocks of 100, alternating which runs first)",
+      "trials": 1000,
+      "baseline_misses": 1000,
+      "variant_misses": 0,
+      "pass": true,
+      "baseline_rate": 1.0,
+      "variant_rate_high95": 0.00383,
+      "miss_rate_change": -1.0,
+      "miss_rate_change_95": [
+        -1.0,
+        -0.9946
+      ],
+      "baseline_worst_us": 7367.5,
+      "variant_worst_us": 455.9
+    },
+    {
+      "name": "Solo",
+      "detail": "200 replays of the fix alone",
+      "trials": 200,
+      "variant_misses": 0,
+      "pass": true,
+      "variant_worst_us": 356.6
+    }
+  ],
+  "verdict": "Fix accepted",
+  "reason": "Late in 1000 of 1000 replays before the fix and 0 of 1000 after, interleaved; 0 of 200 late with the fix alone.",
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 334,
+    "worst_burst_start_us": 711,
+    "limit_us": 500,
+    "runs": 23
+  },
+  "thresholds": {
+    "baseline_reproduced_min": 0.95,
+    "fix_miss_rate_upper95_max": 0.005,
+    "solo_max_misses": 0,
+    "min_trials_per_arm": 1000,
+    "max_wake_late_us": 500
+  }
+}

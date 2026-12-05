@@ -1,0 +1,73 @@
+{
+  "kind": "proposal",
+  "proposed_by": "AI diagnostician (gpt-6-luna)",
+  "provenance": {
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "request_id": "req_9458c159431b4b5baa1b5e0534ed5c41"
+  },
+  "created": "2026-12-05T22:28:22Z",
+  "evidence": [
+    {
+      "file": "results-fixed.jsonl",
+      "sha256": "84393300ba630781"
+    },
+    {
+      "file": "recording-fixed.dlr",
+      "sha256": "3a22dbe78d947bc9"
+    },
+    {
+      "file": "plan.txt",
+      "sha256": "12d876346ec5dc35"
+    },
+    {
+      "file": "estop-system.toml",
+      "sha256": "e64d886f09decb97"
+    },
+    {
+      "file": "results-replay-fixed.jsonl",
+      "sha256": "a884f7ccc6bcd360"
+    }
+  ],
+  "trial": 1839,
+  "diagnosis": "The stop took 6610.7 us, exceeding the 5000 us deadline. Compared with the typical stop, the controller's log call did not reach the log server until 6074.4 us rather than 48.7 us; the recorded priority-30 CPU burst overlapped that wait, while the fixed-priority log server runs at priority 10. The controller was blocked on that call, so it could not send the stop command until 6596.7 us. The typical stop's log call was serviced promptly and the actuator received the command at 569.7 us.",
+  "cause": "Low-priority log-server preemption while the controller is blocked",
+  "evidence_used": [
+    "The deadline is 5000 us; the late response is 6610.7 us, while the typical on-time response is 569.7 us.",
+    "The controller sent the log call at 30.1 us; the log server received it at 6074.4 us and replied at 6276.7 us.",
+    "The typical log call was sent at 29.5 us, received by the log server at 48.7 us, and replied to at 251.2 us.",
+    "The log server is fixed at priority 10; the overlapping CPU burst ran at priority 30 from 59 us to 6059 us.",
+    "The controller's priority is 40, and it sent the stop command at 6596.7 us in the late stop versus 555.9 us in the typical stop."
+  ],
+  "proposals": [
+    {
+      "fix": "log-after-stop",
+      "rationale": "This removes the blocking log call from the path to the actuator. The controller can compute and send the stop command before logging; its priority 40 is above the recorded burst's priority 30.",
+      "expected_effect": "Most likely to keep this recorded stop within the deadline by allowing the stop command to be sent without waiting for the log server."
+    },
+    {
+      "fix": "client-driven-priority",
+      "rationale": "While serving the controller, the log server would run at the caller's priority 40 instead of its fixed priority 10. That puts it above the recorded priority-30 CPU burst.",
+      "expected_effect": "Likely to prevent the long wait for the log server to run, allowing the controller to continue toward sending the stop command."
+    },
+    {
+      "fix": "priority-ceiling",
+      "rationale": "Setting the fixed log-server priority to 40 would let it run above the recorded priority-30 CPU burst while the controller is blocked.",
+      "expected_effect": "Likely to prevent the long wait for the log server to run, allowing the controller to continue toward sending the stop command."
+    }
+  ],
+  "not_recommended": [
+    {
+      "fix": "raise-controller-priority",
+      "reason": "The controller is blocked waiting for the log server, whose fixed priority remains 10. Raising the blocked controller from priority 40 to 44 does not raise the log server above the priority-30 burst."
+    }
+  ],
+  "uncertainty": "The event trace and priorities support preemption of the low-priority log server as the explanation, but do not directly record scheduler state or prove why the server did not receive the call sooner. The evidence contains no replay results with any proposed fix, so whether a fix meets the deadline must be established by the evidence gate.",
+  "textbook": {
+    "fix": "client-driven-priority",
+    "cause": "priority inversion",
+    "rule": "estop-controller (priority 40) makes a blocking call to log-server, whose channel keeps fixed priority 10; interference at priority 30 overlapped the late stop and outranks the server but not the client"
+  },
+  "chosen": "log-after-stop",
+  "variant": "log-after-stop"
+}

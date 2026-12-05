@@ -1,0 +1,7 @@
+DeadlineLab replay: plan=/tmp/dlab/gate-inherit/plan-100.txt variant=inherit repetitions=100 cpu=0 record=0
+log-server: priority 10, client-driven priority, 200 us per log call
+loestop-controller: shutting down
+g-server: servdelda b100- rleopgl eacsyat:lo lp100s- 
+arcetpueattiotri:o n100s  torfi atlrsi,a l0  1839d;e ahdilgihne- rmeissosleust i(odne atdilmienres ;5000  wuosr)s t- >w a/tmp/dlab/results-replay-inherit.jsonlk
+e-up lateness: signal 208 us, burst 715 us -> /tmp/dlab/replay-log-inherit.jsonl
+Done. Copy /tmp/dlab/results-replay-inherit.jsonl to the host and run: dlab fidelity results-replay-inherit.jsonl --plan plan.txt

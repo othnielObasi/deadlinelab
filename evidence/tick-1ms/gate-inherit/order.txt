@@ -1,0 +1,17 @@
+baseline fixed
+variant inherit
+smoke 10
+blocks 10
+per_block 100
+solo 200
+block 01 fixed inherit
+block 02 inherit fixed
+block 03 fixed inherit
+block 04 inherit fixed
+block 05 fixed inherit
+block 06 inherit fixed
+block 07 fixed inherit
+block 08 inherit fixed
+block 09 fixed inherit
+block 10 inherit fixed
+complete

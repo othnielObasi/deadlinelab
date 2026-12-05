@@ -6,7 +6,7 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement and replay of the e-stop scenario have run on a QNX 8.0 target; the results are [below](#measured-on-qnx-80). Replay for any system, minimization, the evidence gate and the AI agent come next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, an AI diagnostician that proposes fixes, and the evidence gate that accepts a fix only on replays have run on a QNX 8.0 target; the results are [below](#measured-on-qnx-80). Replay for any system and minimization come next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
 ## Try it on your own system
 
@@ -54,6 +54,11 @@ The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel X
 | The same replay, client-driven priority | 0 of 100 late; worst 604.0 µs. *Unconfirmed* until the evidence gate | [results-replay-inherit.jsonl](evidence/results-replay-inherit.jsonl) |
 | Replay of the worst late stop (trial 81), which no recorded burst overlapped | *Unconfirmed*: late in 0 of 100 replays, so something the recording does not capture made it late | [plan-trial81.txt](evidence/plan-trial81.txt), [results-replay-fixed-trial81.jsonl](evidence/results-replay-fixed-trial81.jsonl) |
 | Recording unmodified programs (`LD_PRELOAD`) | 120,032 messages, none dropped; `dlab deadlines` found the same 27 late stops as the actuator's own results | [preload-run.dlr](evidence/preload-run.dlr), [results-preload-estop.jsonl](evidence/results-preload-estop.jsonl), [results-preload-fixed.jsonl](evidence/results-preload-fixed.jsonl) |
+| AI diagnostician (OpenAI `gpt-6-luna`) on trial 1839 | Found the controller's log call waiting until 6,074.4 µs for the log server (48.7 µs in a typical stop) behind the priority-30 burst; ranked "send the stop command before logging" first and rejected raising the controller's priority. A hypothesis, not a verdict | [proposal.json](evidence/proposal.json), and exactly what was sent: [proposal-request.json](evidence/proposal-request.json) |
+| Evidence gate: the AI's fix, stop command before logging | *Fix accepted*: late in 1,000 of 1,000 interleaved replays before, 0 of 1,000 after; 0 of 200 with the fix alone | [gate-fix-log-after-stop.json](evidence/gate-fix-log-after-stop.json), [gate-log-after-stop/](evidence/gate-log-after-stop) |
+| Evidence gate: priority inheritance; priority ceiling | *Fix accepted*, each: 1,000 of 1,000 before, 0 of 1,000 after; 0 of 200 alone | [gate-fix-inherit.json](evidence/gate-fix-inherit.json), [gate-fix-ceiling.json](evidence/gate-fix-ceiling.json) |
+| Evidence gate: raising the controller's priority | *Unconfirmed*: late in 1,000 of 1,000 before and 1,000 of 1,000 after; 200 of 200 alone | [gate-fix-controller-up.json](evidence/gate-fix-controller-up.json) |
+| Replay timing | On ordinary 1 ms-tick timers, 4 of the 56 replay runs that should have reproduced came out entirely on time: the burst, recorded 59 µs after the signal, sometimes woke a whole tick late. With QNX high-resolution timers, 56 of 56 reproduced; latest stop-signal wake-up 334 µs | [tick-1ms/](evidence/tick-1ms), the `wakeups-*.jsonl` in each gate folder |
 
 ## What runs where
 
@@ -62,8 +67,9 @@ The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel X
 | E-stop workload: `estop-sensor`, `estop-controller`, `estop-actuator`, `log-server` | QNX 8.0 target | C, built with `qcc` |
 | Fault injector: `dlab-fault` | QNX 8.0 target | C |
 | Recording library `libdlab_ipc`, preload library `libdlab_preload.so`, and `dlab-recorder` | QNX 8.0 target | C |
-| Replayer: `dlab-replay` | QNX 8.0 target | C |
-| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording` | Host (Linux, macOS, Windows) | Python 3.11+ |
+| Replayer: `dlab-replay`; evidence gate runner: `scripts/gate-estop.sh` | QNX 8.0 target | C, `sh` |
+| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `propose`, `gate` | Host (Linux, macOS, Windows) | Python 3.11+ |
+| AI diagnostician (`dlab propose`): Claude or OpenAI, answers limited to the fix catalogue | Host; the only part that makes a network request, and only when asked | Python |
 | Dashboard: `dashboard/index.html` | Any browser; served live by `dlab serve` | One self-contained HTML file |
 
 ## Quick start
@@ -79,7 +85,7 @@ make test                          # C unit tests (Linux) and host test suite
 make check                         # every production gate; see AGENTS.md
 ```
 
-Then follow [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md) to measure your own system, or the e-stop scenario in [docs/PHASE1.md](docs/PHASE1.md) and [docs/PHASE2.md](docs/PHASE2.md) to record a late stop and replay it on demand.
+Then follow [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md) to measure your own system, or the e-stop scenario in [docs/PHASE1.md](docs/PHASE1.md) and [docs/PHASE2.md](docs/PHASE2.md) to record a late stop and replay it on demand, and [docs/PHASE3.md](docs/PHASE3.md) to have a fix proposed and proven.
 
 To see results in the dashboard, copy the target's files into `runs/` and run:
 
@@ -104,6 +110,7 @@ The app is one self-contained HTML file with no external requests, so it also wo
 | `ThreadCtl(_NTO_TCTL_RUNMASK)` | CPU pinning: `dlab_pin_cpu` |
 | `pthread_setschedparam` (`SCHED_FIFO`) | Priorities for every component: `dlab_set_priority` |
 | `clock_nanosleep(TIMER_ABSTIME)` | Drift-free periodic release: sensor and fault injector |
+| High-resolution timers: `timer_create`, `timer_settime(TIMER_TOLERANCE)` below one tick, pulses (`SIGEV_PULSE_INIT`, `MsgReceivePulse`) on a `_NTO_CHF_FIXED_PRIORITY` channel; `ClockPeriod` to read the tick | Replay wake-ups that land where the recording says, not on the 1 ms tick: `target/dlab-replay/dlab-replay.c` |
 | QNX dynamic linker: `LD_PRELOAD`, `dlsym(RTLD_NEXT)` | Recording unmodified programs: `target/libdlab_preload/dlab_preload.c` |
 | POSIX shared memory (`shm_open`, `/dev/shmem`) | Lock-free per-program recording buffers, and `--all` discovery: `target/libdlab_ipc/dlab_ring.c`, `target/dlab-recorder/dlab-recorder.c` |
 
@@ -113,6 +120,7 @@ The app is one self-contained HTML file with no external requests, so it also wo
 - Live before/after comparisons are always *Unconfirmed* until replay exists.
 - Every number states where it was measured, how many trials, and with what overhead. QEMU timing is not hardware timing.
 - Results files not produced on a QNX target are flagged by the CLI and are never reported.
+- An AI diagnosis is a hypothesis, labelled as such. Only the evidence gate's replays give *Fix accepted*, and the release check recomputes every gate verdict from its replay files.
 
 ## For contributors and coding agents
 

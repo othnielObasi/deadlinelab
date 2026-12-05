@@ -1,0 +1,68 @@
+{
+  "kind": "gate",
+  "source": "qnx-target",
+  "baseline": "fix-controller-up-before",
+  "variant": "fix-controller-up",
+  "trial": 1839,
+  "fix": "raise-controller-priority",
+  "change": "Run the controller at priority 44 instead of 40",
+  "proposed_by": "catalogue sweep (every fix is gated)",
+  "textbook_fix": "Raise the client's priority",
+  "diagnosis": null,
+  "stages": [
+    {
+      "name": "Validity",
+      "detail": "In the fix catalogue and within bounds: 44 stays below the sensor's 45; nothing else changes. Every replay ran on high-resolution timers; latest signal wake-up 293 us (limit 500 us)",
+      "pass": true
+    },
+    {
+      "name": "Smoke",
+      "detail": "10 replays per arm",
+      "trials": 10,
+      "baseline_misses": 10,
+      "variant_misses": 10,
+      "pass": false
+    },
+    {
+      "name": "Full",
+      "detail": "1,000 interleaved replays per arm (10 blocks of 100, alternating which runs first)",
+      "trials": 1000,
+      "baseline_misses": 1000,
+      "variant_misses": 1000,
+      "pass": false,
+      "baseline_rate": 1.0,
+      "variant_rate_high95": 1.0,
+      "miss_rate_change": 0.0,
+      "miss_rate_change_95": [
+        -0.0038,
+        0.0038
+      ],
+      "baseline_worst_us": 7371.0,
+      "variant_worst_us": 6608.2
+    },
+    {
+      "name": "Solo",
+      "detail": "200 replays of the fix alone",
+      "trials": 200,
+      "variant_misses": 200,
+      "pass": false,
+      "variant_worst_us": 6519.2
+    }
+  ],
+  "verdict": "Unconfirmed",
+  "reason": "The fix did not remove the failure: late in 1000 of 1000 replays with it, 1000 of 1000 without.",
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 293,
+    "worst_burst_start_us": 275,
+    "limit_us": 500,
+    "runs": 23
+  },
+  "thresholds": {
+    "baseline_reproduced_min": 0.95,
+    "fix_miss_rate_upper95_max": 0.005,
+    "solo_max_misses": 0,
+    "min_trials_per_arm": 1000,
+    "max_wake_late_us": 500
+  }
+}

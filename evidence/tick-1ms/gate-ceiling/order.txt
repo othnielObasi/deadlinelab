@@ -1,0 +1,17 @@
+baseline fixed
+variant ceiling
+smoke 10
+blocks 10
+per_block 100
+solo 200
+block 01 fixed ceiling
+block 02 ceiling fixed
+block 03 fixed ceiling
+block 04 ceiling fixed
+block 05 fixed ceiling
+block 06 ceiling fixed
+block 07 fixed ceiling
+block 08 ceiling fixed
+block 09 fixed ceiling
+block 10 ceiling fixed
+complete

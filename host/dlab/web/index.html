@@ -2041,6 +2041,19 @@ function renderGate() {
     h("p", { class: "note", style: "margin:0 0 14px" },
       `Proposed by ${gate.proposed_by || "a developer"}. Replays trial ${fmtInt(gate.trial)}: ${label(gate.baseline)} before, ${label(gate.variant)} after.`,
       gate.textbook_fix ? ` Textbook fix: ${gate.textbook_fix}.` : "", capNote),
+    typeof gate.diagnosis === "string" && gate.diagnosis
+      ? h("p", { class: "note", style: "margin:0 0 14px" },
+          h("strong", {}, "Diagnosis (the proposer's reading of the evidence, not a measurement): "), gate.diagnosis)
+      : null,
+    typeof gate.reason === "string" && gate.reason
+      ? h("p", { class: "note", style: "margin:0 0 14px" }, h("strong", {}, "Why this verdict: "), gate.reason)
+      : null,
+    gate.replay_timing && Number.isFinite(gate.replay_timing.worst_signal_late_us)
+      ? h("p", { class: "note", style: "margin:0 0 14px" },
+          `Replays woken by ${gate.replay_timing.timer} timers; latest stop-signal wake-up ` +
+          `${fmtInt(gate.replay_timing.worst_signal_late_us)} µs (limit ${fmtInt(gate.replay_timing.limit_us)} µs), ` +
+          `across ${fmtInt(gate.replay_timing.runs)} replay runs.`)
+      : null,
     (() => {
       const sel = selected(), baseRun = state.runs.get(gate.baseline);
       if (!sel || sel.n === gate.trial || !baseRun || !baseRun.byN.has(gate.trial)) return null;
@@ -2065,10 +2078,10 @@ const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", 
 /* Update as phases land. built | in-progress | planned */
 const PIPELINE = [
   { name: "Record", status: "built", text: "Capture every message and its timing." },
-  { name: "Replay", status: "in-progress", text: "Make a rare failure happen on demand." },
+  { name: "Replay", status: "built", text: "Make a rare failure happen on demand." },
   { name: "Shrink", status: "planned", text: "Cut it down to the events that cause it." },
-  { name: "Propose", status: "planned", text: "AI suggests fixes from a safe catalogue." },
-  { name: "Prove", status: "planned", text: "Accept a fix only if replays prove it." },
+  { name: "Propose", status: "built", text: "AI suggests fixes from a safe catalogue." },
+  { name: "Prove", status: "built", text: "Accept a fix only if replays prove it." },
   { name: "Lock", status: "planned", text: "Turn the failure into a regression test." },
 ];
 const STATUS_TEXT = { built: "Built", "in-progress": "In progress", planned: "Planned" };
@@ -2085,7 +2098,7 @@ function renderHome() {
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
   $("#pipeline-note").textContent =
-    "On a QNX 8.0 target (QEMU): measurement, fault injection and recording, with or without rebuilding the programs. Replay brought a recorded late stop back in 100 of 100 replays for the e-stop scenario; replay for any system comes next.";
+    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays. Replay for any system and shrinking come next.";
 
   // Results: measured runs only
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));
