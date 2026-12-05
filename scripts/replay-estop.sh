@@ -6,6 +6,14 @@
 #   sh replay-estop.sh plan.txt fixed     # same log server as the failing run
 #   sh replay-estop.sh plan.txt inherit   # with priority inheritance (the fix)
 #
+# Variants (the fix catalogue in host/dlab/catalogue.py names these; keep both
+# in step, test_catalogue.py checks):
+#   fixed           the failing configuration: log server at fixed priority 10
+#   inherit         log server takes its client's priority (QNX default)
+#   ceiling         log server at fixed priority 40, its highest client's
+#   log-after-stop  controller sends the stop command before the log call
+#   controller-up   controller at priority 44 (log server unchanged)
+#
 # dlab-replay takes the place of the sensor and the fault injector; the
 # real controller, log server and actuator run as usual.
 #
@@ -24,13 +32,20 @@ DEADLINE_US=${DEADLINE_US:-5000}
 RECORD=${RECORD:-0}
 BIN=${BIN:-$(dirname "$0")}
 
+USAGE="usage: $0 plan.txt fixed|inherit|ceiling|log-after-stop|controller-up"
 if [ ! -f "$PLAN" ]; then
-    echo "usage: $0 plan.txt fixed|inherit" >&2; exit 2
+    echo "$USAGE" >&2; exit 2
 fi
+SERVER_PRIORITY=10
+CONTROLLER_PRIORITY=40
+CONTROLLER_FLAGS=""
 case "$VARIANT" in
-  fixed)   SERVER_FLAGS="--fixed-priority" ;;
-  inherit) SERVER_FLAGS="" ;;
-  *) echo "usage: $0 plan.txt fixed|inherit" >&2; exit 2 ;;
+  fixed)          SERVER_FLAGS="--fixed-priority" ;;
+  inherit)        SERVER_FLAGS="" ;;
+  ceiling)        SERVER_FLAGS="--fixed-priority"; SERVER_PRIORITY=40 ;;
+  log-after-stop) SERVER_FLAGS="--fixed-priority"; CONTROLLER_FLAGS="--log-after-stop" ;;
+  controller-up)  SERVER_FLAGS="--fixed-priority"; CONTROLLER_PRIORITY=44 ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
 esac
 
 # Check the plan before starting anything.
@@ -79,13 +94,13 @@ else
     unset DLAB_RECORD
 fi
 
-"$BIN/log-server" --priority 10 --cpu "$CPU" --work-us 200 $SERVER_FLAGS &
+"$BIN/log-server" --priority "$SERVER_PRIORITY" --cpu "$CPU" --work-us 200 $SERVER_FLAGS &
 PIDS="$PIDS $!"
 "$BIN/estop-actuator" --priority 40 --cpu "$CPU" --deadline-us "$DEADLINE_US" \
     --max-trials "$REPEAT" --label "replay-$VARIANT" --out "/tmp/dlab/results-replay-$VARIANT.jsonl" &
 ACT_PID=$!
 PIDS="$PIDS $ACT_PID"
-"$BIN/estop-controller" --priority 40 --cpu "$CPU" --compute-us 300 &
+"$BIN/estop-controller" --priority "$CONTROLLER_PRIORITY" --cpu "$CPU" --compute-us 300 $CONTROLLER_FLAGS &
 PIDS="$PIDS $!"
 
 if ! "$BIN/dlab-replay" --plan "$PLAN" --cpu "$CPU" --signal-priority 45 --log "/tmp/dlab/replay-log-$VARIANT.jsonl"; then

@@ -11,7 +11,12 @@ Phase 2 commands:
   dlab fidelity REPLAY_RESULTS --plan PLAN       did the replays reproduce it?
   dlab inspect-recording RECORDING               drops, gaps and event counts
 
+Phase 3 commands:
+  dlab propose RESULTS --recording R --plan P    AI diagnostician: which catalogue fix to test
+  dlab gate GATE_FOLDER [--proposal P]           evidence gate: accept a fix only on replays
+
 Every command writes an event log to runs/<id>.jsonl and supports --json.
+Only `dlab propose` (without --no-ai or --dry-run) makes a network request.
 """
 
 from __future__ import annotations
@@ -353,6 +358,107 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_propose(args: argparse.Namespace) -> int:
+    from .propose import PROVIDER_NAMES, ProposeError, ask, build_evidence, build_request, make_proposal
+
+    log = EventLog("propose")
+    try:
+        ev = build_evidence(args.results, args.recording, args.plan, args.system, args.replay)
+        request = build_request(ev, args.model, args.effort, args.provider)
+        if args.dry_run:
+            print(json.dumps(request, indent=2))
+            print("Dry run: nothing was sent.", file=sys.stderr)
+            return 0
+        answer = provenance = None
+        if not args.no_ai:
+            print(f"Sending the evidence summary (see --dry-run) to the {PROVIDER_NAMES[args.provider]} API "
+                  f"({request['model']})...", file=sys.stderr)
+            answer, provenance = ask(args.provider, request)
+        proposal = make_proposal(ev, answer, provenance)
+    except ProposeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    Path(args.out).write_text(json.dumps(proposal, indent=2) + "\n")
+    log.emit("proposal", out=args.out, chosen=proposal["chosen"], proposed_by=proposal["proposed_by"],
+             provenance=proposal["provenance"])
+    if args.json:
+        print(json.dumps(proposal, indent=2))
+        return 0
+    print(f"Proposed by {proposal['proposed_by']}: a hypothesis for the evidence gate, not a verdict.")
+    print(f"Diagnosis: {proposal['diagnosis']}")
+    print(f"Cause: {proposal['cause']}")
+    print("Fixes, best first:")
+    for i, p in enumerate(proposal["proposals"], start=1):
+        print(f"  {i}. {p['fix']}: {p['rationale']}")
+    for p in proposal["not_recommended"]:
+        print(f"  not recommended: {p['fix']}: {p['reason']}")
+    if proposal["uncertainty"]:
+        print(f"Uncertainty: {proposal['uncertainty']}")
+    tb = proposal["textbook"]
+    if tb["fix"]:
+        agrees = "the same fix" if tb["fix"] == proposal["chosen"] else "a different fix"
+        print(f"Textbook rule: {tb['cause']} -> {tb['fix']} ({agrees}).")
+    else:
+        print(f"Textbook rule: {tb['rule']}.")
+    print(f"Wrote {args.out}. Next, on the target: sh gate-estop.sh plan.txt {proposal['variant']}")
+    return 0
+
+
+def cmd_gate(args: argparse.Namespace) -> int:
+    from .gate import FIX_MISS_RATE_UPPER95_MAX, GateError, check, evaluate, write_outputs
+
+    log = EventLog("gate")
+    proposal = None
+    if args.proposal:
+        proposal = json.loads(Path(args.proposal).read_text())
+        if proposal.get("kind") != "proposal":
+            print(f"error: {args.proposal} is not a proposal from `dlab propose`", file=sys.stderr)
+            return 2
+    elif args.proposed_by:
+        proposal = {"proposed_by": args.proposed_by}
+    try:
+        result = evaluate(args.folder, proposal)
+    except GateError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    gate = result["gate"]
+    if args.check:
+        problems = check(result, args.check)
+        for p in problems:
+            print(f"mismatch: {p}")
+        if problems:
+            print(f"{args.check} does not match the evidence in {args.folder}.")
+            return 1
+        print(f"{args.check} matches the evidence in {args.folder}: {gate['verdict']}.")
+        return 0
+    paths = write_outputs(result, args.out_dir)
+    log.emit("gate", folder=str(args.folder), verdict=gate["verdict"], fix=gate["fix"], files=[str(p) for p in paths])
+    accepted = gate["verdict"] == Verdict.FIX_ACCEPTED.value
+    if args.json:
+        print(json.dumps(gate, indent=2))
+        return 0 if accepted else 3
+    warn = _source_warning(gate["source"])
+    if warn:
+        print(warn)
+    print(f"Evidence gate for '{gate['fix']}': {gate['change']}")
+    print(f"  proposed by {gate['proposed_by']}; replays trial {gate['trial']}"
+          + (f"; textbook fix: {gate['textbook_fix']}" if gate["textbook_fix"] else ""))
+    for st in gate["stages"]:
+        mark = {True: "PASS", False: "FAIL", None: "----"}[st["pass"]]
+        nums = []
+        if "baseline_misses" in st:
+            nums.append(f"before {st['baseline_misses']} of {st['trials']} late")
+        if "variant_misses" in st:
+            nums.append(f"after {st['variant_misses']} of {st['trials']} late")
+        if st["name"] == "Full":
+            nums.append(f"upper 95% bound {st['variant_rate_high95']:.2%} (limit {FIX_MISS_RATE_UPPER95_MAX:.2%})")
+        print(f"  {st['name']:<9} {mark}  {', '.join(nums) if nums else st['detail']}")
+    print(f"Verdict: {gate['verdict']}. {gate['reason']}")
+    for p in paths:
+        print(f"  -> {p}")
+    return 0 if accepted else 3
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dlab", description="DeadlineLab host tools")
     parser.add_argument("--version", action="version", version=f"dlab {__version__}")
@@ -408,6 +514,32 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("files", nargs="+", help="results-, faults- and gate- files to include")
     p.add_argument("-o", "--output", default="deadlinelab-report.html", help="where to write the report")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("propose", help="AI diagnostician: which catalogue fix to put through the gate")
+    p.add_argument("results", help="results-<mode>.jsonl of the recorded run")
+    p.add_argument("--recording", required=True, help="the recording of the same run (.dlr)")
+    p.add_argument("--plan", required=True, help="the replay plan for the late stop (dlab replay-plan)")
+    p.add_argument("--replay", help="results-replay-fixed.jsonl: the plan replayed, to include its fidelity")
+    p.add_argument("--system", default="examples/estop-system.toml", help="components, priorities and channels")
+    p.add_argument("-o", "--out", default="proposal.json")
+    p.add_argument("--provider", default="anthropic", choices=["anthropic", "openai"],
+                   help="Claude (ANTHROPIC_API_KEY) or OpenAI (OPENAI_API_KEY)")
+    p.add_argument("--model", help="default: claude-opus-5-5 (anthropic) or gpt-6-luna (openai)")
+    p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
+                   help="how hard the model reasons (default high)")
+    p.add_argument("--no-ai", action="store_true", help="use the textbook rule only; makes no network request")
+    p.add_argument("--dry-run", action="store_true", help="print exactly what would be sent, and send nothing")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_propose)
+
+    p = sub.add_parser("gate", help="evidence gate: accept a fix only if interleaved replays prove it")
+    p.add_argument("folder", help="the gate-<variant> folder gate-estop.sh wrote on the target")
+    p.add_argument("--proposal", help="proposal.json from dlab propose")
+    p.add_argument("--proposed-by", help="who chose this fix, when there is no proposal file (for example 'a developer')")
+    p.add_argument("-o", "--out-dir", default="runs", help="where to write gate-fix-<variant>.json and its results")
+    p.add_argument("--check", metavar="GATE_FILE", help="recompute and compare with an existing gate file; write nothing")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_gate)
 
     p = sub.add_parser("serve", help="serve the dashboard with live run files")
     p.add_argument("--dir", default="runs", help="folder holding results-<mode>.jsonl and related files")

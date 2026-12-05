@@ -8,9 +8,22 @@
  * server and actuator run as usual, so a fix (for example priority
  * inheritance in the log server) is tested against the same failure.
  *
- * Both threads pin to the same CPU as the workload (--cpu), use absolute
- * clock_nanosleep deadlines, and log how late each wake-up was, because
- * a late wake-up changes the experiment and must be visible.
+ * Both threads pin to the same CPU as the workload (--cpu), wake at
+ * absolute times, and log how late each wake-up was, because a late
+ * wake-up changes the experiment and must be visible.
+ *
+ * Timer resolution: an ordinary QNX timer (clock_nanosleep) expires on the
+ * clock tick, 1 ms by default. A burst recorded 59 us after the signal then
+ * woke on the signal's tick or, when a tick boundary fell in those 59 us, a
+ * whole tick later, after the work it should have delayed. The plan's
+ * spacing is a whole number of ticks, so every repetition in a run had the
+ * same phase: whole runs failed to reproduce (found on QNX 8.0, 4 runs in
+ * about 56). QNX 8.0 no longer lets ClockPeriod() change the tick, so both
+ * threads use high-resolution timers instead: a timer_create() timer with a
+ * sub-tick tolerance (TIMER_TOLERANCE; needs the
+ * PROCMGR_AID_HIGH_RESOLUTION_TIMER ability, which root has), delivering a
+ * pulse to a private channel. Linux test builds use clock_nanosleep, which
+ * is already high-resolution there.
  *
  * Usage: dlab-replay --plan PATH [--cpu N] [--signal-priority N]
  *                    [--log PATH] [--dry-run]
@@ -21,6 +34,69 @@
  */
 #include "dlab_common.h"
 #include "dlab_plan.h"
+
+/* One thread's way of waking at an exact time (see "Timer resolution" above). */
+typedef struct {
+    int chid;
+    int coid;
+    timer_t tid;
+} waker_t;
+
+#ifdef __QNX__
+#define DLAB_TIMER_KIND "high-resolution"
+#else
+#define DLAB_TIMER_KIND "clock_nanosleep (Linux test build)"
+#endif
+
+/* Returns 0, or -1 with errno set. The channel keeps a fixed priority, so a
+   timer pulse never changes the waiting thread's priority: that priority is
+   part of what is being replayed. */
+static int waker_init(waker_t *w)
+{
+#ifdef __QNX__
+    w->chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY);
+    if (w->chid == -1) return -1;
+    w->coid = ConnectAttach(0, 0, w->chid, _NTO_SIDE_CHANNEL, 0);
+    if (w->coid == -1) return -1;
+    struct sigevent ev;
+    SIGEV_PULSE_INIT(&ev, w->coid, SIGEV_PULSE_PRIO_INHERIT, _PULSE_CODE_MINAVAIL, 0);
+    if (timer_create(CLOCK_MONOTONIC, &ev, &w->tid) == -1) return -1;
+    struct itimerspec tolerance;
+    memset(&tolerance, 0, sizeof tolerance);
+    tolerance.it_value.tv_nsec = 1;            /* below one tick: a high-resolution timer */
+    if (timer_settime(w->tid, TIMER_TOLERANCE, &tolerance, NULL) == -1) return -1;
+#else
+    (void)w;
+#endif
+    return 0;
+}
+
+static int waker_sleep_until(waker_t *w, const struct timespec *when)
+{
+#ifdef __QNX__
+    struct itimerspec it;
+    memset(&it, 0, sizeof it);
+    it.it_value = *when;                       /* a time already past fires at once */
+    if (timer_settime(w->tid, TIMER_ABSTIME, &it, NULL) == -1) return -1;
+    struct _pulse pulse;
+    return MsgReceivePulse(w->chid, &pulse, sizeof pulse, NULL) == -1 ? -1 : 0;
+#else
+    (void)w;
+    int rc;
+    while ((rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, when, NULL)) == EINTR) { }
+    if (rc != 0) { errno = rc; return -1; }
+    return 0;
+#endif
+}
+
+static void waker_or_exit(waker_t *w, const char *who)
+{
+    if (waker_init(w) != 0) {
+        fprintf(stderr, "dlab-replay: stopping: %s cannot get a high-resolution timer: %s "
+                        "(needs the PROCMGR_AID_HIGH_RESOLUTION_TIMER ability; run as root)\n", who, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+}
 
 typedef struct {
     const dlab_plan_t *plan;
@@ -48,6 +124,8 @@ static void *hog_thread(void *arg)
     /* A burst at the wrong priority or on another CPU re-creates a different
        failure, so stop rather than replay something else. */
     dlab_setup_or_exit("dlab-replay interference thread", p->bursts[0].priority, h->cpu);
+    waker_t waker;
+    waker_or_exit(&waker, "the interference thread");
     for (int r = 0; r < p->repeat; r++) {
         h->burst_late_us[r] = 0;
         for (int b = 0; b < p->nbursts; b++) {
@@ -57,7 +135,10 @@ static void *hog_thread(void *arg)
             }
             struct timespec begin = at_us(&h->start, dlab_plan_burst_start_us(p, r, b));
             int64_t end_us = ts_us(&h->start) + dlab_plan_burst_end_us(p, r, b);
-            clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &begin, NULL);
+            if (waker_sleep_until(&waker, &begin) != 0) {
+                fprintf(stderr, "dlab-replay: stopping: burst timer failed: %s\n", strerror(errno));
+                exit(EXIT_FAILURE);
+            }
             struct timespec now;
             clock_gettime(CLOCK_MONOTONIC, &now);
             int64_t late = ts_us(&now) - ts_us(&begin);
@@ -105,8 +186,14 @@ int main(int argc, char **argv)
         print_schedule(&plan);
         return EXIT_SUCCESS;
     }
+    /* The tick only matters for ordinary timers; logged so a reader can see what was avoided. */
+    uint32_t tick_ns = 0;
+    struct _clockperiod cur;
+    if (ClockPeriod(CLOCK_REALTIME, NULL, &cur, 0) == 0) tick_ns = cur.nsec;
 
     dlab_setup_or_exit("dlab-replay", signal_priority, cpu);
+    waker_t waker;
+    waker_or_exit(&waker, "the signal thread");
     dlab_rec_init("dlab-replay");
     int coid = dlab_connect("controller", 5000);
     if (coid == -1) {
@@ -133,7 +220,10 @@ int main(int argc, char **argv)
 
     for (int r = 0; r < plan.repeat; r++) {
         struct timespec when = at_us(&hog.start, dlab_plan_signal_at_us(&plan, r));
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &when, NULL);
+        if (waker_sleep_until(&waker, &when) != 0) {
+            fprintf(stderr, "dlab-replay: signal timer failed on repetition %d: %s\n", r + 1, strerror(errno));
+            return EXIT_FAILURE;
+        }
         dlab_msg_t msg;
         memset(&msg, 0, sizeof msg);
         msg.type = DLAB_MSG_STOP_SIGNAL;
@@ -161,7 +251,8 @@ int main(int argc, char **argv)
     } else {
         fputs("{\"meta\":{\"kind\":\"replay-log\",\"source\":", log);
         dlab_json_str(log, plan.source);
-        fprintf(log, ",\"trial\":%" PRId64 ",\"repeat\":%d}}\n", plan.trial, plan.repeat);
+        fprintf(log, ",\"trial\":%" PRId64 ",\"repeat\":%d,\"timer\":\"" DLAB_TIMER_KIND "\",\"tick_ns\":%u}}\n",
+                plan.trial, plan.repeat, tick_ns);
     }
     for (int r = 0; r < plan.repeat; r++) {
         if (signal_late[r] > worst_signal) worst_signal = signal_late[r];
@@ -172,8 +263,8 @@ int main(int argc, char **argv)
         }
     }
     if (log != NULL && dlab_close_output(log, "dlab-replay", logpath) != 0) log_ok = 0;
-    fprintf(stderr, "dlab-replay: %d repetitions of trial %" PRId64 "; worst wake-up lateness: signal %" PRId64
-                    " us, burst %" PRId64 " us -> %s\n",
+    fprintf(stderr, "dlab-replay: %d repetitions of trial %" PRId64 "; " DLAB_TIMER_KIND " timers; worst wake-up "
+                    "lateness: signal %" PRId64 " us, burst %" PRId64 " us -> %s\n",
             plan.repeat, plan.trial, worst_signal, worst_burst, logpath);
     return log_ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -28,5 +28,7 @@ long MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbyte
 rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info);
 int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes);
 int MsgSendPulse(int coid, int priority, int code, long value);
+struct _clockperiod { uint32_t nsec; int32_t fract; };
+int ClockPeriod(clockid_t id, const struct _clockperiod *new_period, struct _clockperiod *old_period, int reserved);
 int ThreadCtl(int cmd, void *data);
 #endif

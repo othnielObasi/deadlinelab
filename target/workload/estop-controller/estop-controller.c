@@ -8,19 +8,38 @@
  *   3. computes the stop command (modelled as CPU work),
  *   4. sends the command to the actuator.
  *
- * Usage: estop-controller [--priority N] [--cpu N] [--compute-us N]
+ * With --log-after-stop it does 3 and 4 before 2, so the log call is off the
+ * stop's critical path. This is one of the fixes the evidence gate can test
+ * (catalogue entry "log-after-stop"); it is off by default.
+ *
+ * Usage: estop-controller [--priority N] [--cpu N] [--compute-us N] [--log-after-stop]
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "dlab_common.h"
+
+/* Log one stop signal through the shared log server (a blocking call). */
+static void log_event(int log_coid, const dlab_msg_t *signal)
+{
+    dlab_msg_t log_msg = *signal;
+    log_msg.type = DLAB_MSG_LOG;
+    if (MsgSend(log_coid, &log_msg, sizeof log_msg, NULL, 0) == -1) {
+        /* Keep going: the stop matters more than the log entry. */
+        fprintf(stderr, "estop-controller: log call failed on trial %u: %s\n", signal->trial, strerror(errno));
+    }
+}
 
 int main(int argc, char **argv)
 {
     int priority   = DLAB_ARG_RANGE("--priority", "40", 1, 254);
     int cpu        = DLAB_ARG_CPU();
     int compute_us = DLAB_ARG_RANGE("--compute-us", "300", 0, 1000000);
+    int log_after  = dlab_flag(argc, argv, "--log-after-stop");
 
     dlab_setup_or_exit("estop-controller", priority, cpu);
+    if (log_after) {
+        fprintf(stderr, "estop-controller: stop command before the log call (--log-after-stop)\n");
+    }
     dlab_rec_init("estop-controller");   /* records only when DLAB_RECORD=1 */
 
     int chid = ChannelCreate(0);
@@ -58,11 +77,8 @@ int main(int argc, char **argv)
             continue;
         }
 
-        dlab_msg_t log_msg = msg;
-        log_msg.type = DLAB_MSG_LOG;
-        if (MsgSend(log_coid, &log_msg, sizeof log_msg, NULL, 0) == -1) {
-            /* Keep going: the stop matters more than the log entry. */
-            fprintf(stderr, "estop-controller: log call failed on trial %u: %s\n", msg.trial, strerror(errno));
+        if (!log_after) {
+            log_event(log_coid, &msg);
         }
 
         dlab_spin_us((uint32_t)compute_us);
@@ -73,6 +89,10 @@ int main(int argc, char **argv)
             /* Without the actuator no trial can be measured: stop loudly, not silently. */
             fprintf(stderr, "estop-controller: stop command failed on trial %u: %s\n", msg.trial, strerror(errno));
             return EXIT_FAILURE;
+        }
+
+        if (log_after) {
+            log_event(log_coid, &msg);
         }
     }
 }

@@ -1,0 +1,43 @@
+# What `dlab propose` tells the AI diagnostician about the e-stop system:
+# its components, their priorities, how they talk, and the interference.
+# These are the settings scripts/run-estop.sh and scripts/replay-estop.sh use
+# for the failing configuration ("fixed"); keep them in step. They are
+# settings, not measurements: every measurement comes from the recording.
+
+name = "e-stop"
+deadline_us = 5000
+deadline = "from estop-sensor sending the stop signal to estop-actuator receiving the stop command"
+cpus = "every component is pinned to CPU 0 with ThreadCtl(_NTO_TCTL_RUNMASK); all use SCHED_FIFO"
+
+[messages]   # first 2 bytes of each message (see target/include/dlab_common.h)
+0x1001 = "stop signal (estop-sensor -> estop-controller)"
+0x1002 = "log call (estop-controller -> log-server)"
+0x1003 = "stop command (estop-controller -> estop-actuator)"
+
+[[component]]
+name = "estop-sensor"
+priority = 45
+does = "sends a stop signal to the controller every 10 ms (MsgSend; the controller replies at once)"
+
+[[component]]
+name = "estop-controller"
+priority = 40
+does = "on each stop signal: replies to the sensor, makes a blocking log call to the log server, computes for 300 us, then sends the stop command to the actuator"
+calls = ["log-server", "estop-actuator"]
+
+[[component]]
+name = "log-server"
+priority = 10
+does = "serves log calls, 200 us of CPU work each"
+fixed_priority = true
+channel = "created with _NTO_CHF_FIXED_PRIORITY: its thread keeps priority 10 while serving a client, instead of taking the client's priority (the QNX default)"
+
+[[component]]
+name = "estop-actuator"
+priority = 40
+does = "receives the stop command; the deadline ends when it arrives"
+
+[[interference]]
+name = "dlab-fault"
+priority = 30
+does = "a CPU hog: 6 ms bursts of CPU work at priority 30, started in 1% of 7 ms periods; the replay re-creates the bursts that overlapped the recorded late stop"

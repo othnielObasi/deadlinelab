@@ -242,6 +242,35 @@ else
     if [ "$verdict" = "Reproduced" ]; then pass "replay fidelity: Reproduced"; else fail "replay fidelity: ${verdict:-could not be computed}"; last_lines; fi
 fi
 
+# ---------------------------------------------------------------- Gate 7b
+gate "Gate 7b: a fix proven on replay evidence (Phase 3)"
+accepted=0
+found=0
+for g in evidence/gate-fix-*.json; do
+    [ -f "$g" ] || continue
+    found=1
+    v=${g#evidence/gate-fix-}; v=${v%.json}
+    prop=()
+    if [ -f evidence/proposal.json ] && grep -q "\"variant\": \"$v\"" evidence/proposal.json; then
+        prop=(--proposal evidence/proposal.json)
+    fi
+    if [ ! -d "evidence/gate-$v" ]; then
+        fail "$g has no evidence folder evidence/gate-$v"
+    elif quiet "${DLAB[@]}" gate "evidence/gate-$v" "${prop[@]}" --check "$g"; then
+        pass "$g matches the replays in evidence/gate-$v"
+    else
+        fail "$g does not match the replays in evidence/gate-$v"; last_lines
+    fi
+    grep -q '"verdict": "Fix accepted"' "$g" && accepted=1
+done
+if [ $found -eq 0 ]; then
+    pend "evidence/gate-fix-<variant>.json" "follow docs/PHASE3.md"
+elif [ $accepted -eq 1 ]; then
+    pass "at least one fix accepted on replay evidence"
+else
+    pend "no fix accepted yet" "see the gate files' reasons"
+fi
+
 # ---------------------------------------------------------------- Gate 8
 gate "Gate 8: submission"
 links=$(grep -m1 '^const LINKS' dashboard/index.html)

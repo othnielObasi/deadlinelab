@@ -39,3 +39,13 @@ rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info)
 int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes) { (void)msg; (void)bytes; fake.replies++; fake.last_rcvid = rcvid; fake.last_status = status; return 0; }
 int MsgSendPulse(int coid, int priority, int code, long value) { (void)coid; (void)priority; (void)code; fake.pulses++; fake.last_pulse_value = value; return 0; }
 int ThreadCtl(int cmd, void *data) { (void)cmd; (void)data; return 0; }
+
+/* The clock period, 1 ms as on a default QNX target. QNX 8.0 no longer lets
+   ClockPeriod() change it, so neither does the fake. */
+int ClockPeriod(clockid_t id, const struct _clockperiod *new_period, struct _clockperiod *old_period, int reserved)
+{
+    (void)id; (void)reserved;
+    if (new_period != NULL) { errno = ENOTSUP; return -1; }
+    if (old_period != NULL) { old_period->nsec = 1000000u; old_period->fract = 0; }
+    return 0;
+}
