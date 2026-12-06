@@ -85,7 +85,7 @@ A lock that cannot fail protects nothing, so the evidence includes both a passin
 
 ### In CI
 
-`.github/workflows/qnx-timing.yml` runs on every push to `main`: `make check` on GitHub's runners, then `scripts/ci-qnx-lock.sh` on a self-hosted runner labelled `qnx` (a host with QNX SDP 8.0 and a QNX target). It builds the commit with `qcc`, copies it to the target and checks every lock; the commit gets a red cross if a locked late stop is back. The QNX job never runs for pull requests, and the repository requires approval before workflows from outside contributors run.
+`.github/workflows/qnx-timing.yml` runs on every push to `main`, on a self-hosted runner labelled `qnx` (a host with QNX SDP 8.0, a QNX target, gcc and Python): `make check`, then `scripts/ci-qnx-lock.sh`. It builds the commit with `qcc`, copies it to the target and checks every lock; the commit gets a red cross if a locked late stop is back. The QNX job never runs for pull requests, and the repository requires approval before workflows from outside contributors run.
 
 ## If something goes wrong
 

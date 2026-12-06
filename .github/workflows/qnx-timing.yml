@@ -1,13 +1,13 @@
-# CI for DeadlineLab.
+# CI for DeadlineLab, on the self-hosted QNX runner (label "qnx": a host with QNX SDP 8.0, a
+# QNX target, gcc and Python with numpy, scipy and pytest).
 #
-# host-checks  every gate a machine can check (make check), on GitHub's own runners.
-# qnx-lock     on the self-hosted QNX runner (label "qnx": a host with QNX SDP 8.0 and a QNX
-#              target): build this commit with qcc and replay every lock in locks/. The job
-#              fails if a locked late stop is back (scripts/ci-qnx-lock.sh).
+#   make check                every gate a machine can check
+#   scripts/ci-qnx-lock.sh    build this commit with qcc and replay every lock in locks/ on the
+#                             target; fails if a locked late stop is back
 #
-# The QNX job runs only for pushes to main and manual runs, never for pull requests, so code
-# from a fork cannot reach the self-hosted runner. Repository settings also require approval
-# before workflows from outside contributors run.
+# Runs only for pushes to main and manual runs, never for pull requests, so code from a fork
+# cannot reach the self-hosted runner. The repository also requires approval before
+# workflows from outside contributors run.
 
 name: QNX timing
 
@@ -20,21 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  host-checks:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential curl python3-numpy python3-scipy python3-pytest
-      - name: Allow ThreadSanitizer on this kernel
-        run: sudo sysctl -w vm.mmap_rnd_bits=28
-      - name: make check
-        run: make check
-
-  qnx-lock:
-    needs: host-checks
+  qnx:
     runs-on: [self-hosted, qnx]
     concurrency:
       group: qnx-target          # one replay at a time on the target
@@ -42,5 +28,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: make check
+        run: make check
       - name: Replay every lock on the QNX target
         run: bash scripts/ci-qnx-lock.sh

@@ -72,7 +72,7 @@ The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel X
 | Recording library `libdlab_ipc`, preload library `libdlab_preload.so`, and `dlab-recorder` | QNX 8.0 target | C |
 | Replayer: `dlab-replay`; evidence gate and lock runners: `scripts/gate-estop.sh`, `scripts/lock-check.sh` | QNX 8.0 target | C, `sh` |
 | `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `propose`, `gate`, `lock`, `lock-check` | Host (Linux, macOS, Windows) | Python 3.11+ |
-| CI: `.github/workflows/qnx-timing.yml` (`make check` on GitHub; every lock replayed on a self-hosted QNX runner via `scripts/ci-qnx-lock.sh`) | GitHub Actions + a host with QNX SDP 8.0 and a target | YAML, `bash` |
+| CI: `.github/workflows/qnx-timing.yml` (`make check`, then every lock replayed via `scripts/ci-qnx-lock.sh`) | GitHub Actions, on a self-hosted runner with QNX SDP 8.0 and a QNX target | YAML, `bash` |
 | AI diagnostician (`dlab propose`): Claude or OpenAI, answers limited to the fix catalogue | Host; the only part that makes a network request, and only when asked | Python |
 | Dashboard: `dashboard/index.html` | Any browser; served live by `dlab serve` | One self-contained HTML file |
 
