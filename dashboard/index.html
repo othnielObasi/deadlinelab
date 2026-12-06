@@ -2082,7 +2082,7 @@ const PIPELINE = [
   { name: "Shrink", status: "planned", text: "Cut it down to the events that cause it." },
   { name: "Propose", status: "built", text: "AI suggests fixes from a safe catalogue." },
   { name: "Prove", status: "built", text: "Accept a fix only if replays prove it." },
-  { name: "Lock", status: "planned", text: "Turn the failure into a regression test." },
+  { name: "Lock", status: "built", text: "Turn the failure into a regression test." },
 ];
 const STATUS_TEXT = { built: "Built", "in-progress": "In progress", planned: "Planned" };
 
@@ -2098,7 +2098,7 @@ function renderHome() {
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
   $("#pipeline-note").textContent =
-    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays. Replay for any system and shrinking come next.";
+    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays; the fix is locked as a regression test replayed in CI on every push. Replay for any system and shrinking come next.";
 
   // Results: measured runs only
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));

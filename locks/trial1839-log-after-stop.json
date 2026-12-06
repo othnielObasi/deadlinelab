@@ -1,0 +1,23 @@
+{
+  "kind": "lock",
+  "name": "trial1839-log-after-stop",
+  "trial": 1839,
+  "deadline_us": 5000,
+  "fix": "log-after-stop",
+  "variant": "log-after-stop",
+  "change": "Send the stop command before logging the event",
+  "replays": 200,
+  "max_late": 0,
+  "sanity": {
+    "variant": "fixed",
+    "replays": 20,
+    "min_late_fraction": 0.95
+  },
+  "plan": "# DeadlineLab replay plan. Made by `dlab replay-plan`; run with scripts/replay-estop.sh.\n# Recorded response: 6616.0 us against a 5000 us deadline.\ndlab-replay-plan 1\nsource estop-fixed\ntrial 1839\ndeadline_us 5000\nrepeat 100\nspacing_us 50000\nlead_us 2000\nrecorded_response_us 6616.0\nburst 59 6059 30\n",
+  "from_gate": {
+    "file": "gate-fix-log-after-stop.json",
+    "sha256": "8245528059546b5f",
+    "verdict": "Fix accepted",
+    "proposed_by": "AI diagnostician (gpt-6-luna)"
+  }
+}

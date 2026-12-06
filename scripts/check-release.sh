@@ -271,6 +271,28 @@ else
     pend "no fix accepted yet" "see the gate files' reasons"
 fi
 
+# Every lock must have QNX evidence that it passes on the real build and fails when the
+# fix is broken: a lock that cannot fail protects nothing.
+nlocks=0
+for lock in locks/*.json; do
+    [ -f "$lock" ] || continue
+    nlocks=$((nlocks + 1))
+    name=$(basename "$lock" .json)
+    ev="evidence/lock-$name"
+    if quiet "${DLAB[@]}" lock-check "$ev/pass" --lock "$lock"; then
+        pass "lock $name passes on the committed build ($ev/pass)"
+    else
+        fail "lock $name: no passing check in $ev/pass"; last_lines
+    fi
+    quiet "${DLAB[@]}" lock-check "$ev/injected-regression" --lock "$lock"
+    if [ $? -eq 1 ]; then
+        pass "lock $name fails when the fix is broken ($ev/injected-regression)"
+    else
+        fail "lock $name: no evidence it catches a regression ($ev/injected-regression)"; last_lines
+    fi
+done
+[ $nlocks -eq 0 ] && pend "locks/<name>.json" "lock an accepted fix: dlab lock (docs/PHASE3.md)"
+
 # ---------------------------------------------------------------- Gate 8
 gate "Gate 8: submission"
 links=$(grep -m1 '^const LINKS' dashboard/index.html)

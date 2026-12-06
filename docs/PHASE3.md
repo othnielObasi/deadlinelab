@@ -65,6 +65,28 @@ Verdict: **Fix accepted** when every stage passes; **Partial** when Full shows a
 
 It writes `gate-fix-<variant>.json` and the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl`; `dlab serve --dir runs` shows them in the dashboard's evidence gate. `dlab gate FOLDER --check gate-fix-<variant>.json` recomputes a stored verdict from its evidence; the release check does this for every gate in `evidence/`.
 
+## 4. Lock it (host, then target on every build)
+
+```sh
+dlab lock runs/gate-fix-log-after-stop.json --folder runs/gate-log-after-stop -o locks
+sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop      # on the target
+dlab lock-check lock-log-after-stop --lock locks/trial1839-log-after-stop.json
+```
+
+`dlab lock` turns a fix the gate accepted into a regression test in `locks/`: the recorded failure, the fix, and the bar it must keep meeting (no late stop in 200 replays). It refuses any gate that did not say *Fix accepted*. `lock-check.sh` replays the lock on the current build, plus 20 replays without the fix to show the failure still comes back. `dlab lock-check` says:
+
+| Outcome | Exit | Meaning |
+| --- | --- | --- |
+| pass | 0 | No late stop with the fix |
+| fail | 1 | The locked late stop is back: a regression |
+| inconclusive | 2 | The test says nothing: the failure no longer reproduces without the fix, the files were not measured on QNX, or the replays were not timed faithfully |
+
+A lock that cannot fail protects nothing, so the evidence includes both a passing check and a check of a deliberately broken controller (`injected-regression.diff`), and `make check` recomputes both.
+
+### In CI
+
+`.github/workflows/qnx-timing.yml` runs on every push to `main`: `make check` on GitHub's runners, then `scripts/ci-qnx-lock.sh` on a self-hosted runner labelled `qnx` (a host with QNX SDP 8.0 and a QNX target). It builds the commit with `qcc`, copies it to the target and checks every lock; the commit gets a red cross if a locked late stop is back. The QNX job never runs for pull requests, and the repository requires approval before workflows from outside contributors run.
+
 ## If something goes wrong
 
 | Symptom | Likely cause | What to try |

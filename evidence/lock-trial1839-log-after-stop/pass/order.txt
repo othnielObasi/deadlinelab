@@ -1,0 +1,4 @@
+variant log-after-stop
+replays 200
+sanity 20
+complete

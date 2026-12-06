@@ -1,0 +1,25 @@
+{
+  "kind": "lock-check",
+  "lock": "trial1839-log-after-stop",
+  "fix": "log-after-stop",
+  "trial": 1839,
+  "outcome": "pass",
+  "reason": "The fix holds: late in 0 of 200 replays with 'log-after-stop' (worst 359.5 us), and in 20 of 20 without it.",
+  "locked": {
+    "replays": 200,
+    "late": 0,
+    "worst_us": 359.5
+  },
+  "sanity": {
+    "replays": 20,
+    "late": 20
+  },
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 263,
+    "worst_burst_start_us": 557,
+    "limit_us": 500,
+    "runs": 2
+  },
+  "source": "qnx-target"
+}

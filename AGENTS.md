@@ -113,6 +113,8 @@ If gate 7 cannot pass by the deadline, the Build Plan's fallback applies: submit
 - `evidence/gate-fix-<variant>.json` and its two `results-fix-*.jsonl` from `dlab gate`; `make check` recomputes each verdict from the folder (`dlab gate --check`) and fails if a file claims more than its replays.
 - `evidence/proposal.json` from `dlab propose`, if a proposer chose the fix.
 - At least one gate says *Fix accepted*.
+- Every lock in `locks/` (`dlab lock`) has `evidence/lock-<name>/pass` (a passing `lock-check.sh` run on the committed build) and `evidence/lock-<name>/injected-regression` (a failing run on a deliberately broken build, with its diff). `make check` recomputes both: a lock that cannot fail protects nothing.
+- CI (`.github/workflows/qnx-timing.yml`) replays every lock on the self-hosted `qnx` runner on each push to `main`. Never add a `pull_request` trigger to a job that runs on that runner.
 
 ### Gate 8: Submission (manual)
 - The public GitHub repository shows the Apache-2.0 licence in its About section.

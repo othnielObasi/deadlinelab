@@ -1,12 +1,14 @@
 # DeadlineLab
 
+[![QNX timing](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml/badge.svg)](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml)
+
 **Your tests check *what* your software does. DeadlineLab checks *when*.**
 
 DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a rare timing failure once, replays it on demand, shrinks it to the few events that cause it, and accepts a fix only when replayed evidence proves it.
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, an AI diagnostician that proposes fixes, and the evidence gate that accepts a fix only on replays have run on a QNX 8.0 target; the results are [below](#measured-on-qnx-80). Replay for any system and minimization come next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target; the results are [below](#measured-on-qnx-80). Replay for any system and minimization come next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
 ## Try it on your own system
 
@@ -58,6 +60,7 @@ The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel X
 | Evidence gate: the AI's fix, stop command before logging | *Fix accepted*: late in 1,000 of 1,000 interleaved replays before, 0 of 1,000 after; 0 of 200 with the fix alone | [gate-fix-log-after-stop.json](evidence/gate-fix-log-after-stop.json), [gate-log-after-stop/](evidence/gate-log-after-stop) |
 | Evidence gate: priority inheritance; priority ceiling | *Fix accepted*, each: 1,000 of 1,000 before, 0 of 1,000 after; 0 of 200 alone | [gate-fix-inherit.json](evidence/gate-fix-inherit.json), [gate-fix-ceiling.json](evidence/gate-fix-ceiling.json) |
 | Evidence gate: raising the controller's priority | *Unconfirmed*: late in 1,000 of 1,000 before and 1,000 of 1,000 after; 200 of 200 alone | [gate-fix-controller-up.json](evidence/gate-fix-controller-up.json) |
+| Lock: the AI's accepted fix as a regression test | Passes on the committed build: late in 0 of 200 replays with the fix, 20 of 20 without it. Fails on a controller deliberately broken to log first again: late in 200 of 200 | [locks/](locks), [lock-trial1839-log-after-stop/](evidence/lock-trial1839-log-after-stop) |
 | Replay timing | On ordinary 1 ms-tick timers, 4 of the 56 replay runs that should have reproduced came out entirely on time: the burst, recorded 59 µs after the signal, sometimes woke a whole tick late. With QNX high-resolution timers, 56 of 56 reproduced; latest stop-signal wake-up 334 µs | [tick-1ms/](evidence/tick-1ms), the `wakeups-*.jsonl` in each gate folder |
 
 ## What runs where
@@ -67,8 +70,9 @@ The e-stop scenario on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel X
 | E-stop workload: `estop-sensor`, `estop-controller`, `estop-actuator`, `log-server` | QNX 8.0 target | C, built with `qcc` |
 | Fault injector: `dlab-fault` | QNX 8.0 target | C |
 | Recording library `libdlab_ipc`, preload library `libdlab_preload.so`, and `dlab-recorder` | QNX 8.0 target | C |
-| Replayer: `dlab-replay`; evidence gate runner: `scripts/gate-estop.sh` | QNX 8.0 target | C, `sh` |
-| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `propose`, `gate` | Host (Linux, macOS, Windows) | Python 3.11+ |
+| Replayer: `dlab-replay`; evidence gate and lock runners: `scripts/gate-estop.sh`, `scripts/lock-check.sh` | QNX 8.0 target | C, `sh` |
+| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `propose`, `gate`, `lock`, `lock-check` | Host (Linux, macOS, Windows) | Python 3.11+ |
+| CI: `.github/workflows/qnx-timing.yml` (`make check` on GitHub; every lock replayed on a self-hosted QNX runner via `scripts/ci-qnx-lock.sh`) | GitHub Actions + a host with QNX SDP 8.0 and a target | YAML, `bash` |
 | AI diagnostician (`dlab propose`): Claude or OpenAI, answers limited to the fix catalogue | Host; the only part that makes a network request, and only when asked | Python |
 | Dashboard: `dashboard/index.html` | Any browser; served live by `dlab serve` | One self-contained HTML file |
 

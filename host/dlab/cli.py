@@ -14,6 +14,8 @@ Phase 2 commands:
 Phase 3 commands:
   dlab propose RESULTS --recording R --plan P    AI diagnostician: which catalogue fix to test
   dlab gate GATE_FOLDER [--proposal P]           evidence gate: accept a fix only on replays
+  dlab lock GATE_FILE --folder GATE_FOLDER       turn an accepted fix into a regression test
+  dlab lock-check CHECK_FOLDER --lock LOCK       does the locked fix still hold on this build?
 
 Every command writes an event log to runs/<id>.jsonl and supports --json.
 Only `dlab propose` (without --no-ai or --dry-run) makes a network request.
@@ -459,6 +461,44 @@ def cmd_gate(args: argparse.Namespace) -> int:
     return 0 if accepted else 3
 
 
+def cmd_lock(args: argparse.Namespace) -> int:
+    from .lock import LockError, make_lock, write_lock
+
+    log = EventLog("lock")
+    try:
+        lock = make_lock(args.gate_file, args.folder, args.replays, args.sanity)
+    except LockError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    json_path, plan_path = write_lock(lock, args.out_dir)
+    log.emit("lock", lock=str(json_path), fix=lock["fix"], trial=lock["trial"])
+    print(f"Locked '{lock['fix']}' against the late stop of trial {lock['trial']}: on every build it must keep the stop "
+          f"on time in all {lock['replays']} replays ({lock['sanity']['replays']} more without it must still fail).")
+    print(f"  -> {json_path}\n  -> {plan_path}")
+    print(f"On the target: sh lock-check.sh {plan_path.name} {lock['variant']}")
+    return 0
+
+
+def cmd_lock_check(args: argparse.Namespace) -> int:
+    from .gate import GateError
+    from .lock import EXIT, LockError, check_lock, load_lock
+
+    log = EventLog("lock-check")
+    try:
+        result = check_lock(load_lock(args.lock), args.folder)
+    except (LockError, GateError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    log.emit("lock_check", folder=str(args.folder), lock=result["lock"], outcome=result["outcome"])
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2) + "\n")
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(f"Lock {result['lock']}: {result['outcome'].upper()}. {result['reason']}")
+    return EXIT[result["outcome"]]
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dlab", description="DeadlineLab host tools")
     parser.add_argument("--version", action="version", version=f"dlab {__version__}")
@@ -540,6 +580,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--check", metavar="GATE_FILE", help="recompute and compare with an existing gate file; write nothing")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_gate)
+
+    p = sub.add_parser("lock", help="turn a fix the gate accepted into a timing regression test")
+    p.add_argument("gate_file", help="gate-fix-<variant>.json that says Fix accepted")
+    p.add_argument("--folder", required=True, help="that gate's folder (gate-<variant>), for its plan")
+    p.add_argument("--replays", type=int, default=200, help="replays with the fix on every check (default 200)")
+    p.add_argument("--sanity", type=int, default=20, help="replays without the fix, which must still fail (default 20)")
+    p.add_argument("-o", "--out-dir", default="locks")
+    p.set_defaults(func=cmd_lock)
+
+    p = sub.add_parser("lock-check", help="does a locked fix still hold? (exit 0 pass, 1 fail, 2 inconclusive)")
+    p.add_argument("folder", help="the lock-<variant> folder lock-check.sh wrote on the target")
+    p.add_argument("--lock", required=True, help="the lock's .json in locks/")
+    p.add_argument("-o", "--out", help="also write the result as JSON to this file")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_lock_check)
 
     p = sub.add_parser("serve", help="serve the dashboard with live run files")
     p.add_argument("--dir", default="runs", help="folder holding results-<mode>.jsonl and related files")

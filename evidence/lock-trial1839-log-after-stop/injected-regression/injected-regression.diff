@@ -1,0 +1,20 @@
+--- target/workload/estop-controller/estop-controller.c	2026-12-05 22:54:00.470403600 +0000
++++ /tmp/estop-controller-regression.c	2026-12-06 00:04:07.765244627 +0000
+@@ -77,7 +77,7 @@
+             continue;
+         }
+ 
+-        if (!log_after) {
++        if (1) {    /* injected regression: always log first */
+             log_event(log_coid, &msg);
+         }
+ 
+@@ -91,7 +91,7 @@
+             return EXIT_FAILURE;
+         }
+ 
+-        if (log_after) {
++        if (0) {    /* injected regression */
+             log_event(log_coid, &msg);
+         }
+     }

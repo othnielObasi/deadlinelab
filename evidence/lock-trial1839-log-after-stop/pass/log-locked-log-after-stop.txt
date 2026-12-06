@@ -1,0 +1,8 @@
+DeadlineLab replay: plan=/tmp/dlab/lock-log-after-stop/plan-200.txt variant=log-after-stop repetitions=200 cpu=0 record=0
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+estop-controller: stop command before the log call (--log-after-stop)
+destop-controller: shutting down
+llab-replay: 200 repetitions eosft opt-oraicatlu a1839t; ohri:g h200- rtersioallust,i o0n  dteiamdelrisn;e  wmoirssste sw a(kdee-audpl ilnaet e5000n eusss):  -s>i g/tmp/dlab/results-replay-log-after-stop.jsonln
+al 263 us, burst 557 us -> /tmp/dlab/replay-log-log-after-stop.jsonl
+g-server: served 200 log calls
+Done. Copy /tmp/dlab/results-replay-log-after-stop.jsonl to the host and run: dlab fidelity results-replay-log-after-stop.jsonl --plan plan.txt

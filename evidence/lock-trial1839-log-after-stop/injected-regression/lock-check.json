@@ -1,0 +1,25 @@
+{
+  "kind": "lock-check",
+  "lock": "trial1839-log-after-stop",
+  "fix": "log-after-stop",
+  "trial": 1839,
+  "outcome": "fail",
+  "reason": "Regression: the locked late stop is back. With 'log-after-stop' it was late in 200 of 200 replays (allowed: 0); without it, 20 of 20.",
+  "locked": {
+    "replays": 200,
+    "late": 200,
+    "worst_us": 6516.4
+  },
+  "sanity": {
+    "replays": 20,
+    "late": 20
+  },
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 211,
+    "worst_burst_start_us": 187,
+    "limit_us": 500,
+    "runs": 2
+  },
+  "source": "qnx-target"
+}

@@ -1,0 +1,7 @@
+DeadlineLab replay: plan=/tmp/dlab/lock-log-after-stop/plan-20.txt variant=fixed repetitions=20 cpu=0 record=0
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+dlab-replay: 20 repetitions of trial 1839; high-resolution timers; worst wake-up lateness: signal 194 us, burst 170 us -> /tmp/dlab/replay-log-fixed.jsonl
+estop-controller: shutting down
+estop-actuator: 20 trials, 20 deadline misses (deadline 5000 us) -> /tmp/dlab/results-replay-fixed.jsonl
+log-server: served 20 log calls
+Done. Copy /tmp/dlab/results-replay-fixed.jsonl to the host and run: dlab fidelity results-replay-fixed.jsonl --plan plan.txt

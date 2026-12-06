@@ -31,6 +31,11 @@ def test_gate_script_accepts_exactly_the_fixes():
     assert labels - {BASELINE_VARIANT} == VARIANTS - {BASELINE_VARIANT}
 
 
+def test_lock_check_script_accepts_exactly_the_fixes():
+    labels = _case_labels("lock-check.sh", 'case "$VARIANT" in')
+    assert labels == VARIANTS - {BASELINE_VARIANT}
+
+
 def test_variants_are_unique_and_never_the_baseline():
     variants = [f.variant for f in CATALOGUE.values()]
     assert len(variants) == len(set(variants))
