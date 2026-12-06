@@ -1,0 +1,473 @@
+{
+  "kind": "minimal_cause",
+  "source": "qnx-target",
+  "trial": 1839,
+  "recorded_events": 14,
+  "replays_per_test": 10,
+  "causing_events": [
+    {
+      "t_us": 59,
+      "what": "A CPU burst of 6.0 ms at priority 30 starts",
+      "evidence": "Without it the stop is on time in 10 of 10 replays"
+    },
+    {
+      "t_us": 30.1,
+      "what": "estop-controller (priority 40) makes a blocking call to log-server, which keeps fixed priority 10",
+      "evidence": "With client-driven-priority (let the log server inherit its caller's priority (the QNX default)) the stop is on time in 10 of 10; with log-after-stop (send the stop command before logging the event) the stop is on time in 10 of 10"
+    }
+  ],
+  "conclusion": "The stop is late when interference at a priority between log-server's (10) and estop-controller's (40) runs while estop-controller waits for log-server: a priority inversion. Measured on the replays: a burst of 4600 us makes the stop reliably late (late in 10 of 10) and one of 4500 us leaves it on time (late in 0 of 10) (near the edge results were mixed: 3 of 10 late at 4550 us); a full-length burst makes it reliably late when it starts between -1441 us and 209 us from the stop signal (near the edge results were mixed: 8 of 10 late at 359 us, 8 of 10 late at 259 us, 4 of 10 late at -1491 us).",
+  "verdict": "Minimal cause confirmed",
+  "reason": "Each cause shown necessary, and together sufficient, in replays on QNX.",
+  "margins": {
+    "shortest_late_us": 4600,
+    "longest_on_time_us": 4500,
+    "latest_start_us": 209,
+    "earliest_start_us": -1441,
+    "mixed": [
+      {
+        "kind": "length",
+        "at_us": 4550,
+        "late": 3,
+        "replays": 10
+      },
+      {
+        "kind": "start",
+        "at_us": 359,
+        "late": 8,
+        "replays": 10
+      },
+      {
+        "kind": "start",
+        "at_us": 259,
+        "late": 8,
+        "replays": 10
+      },
+      {
+        "kind": "start",
+        "at_us": -1491,
+        "late": 4,
+        "replays": 10
+      }
+    ]
+  },
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 298,
+    "worst_burst_start_us": 709,
+    "limit_us": 500,
+    "runs": 26
+  },
+  "experiments": [
+    {
+      "n": 1,
+      "name": "As recorded",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          6059,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "01-as-recorded.jsonl"
+    },
+    {
+      "n": 2,
+      "name": "Without burst 1",
+      "variant": "fixed",
+      "bursts": [],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "02-without-burst-1.jsonl"
+    },
+    {
+      "n": 3,
+      "name": "Burst 3000 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          3059,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "03-burst-3000-us-long.jsonl"
+    },
+    {
+      "n": 4,
+      "name": "Burst 4500 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          4559,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "04-burst-4500-us-long.jsonl"
+    },
+    {
+      "n": 5,
+      "name": "Burst 5250 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          5309,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "05-burst-5250-us-long.jsonl"
+    },
+    {
+      "n": 6,
+      "name": "Burst 4850 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          4909,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "06-burst-4850-us-long.jsonl"
+    },
+    {
+      "n": 7,
+      "name": "Burst 4650 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          4709,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "07-burst-4650-us-long.jsonl"
+    },
+    {
+      "n": 8,
+      "name": "Burst 4550 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          4609,
+          30
+        ]
+      ],
+      "late": 3,
+      "replays": 10,
+      "outcome": "mixed",
+      "file": "08-burst-4550-us-long.jsonl"
+    },
+    {
+      "n": 9,
+      "name": "Burst 4600 us long",
+      "variant": "fixed",
+      "bursts": [
+        [
+          59,
+          4659,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "09-burst-4600-us-long.jsonl"
+    },
+    {
+      "n": 10,
+      "name": "Burst starting 5059 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          5059,
+          11059,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "10-burst-starting-5059-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 11,
+      "name": "Burst starting 2559 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          2559,
+          8559,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "11-burst-starting-2559-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 12,
+      "name": "Burst starting 1309 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          1309,
+          7309,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "12-burst-starting-1309-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 13,
+      "name": "Burst starting 659 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          659,
+          6659,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "13-burst-starting-659-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 14,
+      "name": "Burst starting 359 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          359,
+          6359,
+          30
+        ]
+      ],
+      "late": 8,
+      "replays": 10,
+      "outcome": "mixed",
+      "file": "14-burst-starting-359-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 15,
+      "name": "Burst starting 209 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          209,
+          6209,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "15-burst-starting-209-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 16,
+      "name": "Burst starting 259 us after the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          259,
+          6259,
+          30
+        ]
+      ],
+      "late": 8,
+      "replays": 10,
+      "outcome": "mixed",
+      "file": "16-burst-starting-259-us-after-the-signal.jsonl"
+    },
+    {
+      "n": 17,
+      "name": "Burst starting 4941 us before the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -4941,
+          1059,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "17-burst-starting-4941-us-before-the-signal.jsonl"
+    },
+    {
+      "n": 18,
+      "name": "Burst starting -2441 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -2441,
+          3559,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "18-burst-starting-2441-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 19,
+      "name": "Burst starting -1191 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1191,
+          4809,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "19-burst-starting-1191-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 20,
+      "name": "Burst starting -1841 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1841,
+          4159,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "20-burst-starting-1841-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 21,
+      "name": "Burst starting -1541 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1541,
+          4459,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "21-burst-starting-1541-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 22,
+      "name": "Burst starting -1391 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1391,
+          4609,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "22-burst-starting-1391-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 23,
+      "name": "Burst starting -1491 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1491,
+          4509,
+          30
+        ]
+      ],
+      "late": 4,
+      "replays": 10,
+      "outcome": "mixed",
+      "file": "23-burst-starting-1491-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 24,
+      "name": "Burst starting -1441 us from the signal",
+      "variant": "fixed",
+      "bursts": [
+        [
+          -1441,
+          4559,
+          30
+        ]
+      ],
+      "late": 10,
+      "replays": 10,
+      "outcome": "late",
+      "file": "24-burst-starting-1441-us-from-the-signal.jsonl"
+    },
+    {
+      "n": 25,
+      "name": "As recorded, with client-driven-priority",
+      "variant": "inherit",
+      "bursts": [
+        [
+          59,
+          6059,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "25-as-recorded-with-client-driven-priority.jsonl"
+    },
+    {
+      "n": 26,
+      "name": "As recorded, with log-after-stop",
+      "variant": "log-after-stop",
+      "bursts": [
+        [
+          59,
+          6059,
+          30
+        ]
+      ],
+      "late": 0,
+      "replays": 10,
+      "outcome": "on time",
+      "file": "26-as-recorded-with-log-after-stop.jsonl"
+    }
+  ]
+}

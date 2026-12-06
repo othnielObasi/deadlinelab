@@ -1,0 +1,11 @@
+{"meta":{"label":"replay-fixed","deadline_us":5000,"cycles_per_sec":3292390017,"discarded":0,"source":"qnx-target"}}
+{"trial":1,"t_signal":39938334648744,"t_arrive":39938336376367,"response_us":524.7,"miss":false}
+{"trial":2,"t_signal":39938499718230,"t_arrive":39938501525541,"response_us":548.9,"miss":false}
+{"trial":3,"t_signal":39938664300615,"t_arrive":39938666111259,"response_us":549.9,"miss":false}
+{"trial":4,"t_signal":39938828873117,"t_arrive":39938830686698,"response_us":550.8,"miss":false}
+{"trial":5,"t_signal":39938993497544,"t_arrive":39938995311818,"response_us":551.1,"miss":false}
+{"trial":6,"t_signal":39939158130584,"t_arrive":39939159944247,"response_us":550.9,"miss":false}
+{"trial":7,"t_signal":39939322738362,"t_arrive":39939324569268,"response_us":556.1,"miss":false}
+{"trial":8,"t_signal":39939487372046,"t_arrive":39939489183482,"response_us":550.2,"miss":false}
+{"trial":9,"t_signal":39939651776577,"t_arrive":39939653680644,"response_us":578.3,"miss":false}
+{"trial":10,"t_signal":39939816599417,"t_arrive":39939818392653,"response_us":544.7,"miss":false}

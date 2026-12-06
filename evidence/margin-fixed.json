@@ -1,0 +1,16 @@
+{
+  "kind": "margin",
+  "source": "qnx-target",
+  "deadline_us": 5000,
+  "step_us": 50,
+  "replays_per_step": 10,
+  "messages": [
+    {
+      "message": "Call to log-server",
+      "from": "estop-controller",
+      "to": "log-server",
+      "margin_us": 4500
+    }
+  ],
+  "note": "How long priority-30 interference during the call can last before the stop is late"
+}

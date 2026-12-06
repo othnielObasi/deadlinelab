@@ -14,6 +14,7 @@ Phase 2 commands:
 Phase 3 commands:
   dlab propose RESULTS --recording R --plan P    AI diagnostician: which catalogue fix to test
   dlab gate GATE_FOLDER [--proposal P]           evidence gate: accept a fix only on replays
+  dlab shrink --plan P --recording R --run CMD   cut a late stop down to its causes and margins
   dlab lock GATE_FILE --folder GATE_FOLDER       turn an accepted fix into a regression test
   dlab lock-check CHECK_FOLDER --lock LOCK       does the locked fix still hold on this build?
 
@@ -461,6 +462,87 @@ def cmd_gate(args: argparse.Namespace) -> int:
     return 0 if accepted else 3
 
 
+def cmd_shrink(args: argparse.Namespace) -> int:
+    import shlex
+    import subprocess
+
+    from .propose import ProposeError, _message_names, load_system, stop_timeline
+    from .recording import load_recording
+    from .replay import PlanError, load_plan
+    from .shrink import ShrinkError, check, report, shrink, write_reports
+
+    log = EventLog("shrink")
+    if args.check:
+        minimal = json.loads(Path(args.check).read_text())
+        if minimal.get("kind") != "minimal_cause":
+            print(f"error: {args.check} is not a minimal-cause file", file=sys.stderr)
+            return 2
+        folder = Path(args.check).parent / f"shrink-trial{minimal['trial']}"
+        problems = check(folder, minimal)
+        for p in problems:
+            print(f"mismatch: {p}")
+        print(f"{args.check} {'does not match' if problems else 'matches'} the experiments in {folder}"
+              + ("." if problems else f": {minimal.get('verdict')}."))
+        return 1 if problems else 0
+    if not (args.plan and args.recording and args.run):
+        print("error: give --plan, --recording and --run (or --check MINIMAL_FILE)", file=sys.stderr)
+        return 2
+    try:
+        plan = load_plan(args.plan)
+        system = load_system(args.system)
+        rec = load_recording(args.recording)
+        names = _message_names(system)
+        timeline = stop_timeline(rec.events, float(rec.meta.get("cycles_per_sec") or 0), plan.trial, names)["events"]
+        recorded = len(timeline)
+        # When the late stop's blocking call to the fixed-priority server began, from the recording.
+        comps = system.get("component", [])
+        server = next((c["name"] for c in comps if c.get("fixed_priority")), None)
+        client = next((c["name"] for c in comps if server and server in c.get("calls", [])), None)
+        call_us = next((e["t_us"] for e in timeline if e["component"] == client and e["event"].startswith("MsgSend")
+                        and server in e["event"]), 0.0)
+    except (PlanError, ProposeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    out = Path(args.out_dir)
+    work = out / f"shrink-trial{plan.trial}"
+    if work.exists() and any(work.iterdir()):
+        print(f"error: {work} already holds a shrink; move it away first", file=sys.stderr)
+        return 2
+    (work / "plans").mkdir(parents=True, exist_ok=True)
+
+    def runner(candidate, variant, stem):
+        plan_file = work / "plans" / f"{stem}.txt"
+        plan_file.write_text(candidate.to_text())
+        results, wakeups = work / f"{stem}.jsonl", work / f"wakeups-{stem}.jsonl"
+        command = args.run.format(plan=shlex.quote(str(plan_file)), variant=shlex.quote(variant),
+                                  out=shlex.quote(str(results)), wakeups=shlex.quote(str(wakeups)))
+        done = subprocess.run(command, shell=True, stdout=subprocess.DEVNULL)
+        if done.returncode != 0 or not results.exists():
+            raise ShrinkError(f"the runner failed for '{stem}' (exit {done.returncode}); the shrink is incomplete")
+        late = sum(1 for t in load_results(results).trials if t.miss)
+        print(f"  {stem}: late in {late} of {candidate.repeat}", flush=True)
+        return results, (wakeups if wakeups.exists() else None)
+
+    print(f"Shrinking the late stop of trial {plan.trial}: {args.replays} replays per experiment", flush=True)
+    try:
+        lab = shrink(plan, runner, work, args.replays, tuple(args.fix or ("inherit", "log-after-stop")))
+    except (ShrinkError, PlanError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    minimal, margin = report(lab, system, recorded + len(plan.bursts), call_us)
+    paths = write_reports(minimal, margin, out, args.mode)
+    log.emit("shrink", trial=plan.trial, verdict=minimal["verdict"], experiments=len(lab.experiments))
+    print(f"{len(minimal['causing_events'])} causes out of {minimal['recorded_events']} recorded events:")
+    for ev in minimal["causing_events"]:
+        print(f"  - at {ev['t_us']} us: {ev['what']}. {ev['evidence']}.")
+    if minimal["conclusion"]:
+        print(minimal["conclusion"])
+    print(f"Verdict: {minimal['verdict']}. {minimal['reason']}")
+    for p in paths:
+        print(f"  -> {p}")
+    return 0 if minimal["verdict"] == Verdict.MINIMAL_CAUSE_CONFIRMED.value else 3
+
+
 def cmd_lock(args: argparse.Namespace) -> int:
     from .lock import LockError, make_lock, write_lock
 
@@ -580,6 +662,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--check", metavar="GATE_FILE", help="recompute and compare with an existing gate file; write nothing")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_gate)
+
+    p = sub.add_parser("shrink", help="cut a recorded late stop down to its causes and measure its margins")
+    p.add_argument("--plan", help="the replay plan of the late stop (dlab replay-plan)")
+    p.add_argument("--recording", help="the recording of the same run, to count its events")
+    p.add_argument("--run", help="command that replays one plan on the target; placeholders {plan} {variant} {out} {wakeups}")
+    p.add_argument("--system", default="examples/estop-system.toml", help="components, priorities and channels")
+    p.add_argument("--fix", action="append", default=None,
+                   help="catalogue variant to replay the recording with; repeatable (default: inherit and log-after-stop)")
+    p.add_argument("--replays", type=int, default=10, help="replays per experiment (default 10)")
+    p.add_argument("--mode", default="fixed", help="run the reports attach to: minimal-<mode>.json (default fixed)")
+    p.add_argument("-o", "--out-dir", default="runs")
+    p.add_argument("--check", metavar="MINIMAL_FILE", help="recompute a stored minimal cause from its experiments")
+    p.set_defaults(func=cmd_shrink)
 
     p = sub.add_parser("lock", help="turn a fix the gate accepted into a timing regression test")
     p.add_argument("gate_file", help="gate-fix-<variant>.json that says Fix accepted")

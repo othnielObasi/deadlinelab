@@ -19,6 +19,7 @@ Only files produced on a real QNX 8.0 target belong here. Copy them as they are,
 
 | `gate-<variant>/` (one per fix) | `sh gate-estop.sh plan.txt <variant>` on the target ([PHASE3.md](../docs/PHASE3.md)): every replay's results, its wake-up log (`wakeups-*.jsonl`), the plans used and the run order | 7b |
 | `gate-fix-<variant>.json`, `results-fix-<variant>-before.jsonl`, `results-fix-<variant>.jsonl` | `dlab gate gate-<variant> -o evidence`; `make check` recomputes each verdict from its folder | 7b |
+| `minimal-fixed.json`, `margin-fixed.json`, `shrink-trial1839/` | `dlab shrink --plan plan.txt --recording recording-fixed.dlr --run 'bash scripts/shrink-run.sh ...'`: the causes, the margins and every experiment's plan, results and wake-up log; `make check` recomputes them | 7c |
 | `lock-<name>/pass`, `lock-<name>/injected-regression` | `sh lock-check.sh <name>.plan.txt <variant>` on the target for each lock in `../locks/`: on the committed build, and on a build broken as `injected-regression.diff` shows | 7b |
 | `proposal.json`, `proposal-request.json` | `dlab propose` with `--provider openai`: the AI diagnostician's answer, and exactly what was sent (`--dry-run`) | 7b |
 

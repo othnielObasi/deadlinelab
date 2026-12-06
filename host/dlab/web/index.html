@@ -1949,12 +1949,17 @@ function renderCause() {
     return;
   }
   const n = mc.causing_events.length;
+  // Show the file's verdict only if it is a known label and the file was measured on QNX;
+  // otherwise it is Unconfirmed, whatever the file claims.
+  const mcKnown = ["Minimal cause confirmed", "Partial", "Unconfirmed"];
+  const mcVerdict = mc.source === "qnx-target" && mcKnown.includes(mc.verdict) ? mc.verdict : "Unconfirmed";
   body.replaceChildren(h("div", { class: "panel" },
     h("div", { class: "reduction" },
       h("span", { class: "big" }, `${n} event${n === 1 ? "" : "s"}`),
       h("span", {}, "cause the miss, out of"),
       h("span", { class: "from" }, `${fmtInt(mc.recorded_events)} recorded`),
-      h("span", { style: "margin-left:auto" }, verdictChip("Minimal cause confirmed"))),
+      h("span", { style: "margin-left:auto" }, verdictChip(mcVerdict))),
+    typeof mc.reason === "string" && mc.reason ? h("p", { class: "note" }, mc.reason) : null,
     h("ol", { class: "causes" }, mc.causing_events.map((ev) => h("li", {},
       h("span", { class: "what" }, ev.what),
       h("span", { class: "when" }, ev.t_us === 0 ? "at the stop signal" : `${fmtMs(Math.abs(ev.t_us))} ${ev.t_us < 0 ? "before" : "after"} the signal`),
@@ -2079,7 +2084,7 @@ const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", 
 const PIPELINE = [
   { name: "Record", status: "built", text: "Capture every message and its timing." },
   { name: "Replay", status: "built", text: "Make a rare failure happen on demand." },
-  { name: "Shrink", status: "planned", text: "Cut it down to the events that cause it." },
+  { name: "Shrink", status: "built", text: "Cut it down to the events that cause it." },
   { name: "Propose", status: "built", text: "AI suggests fixes from a safe catalogue." },
   { name: "Prove", status: "built", text: "Accept a fix only if replays prove it." },
   { name: "Lock", status: "built", text: "Turn the failure into a regression test." },
@@ -2098,7 +2103,7 @@ function renderHome() {
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
   $("#pipeline-note").textContent =
-    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays; the fix is locked as a regression test replayed in CI on every push. Replay for any system and shrinking come next.";
+    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; shrinking cut it down to its two causes; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays; the fix is locked as a regression test replayed in CI on every push. Replay for any system comes next.";
 
   // Results: measured runs only
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));

@@ -1,0 +1,11 @@
+# DeadlineLab replay plan. Made by `dlab replay-plan`; run with scripts/replay-estop.sh.
+# Recorded response: 6616.0 us against a 5000 us deadline.
+dlab-replay-plan 1
+source estop-fixed
+trial 1839
+deadline_us 5000
+repeat 10
+spacing_us 50000
+lead_us 2000
+recorded_response_us 6616.0
+burst 59 5309 30

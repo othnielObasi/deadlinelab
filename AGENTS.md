@@ -16,7 +16,7 @@ make check-release    # the same, but PENDING items fail: use this before submit
 
 ## What the project is
 
-DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. Built with `qcc`, measured, recorded (linked in and preloaded), replayed, and fixes proposed (`dlab propose`) and put through the evidence gate (`dlab gate`) on a QNX 8.0 QEMU target (gates 5 to 7b, see `evidence/`); replay for any system and minimization have not been written yet.
+DeadlineLab tests *when* real-time software responds, not just *what* it does. Pipeline: record → replay → shrink → propose → prove → lock. Written so far: recording (linked in, or preloaded into unmodified programs), deadline measurement for any system (`dlab deadlines`), replay of the e-stop scenario, the dashboard and shareable reports. Built with `qcc`, measured, recorded (linked in and preloaded), replayed, shrunk to its causes (`dlab shrink`), fixes proposed (`dlab propose`), put through the evidence gate (`dlab gate`) and locked as regression tests run in CI (`dlab lock`) on a QNX 8.0 QEMU target (gates 5 to 7c, see `evidence/`); replay for any system has not been written yet.
 
 **Real-world use comes first.** A QNX engineer must be able to point DeadlineLab at their own system, without changing their code, and learn something within an hour ([docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md)). Judge every change by whether it makes that path shorter, safer or more trustworthy. Winning the hackathon follows from that, not the other way round.
 
@@ -115,6 +115,10 @@ If gate 7 cannot pass by the deadline, the Build Plan's fallback applies: submit
 - At least one gate says *Fix accepted*.
 - Every lock in `locks/` (`dlab lock`) has `evidence/lock-<name>/pass` (a passing `lock-check.sh` run on the committed build) and `evidence/lock-<name>/injected-regression` (a failing run on a deliberately broken build, with its diff). `make check` recomputes both: a lock that cannot fail protects nothing.
 - CI (`.github/workflows/qnx-timing.yml`) replays every lock on the self-hosted `qnx` runner on each push to `main`. Never add a `pull_request` trigger to a job that runs on that runner.
+
+### Gate 7c: The late stop cut down to its causes, Phase 3 (evidence)
+- `evidence/minimal-<mode>.json` and `margin-<mode>.json` from `dlab shrink`, and `evidence/shrink-trial<N>/` with every experiment's results and wake-up log. `make check` recomputes the minimal cause from those files (`dlab shrink --check`).
+- *Minimal cause confirmed* needs the failure to reproduce, each cause to be shown necessary and together sufficient, and every run measured on QNX with faithful timing. Margins near an edge may be mixed (QEMU jitter); report them with their counts, never round them away.
 
 ### Gate 8: Submission (manual)
 - The public GitHub repository shows the Apache-2.0 licence in its About section.

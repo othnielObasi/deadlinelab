@@ -120,6 +120,8 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 }
 ```
 
+`dlab shrink` ([PHASE3.md](PHASE3.md)) writes this file and adds `verdict` (Minimal cause confirmed, Partial or Unconfirmed), `reason`, `margins`, `replay_timing` and `experiments` (every replay run it rests on). The page shows the file's verdict only when it is one of those labels and `source` is `qnx-target`; otherwise it shows Unconfirmed.
+
 ### margin-<mode>.json
 
 ```json

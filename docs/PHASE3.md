@@ -4,6 +4,23 @@
 
 Do [PHASE2.md](PHASE2.md) first: you need a recording, a plan (`plan.txt`) and a replay that says **Reproduced**.
 
+## 0. Shrink it: the causes and the margins (host, replaying on the target)
+
+```sh
+dlab shrink --plan plan.txt --recording runs/recording-fixed.dlr \
+    --run 'bash scripts/shrink-run.sh {plan} {variant} {out} {wakeups}' -o runs
+```
+
+`dlab shrink` replays changed versions of the recorded failure, 10 replays each, through the `--run` command (`scripts/shrink-run.sh` copies each plan to the target and replays it there):
+
+1. As recorded: it must still be late (at least 9 of 10).
+2. Each interference burst removed: a burst is a cause if the stop is then on time (at most 1 of 10).
+3. The causes alone must still make it late.
+4. Margins of the cause, by bisection in 50 µs steps: the shortest burst that is reliably late, the longest that leaves the stop on time, and the earliest and latest start that are reliably late. Results in between are reported as mixed, with their counts: under QEMU the edge is not sharp.
+5. The recording replayed with catalogue fixes (`inherit`, `log-after-stop`): a fix that makes it on time shows which part of the configuration is a cause.
+
+It writes `minimal-fixed.json` and `margin-fixed.json` (the dashboard's Minimal cause and Margin map), and `shrink-trial<N>/` with every experiment's plan, results and wake-up log. *Minimal cause confirmed* needs each cause to be necessary and together sufficient, on QNX with faithful timing. `dlab shrink --check minimal-fixed.json` recomputes it from the experiments. About 30 runs, under 2 minutes on QEMU.
+
 ## 1. Ask the AI diagnostician (host)
 
 ```sh

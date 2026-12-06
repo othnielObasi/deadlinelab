@@ -293,6 +293,20 @@ for lock in locks/*.json; do
 done
 [ $nlocks -eq 0 ] && pend "locks/<name>.json" "lock an accepted fix: dlab lock (docs/PHASE3.md)"
 
+# ---------------------------------------------------------------- Gate 7c
+gate "Gate 7c: the late stop cut down to its causes (Phase 3)"
+nmin=0
+for m in evidence/minimal-*.json; do
+    [ -f "$m" ] || continue
+    nmin=$((nmin + 1))
+    if quiet "${DLAB[@]}" shrink --check "$m"; then
+        pass "$m matches its experiments ($(tail -n 1 "$WORK/out" | sed 's/.*: //'))"
+    else
+        fail "$m does not match its experiments"; last_lines
+    fi
+done
+[ $nmin -eq 0 ] && pend "evidence/minimal-<mode>.json" "dlab shrink (docs/PHASE3.md)"
+
 # ---------------------------------------------------------------- Gate 8
 gate "Gate 8: submission"
 links=$(grep -m1 '^const LINKS' dashboard/index.html)
