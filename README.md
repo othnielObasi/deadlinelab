@@ -10,6 +10,50 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 > **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. The results are [below](#measured-on-qnx-80). Replay for any system comes next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
+## The one story
+
+A robot arm must stop within 5 ms of an emergency signal. The arm in this repository has a timing bug built in on purpose, so there is a known answer to check DeadlineLab against. The controller logs each stop to a log server that runs at a fixed low priority (10). A CPU burst at priority 30 sometimes holds that log server up while the controller waits for it. That is a priority inversion, and the stop arrives late.
+
+| Without DeadlineLab | With DeadlineLab |
+| --- | --- |
+| A late stop happens once in thousands of runs | The same late stop happens |
+| Engineers re-run tests, hoping to see it again | It was recorded and replays on demand |
+| They study logs and guess at the cause | It is shrunk to the few events that cause it |
+| They try a fix; a passing run may be luck | The fix is replayed 1,000 times and accepted on the numbers |
+| The bug can quietly return later | It is locked in as a regression test |
+
+## What it showed on QNX 8.0
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| Measure | 19 of 10,000 stops late, worst 6,992.8 µs | [results-fixed-norecord.jsonl](evidence/results-fixed-norecord.jsonl) |
+| Replay | *Reproduced*: one recorded late stop came back in 100 of 100 replays | [results-replay-fixed.jsonl](evidence/results-replay-fixed.jsonl) |
+| Shrink | *Minimal cause confirmed*: of 14 recorded events, the two planted causes, the priority-30 burst and the controller's blocking call to the log server. Shrink was not told the answer; it found them in 26 experiments on the target | [minimal-fixed.json](evidence/minimal-fixed.json) |
+| Prove | *Fix accepted*: sending the stop command before logging. Late in 1,000 of 1,000 replays before, 0 of 1,000 after | [gate-fix-log-after-stop.json](evidence/gate-fix-log-after-stop.json) |
+| Reject | *Unconfirmed*: raising the controller's priority, the fix that looks obvious. Still late in 1,000 of 1,000 | [gate-fix-controller-up.json](evidence/gate-fix-controller-up.json) |
+| Lock | Holds on the committed build (0 of 200 replays late) and fails on a build broken on purpose (200 of 200 late). Replayed in CI on every push | [lock-trial1839-log-after-stop/](evidence/lock-trial1839-log-after-stop) |
+| A second system | An [ADAS pipeline](examples/adas-pipeline/README.md) with a different planted bug and no DeadlineLab code, recorded from outside: 43 of 900 frames late, the same count its brake ECU kept itself | [adas/bug/](evidence/adas/bug) |
+
+All on a QNX 8.0 target in QEMU with KVM. QEMU timing is not hardware timing. Every row in full, with trial counts and overheads: [Measured on QNX 8.0](#measured-on-qnx-80).
+
+## Check the claims yourself
+
+On any computer, with no QNX needed:
+
+```sh
+make check
+```
+
+This recomputes every verdict above from the raw files measured on QNX: the evidence gate's replays, the shrink experiments, the locks, and the ADAS counts against the brake ECU's. It fails if any file claims more than its evidence shows.
+
+On a QNX 8.0 target, to replay the failure and its fix (about 20 seconds). Build with `make target`, then copy `target/bin/x86_64/*`, `scripts/run-estop.sh`, `scripts/replay-estop.sh`, `scripts/lock-check.sh` and `locks/*.plan.txt` to `/tmp/dlab-bin/` on the target. As root on the target:
+
+```sh
+cd /tmp/dlab-bin && sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop
+```
+
+Without the fix, the recorded stop is late in 20 of 20 replays; with it, in 0 of 200. CI does all of this on every push: [scripts/ci-qnx-lock.sh](scripts/ci-qnx-lock.sh).
+
 ## Try it on your own system
 
 No code changes and no rebuild. On the target:
@@ -28,18 +72,6 @@ dlab report runs/results-*.jsonl -o report.html  # one file to share: no server,
 ```
 
 `deadlines.toml` names where a response starts, where it ends and its budget: a few lines, shown in [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md).
-
-## The one story
-
-A robot arm must stop within 5 ms of an emergency signal. Under rare interference, it occasionally stops late.
-
-| Without DeadlineLab | With DeadlineLab |
-| --- | --- |
-| A late stop happens once in thousands of runs | The same late stop happens |
-| Engineers re-run tests, hoping to see it again | It was recorded and replays on demand |
-| They study logs and guess at the cause | It is shrunk to the few events that cause it |
-| They try a fix; a passing run may be luck | The fix is replayed 1,000 times and accepted on the numbers |
-| The bug can quietly return later | It is locked in as a regression test |
 
 ## Why it matters
 

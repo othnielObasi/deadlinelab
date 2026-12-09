@@ -2110,7 +2110,7 @@ function renderHome() {
   const box = $("#home-results");
   if (!measured.length) {
     box.replaceChildren(h("div", { class: "empty" }, h("strong", {}, "No measured results yet"),
-      "Results measured on QNX 8.0 will appear here, including a benchmark against the usual debugging workflow. ",
+      "Results measured on QNX 8.0 will appear here. ",
       h("a", { href: "#lab" }, state.mode === "demo" ? "Explore the demo data in the lab" : "Open the loaded runs in the lab"), "."));
   } else {
     box.replaceChildren(h("div", { class: "panel" }, h("div", { class: "scroll" }, h("table", {},
