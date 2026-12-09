@@ -224,6 +224,51 @@ else
     fi
 fi
 
+# A second system, written without DeadlineLab: the ADAS example (examples/adas-pipeline).
+# Recomputed from each recording: DeadlineLab's count must equal the brake ECU's own, and
+# every late frame must be explained by a map query that waited behind a tile update.
+if [ ! -f evidence/adas/adas-deadlines.toml ]; then
+    pend "evidence/adas/: the ADAS example recorded from outside" "see examples/adas-pipeline/README.md"
+elif ! quiet "${DLAB[@]}" inspect-recording evidence/adas/bug/adas.dlr || ! quiet "${DLAB[@]}" inspect-recording evidence/adas/fix/adas.dlr; then
+    fail "an ADAS recording is incomplete"; last_lines
+else
+    "$PY" - "$ROOT/evidence/adas" >"$WORK/out" 2>&1 <<'EOF'
+import json, pathlib, re, sys
+from dlab.deadlines import load_deadlines, measure
+from dlab.recording import load_recording
+ev = pathlib.Path(sys.argv[1]); bad = []; said = []
+spec = load_deadlines(ev / "adas-deadlines.toml")
+for v in ("bug", "fix"):
+    rec = load_recording(ev / v / "adas.dlr")
+    if rec.meta.get("source") != "qnx-target":
+        bad.append(f"{v}/adas.dlr: source is {rec.meta.get('source')!r}, not 'qnx-target'")
+    res = {d.name: measure(rec, d) for d in spec}
+    for name, r in res.items():
+        lines = (ev / v / f"results-{name}.jsonl").read_text().splitlines()[1:]
+        if [json.loads(l) for l in lines if l.strip()] != r.trials:
+            bad.append(f"{v}/results-{name}.jsonl differs from what {v}/adas.dlr gives")
+    m = re.search(r"(\d+) frames, (\d+) over", (ev / v / "brake-summary.txt").read_text())
+    if not m:
+        bad.append(f"{v}/brake-summary.txt: unreadable"); continue
+    frames, late = int(m[1]), int(m[2])
+    f, q = res["frame-to-brake"], res["map-query-wait"].trials
+    if (len(f.trials), f.misses) != (frames, late):
+        bad.append(f"{v}: DeadlineLab counts {f.misses} late of {len(f.trials)}, the brake ECU {late} of {frames}")
+    unexplained = sum(1 for t in f.trials if t["miss"] and not any(
+        x["miss"] and t["response_us"] - x["response_us"] <= f.deadline.budget_us
+        for x in q if t["t_signal"] <= x["t_signal"] <= t["t_arrive"]))
+    if unexplained:
+        bad.append(f"{v}: {unexplained} late frames not explained by a map-query wait")
+    said.append(f"{v} {f.misses}/{len(f.trials)} late, brake ECU {late}/{frames}")
+print("; ".join(said)); print("\n".join(bad)); sys.exit(1 if bad else 0)
+EOF
+    if [ $? -eq 0 ]; then
+        pass "ADAS example measured from outside matches the brake ECU ($(head -n 1 "$WORK/out")); every late frame explained by a map-query wait"
+    else
+        fail "ADAS example"; last_lines
+    fi
+fi
+
 # ---------------------------------------------------------------- Gate 7
 gate "Gate 7: record and replay (Phase 2)"
 if [ ! -f evidence/recording-fixed.dlr ]; then

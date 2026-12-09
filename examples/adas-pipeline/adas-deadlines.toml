@@ -1,0 +1,42 @@
+# Deadlines for the ADAS example pipeline, written from `dlab deadlines --suggest` on a
+# recording made with LD_PRELOAD. Messages: adas.h (bytes 0-1 type, 4-7 frame number).
+
+# End to end: from the camera sending a frame to the brake ECU receiving its command.
+[[deadline]]
+name = "frame-to-brake"
+budget_us = 10000
+pair = "id"
+
+[deadline.start]
+component = "camera"
+event = "send"
+type = 0x0201
+
+[deadline.end]
+component = "brake-ecu"
+event = "receive"
+type = 0x0203
+
+[deadline.id]
+offset = 4
+size = 4
+
+# One hop: how long the planner's map query waits before map-server takes it.
+[[deadline]]
+name = "map-query-wait"
+budget_us = 1000
+pair = "id"
+
+[deadline.start]
+component = "planner"
+event = "send"
+type = 0x0301
+
+[deadline.end]
+component = "map-server"
+event = "receive"
+type = 0x0301
+
+[deadline.id]
+offset = 4
+size = 4

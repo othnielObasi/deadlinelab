@@ -1,0 +1,9 @@
+make: Entering directory '/home/ubuntu/deadlinelab/examples/adas-pipeline'
+mkdir -p bin/x86_64
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/camera camera.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/perception perception.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/planner planner.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/map-server map-server.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/hmi hmi.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o bin/x86_64/brake-ecu brake-ecu.c
+make: Leaving directory '/home/ubuntu/deadlinelab/examples/adas-pipeline'

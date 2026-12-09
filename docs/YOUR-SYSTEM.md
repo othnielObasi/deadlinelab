@@ -2,7 +2,7 @@
 
 You have a QNX 8.0 system whose programs talk by message passing, and you want to know whether a response ever arrives too late. DeadlineLab can tell you, and you don't need to change or rebuild your programs.
 
-> **Status:** run on a QNX 8.0 target (QEMU) with this repository's e-stop programs, their own recording off: `libdlab_preload.so` and `dlab-recorder --all` recorded every message, and `dlab deadlines` found the same late stops as the programs' own results ([evidence/](../evidence/README.md)). Not yet tried on a third-party system; please report anything that differs on yours.
+> **Status:** run on a QNX 8.0 target (QEMU) with two systems, recorded with no code changes: this repository's e-stop programs with their own recording off, and [an ADAS pipeline](../examples/adas-pipeline/README.md) written without any DeadlineLab code. Both times `libdlab_preload.so` and `dlab-recorder --all` recorded every message, and `dlab deadlines` found exactly the late responses that the programs counted themselves ([evidence/](../evidence/README.md)). Not yet tried on a third-party system; please report anything that differs on yours.
 
 What you need:
 - **On the target:** `dlab-recorder` and `libdlab_preload.so` from `make target`.
@@ -20,7 +20,7 @@ export LD_PRELOAD=/tmp/dlab-bin/libdlab_preload.so
 kill %1          # stop the recorder: it writes a summary and exits
 ```
 
-Each program records every `MsgSend`, `MsgReceive`, `MsgReply` and `MsgSendPulse` into its own buffer in shared memory, named after the program. `dlab-recorder --all` picks up every program that starts recording, and writes the messages to one file at low priority.
+Each program records every `MsgSend`, `MsgReceive`, `MsgReply`, `MsgError`, `MsgSendPulse` and `MsgReceivePulse`, and the multi-part forms `MsgSendv`, `MsgSendvs`, `MsgSendsv`, `MsgReceivev` and `MsgReplyv`, into its own buffer in shared memory, named after the program. A multi-part message is recorded as one message: its first 48 bytes across the parts, and its full length. `dlab-recorder --all` picks up every program that starts recording, and writes the messages to one file at low priority.
 
 - **Two copies of one program:** give each a name with `DLAB_COMPONENT=left-arm`.
 - **Turn recording off for one program:** `DLAB_RECORD=0`.
@@ -74,7 +74,7 @@ Only the first 48 bytes of each message are recorded, so the ID must lie within 
 
 Can't point at a message, because the response is internal to one program? Add a mark at each end and match on those instead: `dlab_rec_mark(code, id)`, with `event = "mark"` and `code = ...`. That is one line of code each.
 
-[examples/estop-deadlines.toml](../examples/estop-deadlines.toml) is a complete example for this repository's e-stop scenario.
+[examples/estop-deadlines.toml](../examples/estop-deadlines.toml) is a complete example for this repository's e-stop scenario, and [examples/adas-pipeline/adas-deadlines.toml](../examples/adas-pipeline/adas-deadlines.toml) one for the ADAS pipeline: an end-to-end deadline across four programs, and a one-hop deadline that shows where the time went.
 
 ## 4. Measure
 
