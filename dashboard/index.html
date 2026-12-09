@@ -424,6 +424,106 @@ pre.cmd code { font-size: inherit; }
   .qnx td { display: block; border: 0; padding: 2px 0; }
 }
 
+h3 { font-size: 16px; font-weight: 650; font-stretch: 106%; margin: 0 0 6px; line-height: 1.3; }
+
+/* proof strip: the headline results, on the first screen */
+.proof { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.proof[hidden] { display: none; }
+.proof li { padding: 16px 16px 16px 0; }
+.proof li + li { padding-left: 18px; border-left: 1px solid var(--rule); }
+.proof a { color: inherit; text-decoration: none; display: block; }
+.proof a:hover .what { color: var(--ink); }
+.proof .num { font-size: clamp(26px, 2.8vw, 34px); font-weight: 700; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1.1; }
+.proof .what { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
+.proof .verdict { margin-top: 10px; font-size: 12px; }
+.figure-title { margin: 0 0 4px; font-weight: 600; font-size: 15px; }
+.track-legend { margin: 10px 0 0; }
+.track-legend .lg-signal { width: 10px; height: 10px; border-radius: 50%; background: var(--critical); }
+.track-legend .lg-arm { background: var(--ink); }
+.track-legend .lg-late { background: var(--hazard); border: 1px solid color-mix(in srgb, var(--critical) 45%, transparent); }
+.cause-list { margin: 6px 0 0; padding-left: 20px; }
+.cause-list li { margin: 2px 0; }
+.story-lede { margin: 0 0 16px; }
+
+/* evidence ledger */
+.ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); }
+.ledger > li { display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: 4px 20px; padding: 14px 16px; border-top: 1px solid var(--grid); align-items: start; }
+.ledger > li:first-child { border-top: 0; }
+.ledger .step { font-weight: 650; font-stretch: 108%; display: flex; gap: 8px; align-items: baseline; }
+.ledger .step .n { color: var(--ink-3); font-weight: 500; font-size: 13px; min-width: 1ch; }
+.ledger .result { font-weight: 560; }
+.ledger .detail { color: var(--ink-2); font-size: 14px; margin-top: 3px; }
+.ledger .links, .ev-links { font-size: 13px; margin-top: 7px; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.ev-links { margin-top: 14px; }
+.ledger .links a, .ev-links a { color: var(--ink-2); }
+.ledger .links a:hover, .ev-links a:hover { color: var(--ink); }
+.ledger .tag { justify-self: end; white-space: nowrap; }
+.verdict.measured { color: var(--ink-2); border-style: dashed; }
+.verdict.holds { color: var(--good); }
+
+/* second system */
+.second-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 16px; align-items: stretch; }
+.adas-figure { margin: 0; }
+/* On a phone the diagram keeps readable text and scrolls inside its box. */
+.adas-wrap { overflow-x: auto; }
+.adas { display: block; width: 100%; min-width: 460px; height: auto; }
+.adas .node rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.adas .node.shared rect { stroke: var(--critical); stroke-width: 2; }
+.adas .node text { fill: var(--ink); font-size: 14px; text-anchor: middle; font-weight: 560; }
+.adas .lane { fill: var(--ink-3); font-size: 12px; }
+.adas .edge { stroke: var(--ink-2); stroke-width: 1.5; }
+.adas .head { fill: var(--ink-2); }
+.adas .edge.hot { stroke: var(--critical); stroke-width: 2; }
+.adas .head.hot { fill: var(--critical); }
+.adas .edge-label { fill: var(--ink-2); font-size: 12px; }
+.adas .edge-label.hot { fill: var(--critical); }
+.adas .rule { stroke: var(--grid); stroke-dasharray: 4 4; }
+.match { display: grid; grid-template-columns: 1fr 1fr; }
+.match > div { padding: 2px 14px 2px 0; }
+.match > div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.kicker { font-size: 13px; color: var(--ink-3); margin: 0 0 4px; }
+.big-num { font-size: clamp(30px, 3.6vw, 42px); font-weight: 700; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1.05; }
+.big-num.late { color: var(--critical); }
+.big-num .of { font-size: 16px; color: var(--ink-3); font-weight: 500; letter-spacing: 0; }
+.second-rows { margin-top: 16px; border-top: 1px solid var(--rule); }
+.second-rows > div { padding-top: 12px; }
+.second-rows p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+.second-rows .row-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--ink); font-weight: 560; font-size: 15px; }
+
+/* why it matters */
+.why-qnx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; margin: 20px 0 16px; }
+.why-qnx p, .cards p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cards li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 14px 16px; }
+
+/* check the claims */
+/* minmax(0, ...): a long command scrolls inside its box instead of widening the page */
+.check-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.check-grid p { color: var(--ink-2); font-size: 14.5px; margin: 10px 0 0; }
+
+/* every measured run, and the footer's file list */
+details.runs > summary, footer details > summary { cursor: pointer; width: max-content; max-width: 100%; }
+details.runs > summary { font-weight: 560; margin-bottom: 10px; }
+details.runs[open] > summary { margin-bottom: 12px; }
+.field select { max-width: 230px; text-overflow: ellipsis; }
+#compare-panel th { white-space: normal; vertical-align: bottom; }
+
+@media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 860px) { .second-grid, .check-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .proof li:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .ledger > li { grid-template-columns: 1fr; }
+  .ledger .tag { justify-self: start; grid-row: 2; }
+}
+@media (max-width: 560px) {
+  .cards, .why-qnx { grid-template-columns: minmax(0, 1fr); }
+  .match { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .match > div + div { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+}
+
 footer { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; color: var(--ink-3); font-size: 13px; border-top: 1px solid var(--rule); }
 footer p { margin: 4px 0; max-width: 90ch; }
 
@@ -477,21 +577,29 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <h1 id="home-title">Your tests check what your software does. DeadlineLab checks when.</h1>
     <p class="home-sub">A crash-test lab for real-time software on QNX 8.0. Catch a rare late response once, replay it, find its cause, and accept a fix only when replays prove it.</p>
     <div class="cta" id="home-cta">
-      <a class="button primary" href="#lab">Open the lab</a>
-      <a class="button" href="#how">How it works</a>
+      <a class="button primary" href="#evidence">See the evidence</a>
+      <a class="button" href="#lab">Open the lab</a>
     </div>
-    <figure class="panel home-replay" aria-label="Replay of one emergency stop">
+    <ul class="proof" id="proof" aria-label="Results measured on QNX 8.0" hidden></ul>
+    <figure class="panel home-replay" aria-labelledby="home-figure-title">
+      <p class="figure-title" id="home-figure-title">A late stop that DeadlineLab recorded on QNX, replayed at 1/400 speed</p>
       <div class="chart" id="home-track"></div>
       <figcaption class="home-caption">
         <span id="home-readout" aria-live="polite"></span>
         <button type="button" id="home-replay">Replay this stop</button>
       </figcaption>
-      <p class="note" style="margin-top:6px">Timing shown at 1/400 speed. Not a model of the machine itself.</p>
+      <div class="legend track-legend">
+        <span><i class="lg-signal"></i>Stop signal</span>
+        <span><i class="lg-arm"></i>The arm, moving until the stop command reaches it</span>
+        <span><i class="lg-late"></i>Too late: past the deadline</span>
+      </div>
+      <p class="note" style="margin-top:4px">An illustration of the measured timing, not a model of the arm.</p>
     </figure>
   </section>
 
   <section id="story" aria-labelledby="h-story">
     <div class="section-head"><h2 id="h-story">A robot arm must stop within 5 ms. Rarely, it doesn't.</h2></div>
+    <p class="lede story-lede">The arm here has a timing bug built in on purpose, so there is a known answer to check DeadlineLab against. The controller logs each stop to a log server that runs at a fixed low priority, and a CPU burst at a higher priority sometimes holds that server up while the controller waits for it: a priority inversion. The stop arrives late.</p>
     <div class="panel">
       <table class="versus">
         <thead><tr><th scope="col">Without DeadlineLab</th><th scope="col">With DeadlineLab</th></tr></thead>
@@ -513,46 +621,114 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <p class="note" id="pipeline-note"></p>
   </section>
 
+  <section id="evidence" aria-labelledby="h-evidence">
+    <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
+    <p class="lede">Each row is recomputed from the files measured on the QNX target, the same way <code>make check</code> does, and links to them.</p>
+    <div id="ledger"></div>
+    <p class="note" id="ledger-target"></p>
+  </section>
+
+  <section id="second" aria-labelledby="h-second">
+    <div class="section-head"><h2 id="h-second">A second system, measured from outside</h2></div>
+    <p class="lede">A driver-assistance pipeline written as plain QNX programs, with no DeadlineLab code in them, and a different planted bug. The planner's short map query waits behind long map-tile updates at a single-threaded map server, so the brake command can miss its budget. DeadlineLab recorded it with <code>LD_PRELOAD</code> and <code>dlab-recorder --all</code>, and the brake ECU kept its own count to check against.</p>
+    <div class="second-grid">
+      <figure class="panel adas-figure" aria-label="The ADAS pipeline: camera, perception, planner and brake ECU on CPU 0; map server and display on CPU 1">
+        <div class="adas-wrap"><svg class="adas" viewBox="0 0 560 220" role="img" aria-hidden="true">
+          <text class="lane" x="8" y="24">cpu 0</text>
+          <text class="lane" x="8" y="174">cpu 1</text>
+          <g class="node"><rect x="8" y="40" width="112" height="40" rx="6"/><text x="64" y="65">camera</text></g>
+          <g class="node"><rect x="150" y="40" width="112" height="40" rx="6"/><text x="206" y="65">perception</text></g>
+          <g class="node"><rect x="292" y="40" width="112" height="40" rx="6"/><text x="348" y="65">planner</text></g>
+          <g class="node"><rect x="434" y="40" width="118" height="40" rx="6"/><text x="493" y="65">brake ECU</text></g>
+          <g class="node shared"><rect x="292" y="150" width="112" height="40" rx="6"/><text x="348" y="175">map server</text></g>
+          <g class="node"><rect x="434" y="150" width="118" height="40" rx="6"/><text x="493" y="175">display</text></g>
+          <line class="edge" x1="120" y1="60" x2="146" y2="60"/><path class="head" d="M146 60 l-7 -4 v8 z"/>
+          <line class="edge" x1="262" y1="60" x2="288" y2="60"/><path class="head" d="M288 60 l-7 -4 v8 z"/>
+          <line class="edge" x1="404" y1="60" x2="430" y2="60"/><path class="head" d="M430 60 l-7 -4 v8 z"/>
+          <line class="edge hot" x1="348" y1="80" x2="348" y2="146"/><path class="head hot" d="M348 146 l-4 -7 h8 z"/>
+          <line class="edge" x1="434" y1="170" x2="408" y2="170"/><path class="head" d="M408 170 l7 -4 v8 z"/>
+          <text class="edge-label hot" x="356" y="112">map query, 200 µs</text>
+          <text class="edge-label" x="420" y="210">tile update, 15 ms</text>
+          <line class="rule" x1="8" y1="118" x2="280" y2="118"/>
+        </svg></div>
+        <figcaption class="note">Frames every 33.3 ms; a 10 ms budget from the camera to the brake ECU. One map-server thread serves both the planner and the display.</figcaption>
+      </figure>
+      <div id="second-numbers"></div>
+    </div>
+  </section>
+
+
+  <section id="why" aria-labelledby="h-why">
+    <div class="section-head"><h2 id="h-why">Why it matters</h2></div>
+    <p class="lede">Robots, vehicles, medical devices and factory controllers run on QNX because they must respond in time, not only correctly. Their timing failures are the hardest bugs to work on: rare, gone when someone looks for them, and a passing test run says nothing about the next one. DeadlineLab turns one into a bug like any other, one you can see, reproduce, cut down, fix and keep fixed.</p>
+    <div class="why-qnx">
+      <div><h3>One place to watch the whole system</h3><p>QNX programs work together by passing messages through the kernel, so recording at that one point sees every program's timing, with no code changes and no rebuild.</p></div>
+      <div><h3>A system that does what it was told, when</h3><p>Fixed priorities and high-resolution timers let a replay put interference exactly where the recording says. That is what turns a replay into proof that a fix works.</p></div>
+    </div>
+    <ul class="cards" aria-label="Who it is for">
+      <li><h3>Engineers with deadlines on QNX</h3><p>Robotics, automotive, medical, industrial. Run your usual soak test with the recorder on, and get every late response with its time.</p></li>
+      <li><h3>Teams who must show evidence for timing</h3><p>As safety cases under standards such as ISO 26262 or IEC 61508 ask. Every number names its file, and the release check recomputes each verdict from the raw replays.</p></li>
+      <li><h3>Continuous integration</h3><p>A fixed timing bug becomes a regression test, replayed on a QNX target on every push, that fails when the fix is broken.</p></li>
+      <li><h3>Isolated labs</h3><p>The report is one HTML file that makes no network requests. Nothing leaves the machine unless you ask the optional AI diagnostician.</p></li>
+    </ul>
+    <p class="note">Not done yet: replay for any system (it works for the e-stop scenario today), and measurement on hardware rather than QEMU.</p>
+  </section>
+
   <section id="qnx" aria-labelledby="h-qnx">
     <div class="section-head"><h2 id="h-qnx">Built on QNX 8.0</h2></div>
     <div class="panel">
       <table class="qnx">
         <thead><tr><th scope="col">QNX mechanism</th><th scope="col">Used for</th></tr></thead>
         <tbody>
-          <tr><td><code>MsgSend</code>, <code>MsgReceive</code>, <code>MsgReply</code></td><td>The control path, and what is recorded and replayed</td></tr>
-          <tr><td><code>ChannelCreate</code>, <code>ConnectAttach</code></td><td>Connecting the components</td></tr>
-          <tr><td><code>_NTO_CHF_FIXED_PRIORITY</code></td><td>Reproducing a priority inversion on purpose</td></tr>
-          <tr><td><code>ClockCycles</code></td><td>Timing every stop to the CPU cycle</td></tr>
-          <tr><td><code>clock_nanosleep</code>, <code>TIMER_ABSTIME</code></td><td>Drift-free periodic signals</td></tr>
-          <tr><td><code>ThreadCtl</code> runmask, <code>SCHED_FIFO</code></td><td>Real interference on one CPU</td></tr>
+          <tr><td><code>MsgSend</code>, <code>MsgReceive</code>, <code>MsgReply</code>, <code>MsgError</code>, <code>MsgSendPulse</code>, <code>MsgReceivePulse</code>, and the multi-part <code>MsgSendv</code>, <code>MsgSendvs</code>, <code>MsgSendsv</code>, <code>MsgReceivev</code>, <code>MsgReplyv</code></td><td>What is recorded: every message, and when</td></tr>
+          <tr><td><code>LD_PRELOAD</code>, <code>dlsym(RTLD_NEXT)</code></td><td>Recording programs with no code changes and no rebuild</td></tr>
+          <tr><td><code>shm_open</code> on <code>/dev/shmem</code></td><td>A lock-free recording buffer per program, and finding every program that records</td></tr>
+          <tr><td><code>_NTO_CHF_FIXED_PRIORITY</code>, client-driven priority</td><td>The planted priority inversion, and one of its fixes</td></tr>
+          <tr><td><code>timer_create</code>, <code>timer_settime(TIMER_TOLERANCE)</code>, <code>SIGEV_PULSE_INIT</code></td><td>Replay wake-ups that land where the recording says, below the 1 ms tick</td></tr>
+          <tr><td><code>ClockCycles</code>, system page <code>qtime</code></td><td>Timing every response to the CPU cycle</td></tr>
+          <tr><td><code>ThreadCtl</code> runmask, <code>SCHED_FIFO</code></td><td>Real priorities and interference on the CPU the recording names</td></tr>
+          <tr><td><code>name_attach</code>, <code>name_open</code>, two threads on one channel</td><td>The ADAS example's services, and its fix</td></tr>
+          <tr><td><code>qcc -Vgcc_ntox86_64</code></td><td>Every target program, built for QNX 8.0</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section id="results" aria-labelledby="h-results">
-    <div class="section-head"><h2 id="h-results">Results</h2></div>
-    <div id="home-results"></div>
+  <section id="check" aria-labelledby="h-check">
+    <div class="section-head"><h2 id="h-check">Check the claims yourself</h2></div>
+    <div class="check-grid">
+      <div class="panel">
+        <h3>On any computer, no QNX needed</h3>
+        <pre class="cmd"><code>make check</code></pre>
+        <p>Recomputes every verdict on this page from the raw files measured on QNX: the gate's replays, the shrink experiments, the locks, and the ADAS counts against the brake ECU's. It fails if any file claims more than its evidence shows.</p>
+      </div>
+      <div class="panel">
+        <h3>On a QNX 8.0 target, in about 20 seconds</h3>
+        <pre class="cmd"><code>cd /tmp/dlab-bin
+sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
+        <p>Replays the recorded failure with and without the fix<span id="check-expected"></span>. Copy <code>target/bin/x86_64/*</code>, the scripts and <code>locks/*.plan.txt</code> to the target first, as the README says.</p>
+      </div>
+    </div>
   </section>
 
   <section id="start" aria-labelledby="h-start">
-    <div class="section-head"><h2 id="h-start">Run it yourself</h2></div>
-    <p class="lede" style="margin-bottom:14px">Needs QNX SDP 8.0 (free for non-commercial use) and a QEMU target.</p>
+    <div class="section-head"><h2 id="h-start">Run it on your own system</h2></div>
+    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. Needs QNX SDP 8.0 (free for non-commercial use) and a QNX 8.0 target, such as QEMU.</p>
     <ol class="steps">
-      <li>Set up.
-        <pre class="cmd"><code>source ~/qnx800/qnxsdp-env.sh
-make host &amp;&amp; dlab doctor</code></pre></li>
-      <li>Build and copy to the target.
-        <pre class="cmd"><code>make target
-scp target/bin/x86_64/* scripts/run-estop.sh root@&lt;target-ip&gt;:/tmp/dlab-bin/</code></pre></li>
-      <li>Run on the target, without and with priority inheritance.
-        <pre class="cmd"><code>sh run-estop.sh fixed
-sh run-estop.sh inherit</code></pre></li>
-      <li>Copy results back and open them.
-        <pre class="cmd"><code>scp root@&lt;target-ip&gt;:/tmp/dlab/'*.jsonl' runs/
+      <li>On the target, start the recorder, then your programs with the preload library in front of them.
+        <pre class="cmd"><code>dlab-recorder --all --out /tmp/run.dlr &amp;
+LD_PRELOAD=/tmp/dlab-bin/libdlab_preload.so ./your-program &amp;</code></pre></li>
+      <li>On your computer, see what talks to what, then time every response against its budget.
+        <pre class="cmd"><code>dlab deadlines --suggest run.dlr
+dlab deadlines deadlines.toml run.dlr -o runs
 dlab serve --dir runs</code></pre></li>
     </ol>
-    <p class="note">Full guide: <code>docs/PHASE1.md</code>.</p>
+    <p class="note" id="start-guide">Full guide: <code>docs/YOUR-SYSTEM.md</code>. A deadline file is a few lines: where a response starts, where it ends, and its budget.</p>
+  </section>
+
+  <section id="results" aria-labelledby="h-results">
+    <div class="section-head"><h2 id="h-results">Every measured run</h2></div>
+    <div id="home-results"></div>
   </section>
 </main>
 
@@ -755,7 +931,7 @@ function summarize(run) {
 /* =====================================================================
    Parsing and run assembly
    ===================================================================== */
-const FILE_RE = /^(results|faults|trace|minimal|margin|gate)-(.+)\.(jsonl|json)$/;
+const FILE_RE = /^(results|faults|trace|minimal|margin|gate|ledger)-(.+)\.(jsonl|json)$/;
 
 function parseJsonl(text, name) {
   let meta = null; const rows = [];
@@ -773,10 +949,20 @@ function parseJsonl(text, name) {
 function assembleRuns(files) {
   const groups = new Map();
   const problems = [];
+  let ledger = null;
   for (const f of files) {
     const m = FILE_RE.exec(f.name);
     if (!m) { problems.push(`${f.name}: name should look like results-<mode>.jsonl`); continue; }
     const [, kind, id] = m;
+    if (kind === "ledger") {
+      // The evidence ledger (dlab ledger) is about the whole folder, not one run.
+      try {
+        const data = JSON.parse(f.text);
+        if (data && data.kind === "ledger" && Array.isArray(data.steps)) ledger = data;
+        else problems.push(`${f.name} is not an evidence ledger`);
+      } catch (e) { problems.push(`${f.name} is not valid JSON`); }
+      continue;
+    }
     if (!groups.has(id)) groups.set(id, { id, files: [] });
     const g = groups.get(id);
     try {
@@ -791,7 +977,7 @@ function assembleRuns(files) {
       runs.push(buildRun(g));
     } catch (e) { problems.push(`${g.id}: ${e.message}`); }
   }
-  return { runs, problems };
+  return { runs, problems, ledger };
 }
 
 function buildRun(g) {
@@ -827,6 +1013,7 @@ function buildRun(g) {
   const run = {
     id: g.id, label: meta.label || g.id, source: meta.source || "unknown", deadlineUs: Number(meta.deadline_us),
     generic: !!meta.derived_from,
+    gateId: meta.gate || null,             // the two arms of one evidence gate share it
     trials, faults, faultMeta: g.faults && !warning ? g.faults.meta : null,
     // Starts that never got a response have no time, so they are not in the
     // charts; say so, because they are the worst misses of all.
@@ -995,16 +1182,49 @@ const state = {
   zoom: { every: null, timeline: null },
   refocus: false,
   problems: [],
+  ledger: null,              // the evidence ledger, from dlab ledger
 };
 
-function setRuns(runs, mode, problems = []) {
+/* Readable, distinct run names: the evidence ledger's where it names a run, otherwise the
+   file's own label, with the run's id added where two labels would read the same. */
+function applyNames(runs, ledger) {
+  const names = (ledger && ledger.names) || {};
+  const count = new Map();
+  for (const r of runs) {
+    r.fileLabel = r.label;
+    r.label = names[r.id] || r.label;
+    count.set(r.label, (count.get(r.label) || 0) + 1);
+  }
+  for (const r of runs) if (count.get(r.label) > 1) r.label = `${r.label} (${r.id})`;
+}
+
+/* A ledger is shown only if it rests on QNX measurements alone and adds up. */
+function acceptLedger(ledger, problems) {
+  if (!ledger) return null;
+  if (ledger.source !== "qnx-target") {
+    problems.push(`The evidence ledger rests on files not measured on QNX (${ledger.source}), so it is not shown.`);
+    return null;
+  }
+  if (Array.isArray(ledger.problems) && ledger.problems.length) {
+    problems.push(`The evidence ledger does not add up, so it is not shown: ${ledger.problems.join("; ")}`);
+    return null;
+  }
+  return ledger;
+}
+
+function setRuns(runs, mode, problems = [], ledger = null) {
   const prevRun = state.runId, prevCmp = state.compareId;
+  problems = problems.slice();
+  state.ledger = acceptLedger(ledger, problems);
+  applyNames(runs, state.ledger);
   state.runs = new Map(runs.map((r) => [r.id, r]));
   state.mode = mode; state.problems = problems;
   const ids = [...state.runs.keys()].sort();
   state.runId = state.runs.has(prevRun) ? prevRun : pickPrimary(ids);
   const others = ids.filter((id) => id !== state.runId);
-  state.compareId = state.runs.has(prevCmp) && prevCmp !== state.runId ? prevCmp : (others[0] || null);
+  const want = state.ledger && state.ledger.lab ? state.ledger.lab.compare : null;
+  state.compareId = state.runs.has(prevCmp) && prevCmp !== state.runId ? prevCmp
+    : want && state.runs.has(want) && want !== state.runId ? want : (others[0] || null);
   applyUrlParams();                          // a shared link wins over defaults
   if (state.runId !== prevRun) { state.zoom.every = null; state.zoom.timeline = null; }
   renderAll();
@@ -1040,9 +1260,14 @@ function syncUrl() {
   catch (e) { state.urlLocked = true; }
 }
 function pickPrimary(ids) {
-  // Prefer the run with the most misses: the story starts from a failure.
-  let best = ids[0] || null, most = -1;
-  for (const id of ids) { const m = state.runs.get(id).summary.misses; if (m > most) { most = m; best = id; } }
+  // The evidence ledger names the run the story starts from.
+  const want = state.ledger && state.ledger.lab ? state.ledger.lab.run : null;
+  if (want && state.runs.has(want)) return want;
+  // Otherwise the run with the most misses, leaving out the arms of an evidence gate,
+  // whose replays are built to fail: the story starts from a failure that happened.
+  const plain = ids.filter((id) => !state.runs.get(id).gateId);
+  let best = (plain[0] || ids[0]) || null, most = -1;
+  for (const id of plain.length ? plain : ids) { const m = state.runs.get(id).summary.misses; if (m > most) { most = m; best = id; } }
   return best;
 }
 
@@ -1053,10 +1278,10 @@ async function loadDemo() {
 
 async function loadFromFileList(fileList) {
   const files = await Promise.all([...fileList].map(async (f) => ({ name: f.name, text: await f.text() })));
-  const { runs, problems } = assembleRuns(files);
+  const { runs, problems, ledger } = assembleRuns(files);
   if (!runs.length) { showProblems(problems.length ? problems : ["No results-<mode>.jsonl file was found."]); return; }
   stopLive();
-  setRuns(runs, "files", problems);
+  setRuns(runs, "files", problems, ledger);
 }
 
 async function fetchJson(url, timeoutMs = 2500) {
@@ -1088,6 +1313,7 @@ async function pollLive() {
     const listing = await fetchJson(state.live.base + "api/runs");
     const wanted = [];
     for (const run of listing.runs || []) for (const f of run.files || []) wanted.push(f);
+    for (const f of listing.extras || []) wanted.push(f);           // the evidence ledger
     let changed = wanted.length !== liveCache.size;
     for (const f of wanted) {
       const cached = liveCache.get(f.name);
@@ -1102,8 +1328,8 @@ async function pollLive() {
     state.live.lastOk = Date.now();
     state.liveError = null;
     if (changed || state.mode !== "live" || wasFirst || hadError) {
-      const { runs, problems } = assembleRuns([...liveCache.entries()].map(([name, v]) => ({ name, text: v.text })));
-      setRuns(runs, "live", problems);
+      const { runs, problems, ledger } = assembleRuns([...liveCache.entries()].map(([name, v]) => ({ name, text: v.text })));
+      setRuns(runs, "live", problems, ledger);
     } else {
       renderSourceStatus();
     }
@@ -1144,9 +1370,9 @@ async function boot() {
   if (report) {
     // A report is a snapshot: never mixed with demo data, never polling.
     state.report = report;
-    const { runs, problems } = assembleRuns(report.files.filter((f) => f && typeof f.name === "string" && typeof f.text === "string"));
+    const { runs, problems, ledger } = assembleRuns(report.files.filter((f) => f && typeof f.name === "string" && typeof f.text === "string"));
     if (report.error) problems.push(report.error);
-    setRuns(runs, "report", runs.length ? problems : (problems.length ? problems : ["This report holds no results files."]));
+    setRuns(runs, "report", runs.length ? problems : (problems.length ? problems : ["This report holds no results files."]), ledger);
     return;
   }
   if (APP_MODE === "production") {
@@ -1172,7 +1398,7 @@ function isMeasured(run) { return run && run.source === "qnx-target"; }
 /* What a run's trials are called. The e-stop scenario measures stops; a
    deadline measured with `dlab deadlines` on any system measures responses. */
 function words(run) {
-  if (run && run.generic) return { one: "response", many: "responses", full: `${run.label} responses`,
+  if (run && run.generic) return { one: "response", many: "responses", full: "responses",
     Start: "Start", start: "start", End: "Response", end: "response", done: "Answered" };
   return { one: "stop", many: "stops", full: "emergency stops",
     Start: "Stop signal", start: "stop signal", End: "Stop command", end: "stop command", done: "Stopped" };
@@ -1240,7 +1466,10 @@ function renderBanner() {
   } else if (unmeasured.length) {
     msgs.push(h("strong", {}, "Not measured on QNX: "), unmeasured.map((r) => r.label).join(", "), ". These runs are shown for checking the tools only and must not be reported as results.");
   } else if (runs.length) {
-    msgs.push(h("strong", {}, "Measured on a QNX target. "), "If the target is QEMU, timings show relative effects only, not hardware performance.");
+    const qemu = state.ledger && Array.isArray(state.ledger.target) && /QEMU/.test(state.ledger.target[0] || "");
+    msgs.push(...(qemu
+      ? [h("strong", {}, "Measured on a QNX 8.0 target running in QEMU. "), "QEMU timing is not hardware timing."]
+      : [h("strong", {}, "Measured on a QNX target. "), "If the target is QEMU, timings show relative effects only, not hardware performance."]));
   }
   const notes = runs.filter((r) => r.warning).map((r) => `${r.label}: ${r.warning}`);
   if (notes.length) msgs.push(" ", h("strong", {}, "Note: "), notes.join("; "), ".");
@@ -1301,7 +1530,15 @@ function startPlayer(player, run, visible) {
   const keep = player.trial && run.trials.find((t) => t.n === player.trial);
   const animate = !keep && visible && !player.played && !REDUCED_MOTION;
   if (visible) player.played = true;
-  playReplay(keep || worstTrial(run), animate, player, true);
+  playReplay(keep || featuredTrial(run) || worstTrial(run), animate, player, true);
+}
+
+/* The late stop the rest of the evidence is about: the one cut down to its causes. */
+function featuredTrial(run) {
+  const L = state.ledger && state.ledger.lab;
+  const n = (run.minimal && run.minimal.trial) || (L && L.run === run.id ? L.trial : null);
+  const t = n ? run.byN.get(n) : null;
+  return t && t.miss ? t : null;
 }
 
 /* =====================================================================
@@ -1311,7 +1548,15 @@ function startPlayer(player, run, visible) {
 function selected() { const run = current(); return run ? run.byN.get(players.lab.trial) || null : null; }
 function lateStops(run) { return run.late; }
 function gateFor(run) {
-  return run && (run.gate || [...state.runs.values()].map((r) => r.gate).find((g) => g && (g.baseline === run.id || g.variant === run.id)));
+  if (!run) return null;
+  const own = run.gate || [...state.runs.values()].map((r) => r.gate).find((g) => g && (g.baseline === run.id || g.variant === run.id));
+  if (own) return own;
+  // The recorded run the gates replayed their failure from: the evidence ledger names it,
+  // and the fix the gate proved for it.
+  const L = state.ledger;
+  const prove = L && L.lab && L.lab.run === run.id ? L.steps.find((s) => s.id === "prove") : null;
+  const arm = prove && state.runs.get(prove.run);
+  return (arm && arm.gate) || null;
 }
 function selectTrial(t, { animate = false, refocus = false } = {}) {
   if (!t) return;
@@ -1376,7 +1621,7 @@ function renderCase() {
       h("span", {}, fmtMs(t.r)),
       h("span", { class: late ? "late" : "ok" }, late ? `${fmtGap(t.r - run.deadlineUs)} late` : `${fmtGap(run.deadlineUs - t.r)} to spare`)),
     h("div", { class: "case-evidence" },
-      ev(run.traces.some((x) => x.trial === t.n), "#lab/timeline", "Thread trace"),
+      [...state.runs.values()].some((r) => r.traces.length) ? ev(run.traces.some((x) => x.trial === t.n), "#lab/timeline", "Thread trace") : null,
       ev(!!(run.minimal && run.minimal.trial === t.n), "#lab/cause", "Minimal cause"),
       ev(!!(gate && gate.trial === t.n), "#lab/gate", "Evidence gate")),
     h("div", { class: "case-nav" },
@@ -1425,8 +1670,9 @@ function drawTrack(run, trial, elapsedUs, player = players.lab) {
     svgEl("line", { x1: x(us), y1: railY, x2: x(us), y2: railY + (major ? 9 : 5), class: major ? "rail-tick-major" : "rail-tick" }, svg);
     if (major) svgEl("text", { x: x(us), y: railY + 24, "text-anchor": "middle", class: "tick", text: (us / 1000).toFixed(us % 1000 ? 1 : 0) + " ms" }, svg);
   }
-  svgEl("line", { x1: xd, y1: zoneTop - 6, x2: xd, y2: railY + 12, class: "deadline" }, svg);
-  svgEl("text", { x: xd - 6, y: zoneTop + 15, "text-anchor": "end", class: "label-strong", text: `Deadline ${fmtMs(run.deadlineUs, 1)}` }, svg);
+  svgEl("line", { x1: xd, y1: zoneTop - 24, x2: xd, y2: railY + 12, class: "deadline" }, svg);
+  // Above the zone, so it never meets the arm's label as the arm reaches the deadline.
+  svgEl("text", { x: xd - 6, y: zoneTop - 10, "text-anchor": "end", class: "label-strong", text: `Deadline ${fmtMs(run.deadlineUs, 1)}` }, svg);
 
   // Ghost of where it will stop, so the outcome is readable at a glance.
   const xs = x(trial.r);
@@ -1440,6 +1686,10 @@ function drawTrack(run, trial, elapsedUs, player = players.lab) {
   svgEl("rect", { x: xc - 28, y: railY - 40, width: 32, height: 34, rx: 3 }, g);
   svgEl("rect", { x: xc + 4, y: railY - 32, width: 10, height: 4, rx: 1 }, g);
   svgEl("rect", { x: xc + 4, y: railY - 18, width: 10, height: 4, rx: 1 }, g);
+  if (!run.generic) {
+    const what = done ? (trial.miss ? "Stopped, too late" : "Stopped in time") : "Arm moving";
+    svgEl("text", { x: xc - 12, y: railY - 48, "text-anchor": "middle", class: done && trial.miss ? "label-strong" : "label", text: what }, svg);
+  }
 
   // Stop signal marker at t = 0.
   svgEl("circle", { cx: x(0), cy: railY, r: 5, class: "signal-flash" }, svg);
@@ -1457,16 +1707,18 @@ function playReplay(trial, animate, player = players.lab, quiet = false) {
   if (player === players.lab && changed && !quiet) onSelectionChange();
   if (player === players.lab) $("#replay-trial").value = trial.n;
   if (player.raf) cancelAnimationFrame(player.raf);
-  const where = player === players.home
-    ? ` Run ${run.label}, ${isMeasured(run) ? "measured on a QNX target" : "synthetic demo data"}.` : "";
-  const verdict = (trial.miss
-    ? `Trial ${fmtInt(trial.n)}: the ${words(run).end} arrived ${fmtGap(trial.r - run.deadlineUs)} after the deadline.`
-    : `Trial ${fmtInt(trial.n)}: the ${words(run).end} arrived with ${fmtMs(run.deadlineUs - trial.r)} to spare.`) + where;
+  // The overview says "stop" and where it was measured; the lab keeps its trial numbers.
+  const home = player === players.home;
+  const noun = home && !run.generic ? "Stop" : "Trial";
+  const where = home ? (isMeasured(run) ? ", measured on a QNX target" : ", synthetic demo data") : "";
+  const verdict = trial.miss
+    ? `${noun} ${fmtInt(trial.n)}${where}: the ${words(run).end} arrived ${fmtGap(trial.r - run.deadlineUs)} after the deadline.`
+    : `${noun} ${fmtInt(trial.n)}${where}: the ${words(run).end} arrived with ${fmtMs(run.deadlineUs - trial.r)} to spare.`;
   const readout = $(player.readout);
   if (!animate) { drawTrack(run, trial, trial.r, player); readout.textContent = verdict; return; }
   const slow = 400;                          // 1 ms of real time plays over 0.4 s
   const t0 = performance.now();
-  readout.textContent = `Replaying trial ${fmtInt(trial.n)} at 1/${slow} speed`;
+  readout.textContent = `Replaying ${noun.toLowerCase()} ${fmtInt(trial.n)} at 1/${slow} speed`;
   const step = (now) => {
     const us = ((now - t0) / slow) * 1000;
     drawTrack(run, trial, Math.min(us, trial.r), player);
@@ -1734,13 +1986,23 @@ function renderTail() {
     return { run: r, sorted: s };
   });
 
-  // direct labels at the deadline crossing
+  // Direct labels at the deadline crossing: inside the chart, and never on top of each other.
+  const taken = [m.t + 12];                                       // the deadline's own label
+  const place = (y) => {
+    const step = y > m.t + ih / 2 ? -15 : 15;
+    let yy = Math.min(Math.max(y, m.t + 4), m.t + ih - 4);
+    for (let k = 0; k < 6 && taken.some((u) => Math.abs(u - yy) < 15); k++) yy += step;
+    taken.push(yy);
+    return yy;
+  };
+  const fits = (x, txt) => x + 6 + txt.length * 6.4 <= W - m.r;   // 12 px text, about 6.4 px a character
   curves.forEach((c, i) => {
     const sm = c.run.summary;
     const p = sm.misses / sm.trials;
     const y = p > 0 ? Y(p) : m.t + ih - 4;
     const txt = p > 0 ? `${c.run.label}: ${fmtPct(p)} late` : `${c.run.label}: none late`;
-    svgEl("text", { x: X(run.deadlineUs) + 6, y: y - 6 - i * 0, class: "label", text: txt, fill: "var(--ink-2)" }, svg);
+    const xd = X(run.deadlineUs), right = fits(xd, txt);
+    svgEl("text", { x: right ? xd + 6 : xd - 6, y: place(y - 6), "text-anchor": right ? "start" : "end", class: "label", text: txt, fill: "var(--ink-2)" }, svg);
     if (p > 0) svgEl("circle", { cx: X(run.deadlineUs), cy: y, r: 4, class: `hover-dot-${i + 1}` }, svg);
   });
 
@@ -1752,9 +2014,10 @@ function renderTail() {
     const p = (n - lo) / n;
     svgEl("line", { x1: X(sel.r), x2: X(sel.r), y1: m.t, y2: m.t + ih, class: "sel-line" }, svg);
     svgEl("circle", { cx: X(sel.r), cy: Y(p), r: 7, class: "sel-ring" }, svg);
-    const right = X(sel.r) > W - m.r - 150;
-    svgEl("text", { x: right ? X(sel.r) - 6 : X(sel.r) + 6, y: m.t + ih - 8, "text-anchor": right ? "end" : "start", class: "label",
-      text: `Selected ${words(run).one}: ${fmtPct(p, 3)} as slow or slower` }, svg);
+    const selTxt = `Selected ${words(run).one}: ${fmtPct(p, 3)} as slow or slower`;
+    const right = !fits(X(sel.r), selTxt);
+    svgEl("text", { x: right ? X(sel.r) - 6 : X(sel.r) + 6, y: place(m.t + ih - 8), "text-anchor": right ? "end" : "start", class: "label",
+      text: selTxt }, svg);
   }
 
   // crosshair hover
@@ -1789,7 +2052,7 @@ function verdictChip(label) {
 
 /* Why a two-run comparison stays Unconfirmed, in words true for these runs. */
 function compareReason(a, b) {
-  const replays = [a, b].filter((r) => r.label.startsWith("replay-")).length;
+  const replays = [a, b].filter((r) => r.id.startsWith("replay-")).length;
   if (replays === 2) return "Both runs replay the same recorded failure, but a verdict also needs the evidence gate's interleaved runs and solo confirmation. See Fix verdict.";
   if (replays === 1) return "One run is a replay and the other a live run, so they are not like for like.";
   return "Live runs, not replays of the same failure, so this is not a controlled experiment. See Fix verdict.";
@@ -1823,9 +2086,21 @@ function renderCompare(run, other) {
         row("Worst", fmtMs(a.max), fmtMs(b.max)),
       )),
     h("p", { style: "margin:14px 0 6px" }, `Change in miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}).`),
-    h("div", {}, verdictChip("Unconfirmed")),
-    h("p", { class: "note" }, compareReason(run, other)),
+    ...comparisonVerdict(run, other),
   );
+}
+
+/* Two arms of one evidence gate are interleaved replays of the same recorded failure:
+   their comparison is the gate's, and so is the verdict. Anything else stays Unconfirmed. */
+function comparisonVerdict(a, b) {
+  const g = a.gateId && a.gateId === b.gateId ? gateFor(a) || gateFor(b) : null;
+  if (g) {
+    const known = ["Fix accepted", "Partial", "Unconfirmed"];
+    const v = g.source === "qnx-target" && isMeasured(a) && isMeasured(b) && known.includes(g.verdict) ? g.verdict : "Unconfirmed";
+    return [h("div", {}, verdictChip(v)),
+      h("p", { class: "note" }, "These are the evidence gate's two arms: interleaved replays of the same recorded failure, before and with the change. The verdict is the gate's. See Fix verdict.")];
+  }
+  return [h("div", {}, verdictChip("Unconfirmed")), h("p", { class: "note" }, compareReason(a, b))];
 }
 
 /* =====================================================================
@@ -1833,12 +2108,37 @@ function renderCompare(run, other) {
    ===================================================================== */
 function emptyState(title, body) { return h("div", { class: "empty" }, h("strong", {}, title), body); }
 
+/* Show or hide a lab section, and its link in the section nav. */
+function showSection(id, on) {
+  const sec = document.getElementById(id);
+  if (sec) sec.hidden = !on;
+  const link = document.querySelector(`.jump a[href="#lab/${id}"]`);
+  if (link) link.hidden = !on;
+}
+function openRunButton(r) {
+  const b = h("button", { type: "button" }, r.label);
+  b.addEventListener("click", () => {
+    state.runId = r.id;
+    if (state.compareId === r.id) state.compareId = [...state.runs.keys()].find((id) => id !== r.id) || null;
+    for (const p of Object.values(players)) p.trial = null;
+    state.zoom.every = null; state.zoom.timeline = null;
+    renderAll(); syncUrl();
+  });
+  return b;
+}
+/* For a section this run has nothing for: the runs that do. */
+function elsewhere(run, has, text) {
+  const others = [...state.runs.values()].filter((r) => r !== run && has(r));
+  if (!others.length) return [];
+  return [h("p", { style: "margin:0 0 10px" }, `${text}:`), h("div", { class: "choices" }, others.slice(0, 4).map(openRunButton))];
+}
+
 function renderTimeline() {
   const run = current(), body = $("#timeline-body"), sel = selected();
+  showSection("timeline", [...state.runs.values()].some((r) => r.traces.length));
   if (!run || !run.traces.length) {
     $("#timeline-lede").textContent = "";
-    body.replaceChildren(emptyState("No thread trace for this run yet",
-      ["Appears when ", h("code", {}, `trace-${run ? run.id : "<mode>"}.json`), " exists. Trace capture arrives in Phase 2."]));
+    body.replaceChildren(emptyState("No thread trace for this run", elsewhere(run, (r) => r.traces.length, "Thread traces exist for")));
     return;
   }
   const tr = sel && run.traces.find((x) => x.trial === sel.n);
@@ -1935,9 +2235,9 @@ function renderTimeline() {
    ===================================================================== */
 function renderCause() {
   const run = current(), body = $("#cause-body");
+  showSection("cause", [...state.runs.values()].some((r) => r.minimal));
   if (!run || !run.minimal) {
-    body.replaceChildren(emptyState("No minimal cause for this run yet",
-      ["Appears when ", h("code", {}, `minimal-${run ? run.id : "<mode>"}.json`), " exists. Minimization arrives in Phase 3."]));
+    body.replaceChildren(emptyState("No minimal cause for this run", elsewhere(run, (r) => r.minimal, "A late stop was cut down to its causes in")));
     return;
   }
   const mc = run.minimal;
@@ -1973,9 +2273,9 @@ function renderCause() {
    ===================================================================== */
 function renderMargin() {
   const run = current(), body = $("#margin-body");
+  showSection("margin", [...state.runs.values()].some((r) => r.margin));
   if (!run || !run.margin) {
-    body.replaceChildren(emptyState("No margin map for this run yet",
-      ["Appears when ", h("code", {}, `margin-${run ? run.id : "<mode>"}.json`), " exists. Margin mapping arrives in Phase 3."]));
+    body.replaceChildren(emptyState("No margins for this run", elsewhere(run, (r) => r.margin, "Margins were measured for")));
     return;
   }
   const mg = run.margin;
@@ -2013,9 +2313,9 @@ function renderMargin() {
 function renderGate() {
   const run = current(), body = $("#gate-body");
   const gate = gateFor(run);
+  showSection("gate", [...state.runs.values()].some((r) => r.gate));
   if (!gate) {
-    body.replaceChildren(emptyState("No fix has been through the gate yet",
-      ["Appears when ", h("code", {}, "gate-<mode>.json"), " exists. The gate arrives in Phase 3."]));
+    body.replaceChildren(emptyState("This run has not been through the evidence gate", elsewhere(run, (r) => r.gate, "Changes were put through the gate in")));
     return;
   }
   const label = (id) => (state.runs.get(id) || { label: id }).label;
@@ -2044,7 +2344,7 @@ function renderGate() {
     h("div", { class: "gate-head" }, verdictChip(shownVerdict),
       h("span", {}, h("strong", {}, "Change: "), gate.change)),
     h("p", { class: "note", style: "margin:0 0 14px" },
-      `Proposed by ${gate.proposed_by || "a developer"}. Replays trial ${fmtInt(gate.trial)}: ${label(gate.baseline)} before, ${label(gate.variant)} after.`,
+      `Proposed by ${gate.proposed_by || "a developer"}. Replays of trial ${fmtInt(gate.trial)}, before the change and with it (runs: ${label(gate.baseline)}; ${label(gate.variant)}).`,
       gate.textbook_fix ? ` Textbook fix: ${gate.textbook_fix}.` : "", capNote),
     typeof gate.diagnosis === "string" && gate.diagnosis
       ? h("p", { class: "note", style: "margin:0 0 14px" },
@@ -2085,27 +2385,143 @@ const PIPELINE = [
   { name: "Record", status: "built", text: "Capture every message and its timing." },
   { name: "Replay", status: "built", text: "Make a rare failure happen on demand." },
   { name: "Shrink", status: "built", text: "Cut it down to the events that cause it." },
-  { name: "Propose", status: "built", text: "AI suggests fixes from a safe catalogue." },
+  { name: "Propose", status: "built", text: "Optional: an AI ranks fixes from a fixed catalogue." },
   { name: "Prove", status: "built", text: "Accept a fix only if replays prove it." },
   { name: "Lock", status: "built", text: "Turn the failure into a regression test." },
 ];
 const STATUS_TEXT = { built: "Built", "in-progress": "In progress", planned: "Planned" };
 
+/* Links into the repository's evidence folder, where every file on this page lives. */
+function evidenceHref(path) {
+  const folder = path.endsWith("/");
+  return `${LINKS.repo.replace(/\/$/, "")}/${folder ? "tree" : "blob"}/main/evidence/${folder ? path.slice(0, -1) : path}`;
+}
+function labHref(params, section) {
+  return `#lab${section ? "/" + section : ""}?${new URLSearchParams(params).toString()}`;
+}
+/* Where in the lab each evidence row can be seen: only runs this page has loaded. */
+function stepLabHref(s) {
+  if (!s.run || !state.runs.has(s.run)) return null;
+  if (s.id === "prove" || s.id === "reject") {
+    const before = `${s.run}-before`;
+    return labHref(state.runs.has(before) ? { run: before, compare: s.run } : { run: s.run }, "gate");
+  }
+  if (s.id === "second-system") {
+    const fix = s.run.replace("-bug-", "-fix-");
+    return labHref(state.runs.has(fix) ? { run: s.run, compare: fix } : { run: s.run }, "tail");
+  }
+  // The e-stop rows compare with the run the ledger names (QNX client-driven priority).
+  const L = state.ledger && state.ledger.lab;
+  const params = { run: s.run };
+  if (L && L.compare && L.compare !== s.run && state.runs.has(L.compare)) params.compare = L.compare;
+  if (s.id === "shrink" && s.numbers && s.numbers.trial) params.trial = s.numbers.trial;
+  return labHref(params, s.id === "shrink" ? "cause" : "");
+}
+function stepTag(s) {
+  if (s.verdict) return verdictChip(s.verdict);
+  if (s.outcome === "holds") return h("span", { class: "verdict holds" }, h("span", { "aria-hidden": "true" }, "✓"), "Holds");
+  if (s.outcome) return h("span", { class: "verdict partial" }, cap(s.outcome));
+  return h("span", { class: "verdict measured" }, "Measured");
+}
+function noLedger(what) {
+  return emptyState(`No ${what} loaded`, ["These rows come from ", h("code", {}, "ledger-qnx.json"), ", which ",
+    h("code", {}, "dlab ledger"), " recomputes from the evidence measured on QNX. The same results, with their files, are in the README."]);
+}
+
+/* A cause as the shrink file states it, in the overview's words. */
+function plainCause(text) {
+  const t = text.replace(/\bestop-controller\b/g, "the controller").replace(/\blog-server\b/g, "the log server")
+    .replace(/\bestop-actuator\b/g, "the actuator").replace(/\bestop-sensor\b/g, "the sensor").replace(/ starts$/, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/* The four results a visitor should see first, from the ledger. Hidden without one. */
+function renderProof() {
+  const box = $("#proof"), L = state.ledger;
+  const step = (id) => L && L.steps.find((s) => s.id === id);
+  const items = [];
+  const rp = step("replay"), sh = step("shrink"), pr = step("prove"), sy = L && L.second_system && L.second_system.bug;
+  if (rp) items.push([`${fmtInt(rp.numbers.late)} of ${fmtInt(rp.numbers.replays)}`, "replays brought the recorded late stop back", rp.verdict]);
+  if (sh) items.push([`${fmtInt(sh.numbers.causes)} of ${fmtInt(sh.numbers.recorded_events)}`, "recorded events turned out to cause it", sh.verdict]);
+  if (pr) items.push([`${fmtInt(pr.numbers.before)} → ${fmtInt(pr.numbers.after)}`, "late replays, before and after the fix", pr.verdict]);
+  if (sy) items.push([`${fmtInt(sy.late)} = ${fmtInt(sy.ecu_late)}`, "late frames on a second system: from outside, and by its own count", null]);
+  box.hidden = !items.length;
+  box.replaceChildren(...items.map(([num, what, verdict]) => h("li", {}, h("a", { href: "#evidence" },
+    h("div", { class: "num" }, num), h("div", { class: "what" }, what), verdict ? verdictChip(verdict) : null))));
+}
+
+function renderLedger() {
+  const box = $("#ledger"), L = state.ledger;
+  const t = L && Array.isArray(L.target) ? L.target : [];
+  $("#ledger-target").textContent = t.length ? [t[0], t[2]].filter(Boolean).join(" ") : "";
+  if (!L || !L.steps.length) { box.replaceChildren(noLedger("evidence ledger")); return; }
+  box.replaceChildren(h("ol", { class: "ledger" }, L.steps.map((s, i) => {
+    const lab = stepLabHref(s);
+    const links = (s.evidence || []).map((e) => h("a", { href: evidenceHref(e), rel: "noopener" }, e));
+    if (lab) links.push(h("a", { href: lab }, "Open in lab"));
+    return h("li", {},
+      h("div", { class: "step" }, h("span", { class: "n" }, String(i + 1)), s.step),
+      h("div", {}, h("div", { class: "result" }, s.result),
+        Array.isArray(s.causes) && s.causes.length ? h("ol", { class: "cause-list" }, s.causes.map((c) => h("li", {}, plainCause(c)))) : null,
+        h("div", { class: "detail" }, s.detail), h("div", { class: "links" }, links)),
+      h("div", { class: "tag" }, stepTag(s)));
+  })));
+}
+
+function renderSecond() {
+  const box = $("#second-numbers"), S = state.ledger && state.ledger.second_system;
+  if (!S || !S.bug) { box.replaceChildren(noLedger("second-system results")); return; }
+  const b = S.bug, f = S.fix;
+  const big = (n, of) => h("div", { class: `big-num${n > 0 ? " late" : ""}` }, fmtInt(n), h("span", { class: "of" }, ` of ${fmtInt(of)} late`));
+  const rows = [h("div", {}, h("div", { class: "row-head" }, "Where the time went"),
+    h("p", {}, `${fmtInt(b.queries_late)} of ${fmtInt(b.queries)} map queries waited more than ${fmtMs(b.query_budget_us, 1)}, up to ${fmtMs(b.query_worst_us)}. Those waits explain ${fmtInt(b.explained)} of the ${fmtInt(b.late)} late frames.`))];
+  if (f) rows.push(h("div", {}, h("div", { class: "row-head" }, `With a second map-server thread: ${fmtInt(f.late)} of ${fmtInt(f.frames)} late`, verdictChip(f.verdict || "Unconfirmed")),
+    h("p", {}, `The brake ECU agrees: ${fmtInt(f.ecu_late)} of ${fmtInt(f.ecu_frames)}. A live comparison of two runs, so not a verdict until replay supports this system.`)));
+  const links = [...(b.evidence || []), ...((f && f.evidence) || [])].map((e) => h("a", { href: evidenceHref(e), rel: "noopener" }, e));
+  const lab = state.runs.has(b.run) ? labHref(f && state.runs.has(f.run) ? { run: b.run, compare: f.run } : { run: b.run }, "tail") : null;
+  if (lab) links.push(h("a", { href: lab }, "Open in lab"));
+  box.replaceChildren(h("div", { class: "panel" },
+    h("div", { class: "match" },
+      h("div", {}, h("p", { class: "kicker" }, "DeadlineLab, from outside"), big(b.late, b.frames),
+        h("p", { class: "note", style: "margin-top:4px" }, `frames over the ${fmtMs(b.budget_us, 0)} budget; worst ${fmtMs(b.worst_us)}`)),
+      h("div", {}, h("p", { class: "kicker" }, "The brake ECU's own count"), big(b.ecu_late, b.ecu_frames),
+        h("p", { class: "note", style: "margin-top:4px" }, `kept by the program itself; worst ${fmtMs(b.ecu_worst_us)}`))),
+    h("div", { class: "second-rows" }, rows),
+    h("div", { class: "ev-links" }, links)));
+}
+
+/* A <details> keeps its open state across the page's regular re-renders. */
+function keepOpen(box, details) {
+  const was = box.querySelector("details");
+  if (was && was.open) details.open = true;
+  return details;
+}
+
 function renderHome() {
   // Links that exist
   const cta = $("#home-cta");
   cta.querySelectorAll("[data-ext]").forEach((el) => el.remove());
-  for (const [key, text] of [["repo", "Source code"], ["video", "Watch the demo"], ["codelab", "Codelab"]]) {
+  for (const [key, text] of [["video", "Watch the demo"], ["repo", "Source code"], ["codelab", "Codelab"]]) {
     if (LINKS[key]) cta.append(h("a", { class: "button", href: LINKS[key], "data-ext": key, rel: "noopener" }, text));
   }
+  $("#start-guide").replaceChildren("Full guide: ", h("a", { href: `${LINKS.repo}/blob/main/docs/YOUR-SYSTEM.md`, rel: "noopener" }, "docs/YOUR-SYSTEM.md"),
+    ". A deadline file is a few lines: where a response starts, where it ends, and its budget.");
+
+  renderProof();
+  renderLedger();
+  renderSecond();
+  const lock = state.ledger && state.ledger.steps.find((s) => s.id === "lock");
+  const n = lock && lock.numbers;
+  $("#check-expected").textContent = n && "sanity_late" in n
+    ? `: on the committed build it was late in ${fmtInt(n.sanity_late)} of ${fmtInt(n.sanity_replays)} replays without the fix, and ${fmtInt(n.held_late)} of ${fmtInt(n.held_replays)} with it`
+    : "";
 
   // Pipeline
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
-  $("#pipeline-note").textContent =
-    "On a QNX 8.0 target (QEMU), for the e-stop scenario: measurement, fault injection and recording, with or without rebuilding the programs; replay brought a recorded late stop back in 100 of 100 replays; shrinking cut it down to its two causes; an AI diagnostician proposed a fix and the evidence gate accepted it on 1,000 interleaved replays; the fix is locked as a regression test replayed in CI on every push. Replay for any system comes next.";
+  $("#pipeline-note").textContent = "Every step has run on a QNX 8.0 target. Its result is in the table below. Replay for any recorded system comes next.";
 
-  // Results: measured runs only
+  // Every measured run, folded away: the evidence above is the summary.
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));
   const box = $("#home-results");
   if (!measured.length) {
@@ -2113,19 +2529,20 @@ function renderHome() {
       "Results measured on QNX 8.0 will appear here. ",
       h("a", { href: "#lab" }, state.mode === "demo" ? "Explore the demo data in the lab" : "Open the loaded runs in the lab"), "."));
   } else {
-    box.replaceChildren(h("div", { class: "panel" }, h("div", { class: "scroll" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Run"), h("th", {}, "Trials"), h("th", {}, "Late"), h("th", {}, "Miss rate (95% interval)"), h("th", {}, "Worst"), h("th", {}, ""))),
-      h("tbody", {}, measured.map((r) => {
-        const s = r.summary;
-        const open = h("a", { href: "#lab" }, "Open in lab");
-        open.addEventListener("click", () => { state.runId = r.id; players.lab.trial = null; players.lab.played = false; });
-        return h("tr", {}, h("td", {}, r.label), h("td", {}, fmtInt(s.trials)), h("td", {}, fmtInt(s.misses)),
-          h("td", {}, `${fmtPct(s.missRate)} (${fmtPct(s.lo)} to ${fmtPct(s.hi)})`), h("td", {}, fmtMs(s.max)), h("td", {}, open));
-      })))),
-      h("p", { class: "note" }, "Measured on QNX. QEMU timings show relative effects only.")));
+    box.replaceChildren(keepOpen(box, h("details", { class: "runs" },
+      h("summary", {}, `All ${fmtInt(measured.length)} runs measured on QNX, with their numbers`),
+      h("div", { class: "panel" }, h("div", { class: "scroll" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "Run"), h("th", {}, "Trials"), h("th", {}, "Late"), h("th", {}, "Miss rate (95% interval)"), h("th", {}, "Worst"), h("th", {}, ""))),
+        h("tbody", {}, measured.map((r) => {
+          const s = r.summary;
+          return h("tr", {}, h("td", {}, r.label), h("td", {}, fmtInt(s.trials)), h("td", {}, fmtInt(s.misses)),
+            h("td", {}, `${fmtPct(s.missRate)} (${fmtPct(s.lo)} to ${fmtPct(s.hi)})`), h("td", {}, fmtMs(s.max)),
+            h("td", {}, h("a", { href: labHref({ run: r.id }, "") }, "Open in lab")));
+        })))),
+        h("p", { class: "note" }, "Measured on QNX. QEMU timings show relative effects only.")))));
   }
 
-  // Replay of the current run's worst stop
+  // Replay of the stop the evidence is about
   const run = current();
   if (run) startPlayer(players.home, run, currentView() === "home");
   else { $("#home-track").replaceChildren(); $("#home-readout").textContent = "Load result files to replay a stop."; }
@@ -2159,10 +2576,12 @@ window.addEventListener("hashchange", route);
    ===================================================================== */
 function renderFooter() {
   const runs = [...state.runs.values()];
-  $("#footer").replaceChildren(
+  const box = $("#footer");
+  box.replaceChildren(
     ...(runs.length
-      ? [h("p", {}, "Computed from these files, with the same statistics as the dlab command line."),
-         ...runs.map((r) => h("p", {}, h("strong", {}, r.label), `: ${r.files.join(", ")}. Source: ${r.source}.`))]
+      ? [keepOpen(box, h("details", {},
+          h("summary", {}, `Computed from ${fmtInt(runs.reduce((n, r) => n + r.files.length, 0))} files, with the same statistics as the dlab command line`),
+          ...runs.map((r) => h("p", {}, h("strong", {}, r.label), `: ${r.files.join(", ")}. Source: ${r.source}.`))))]
       : []),
     h("p", {}, "DeadlineLab, Apache-2.0. Archivo typeface, SIL Open Font License 1.1."));
 }
@@ -2197,7 +2616,7 @@ $("#compare-select").addEventListener("change", (e) => { state.compareId = e.tar
 $("#load-files").addEventListener("click", () => $("#file-input").click());
 $("#file-input").addEventListener("change", (e) => { if (e.target.files.length) loadFromFileList(e.target.files); e.target.value = ""; });
 $("#replay-play").addEventListener("click", () => { const run = current(); if (!run) return; const t = run.trials.find((x) => x.n === players.lab.trial) || worstTrial(run); playReplay(t, !REDUCED_MOTION); });
-$("#home-replay").addEventListener("click", () => { const run = current(); if (!run) return; const t = run.trials.find((x) => x.n === players.home.trial) || worstTrial(run); playReplay(t, !REDUCED_MOTION, players.home); });
+$("#home-replay").addEventListener("click", () => { const run = current(); if (!run) return; const t = run.trials.find((x) => x.n === players.home.trial) || featuredTrial(run) || worstTrial(run); playReplay(t, !REDUCED_MOTION, players.home); });
 $("#replay-worst").addEventListener("click", () => { const run = current(); if (run) playReplay(worstTrial(run), !REDUCED_MOTION); });
 $("#replay-typical").addEventListener("click", () => { const run = current(); if (run) playReplay(typicalTrial(run), !REDUCED_MOTION); });
 $("#replay-trial").addEventListener("change", (e) => {
