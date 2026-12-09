@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
+#include <sys/uio.h>          /* struct iovec, as QNX's iov_t */
 #ifndef EOK
 #define EOK 0
 #endif
@@ -25,8 +26,15 @@ uint64_t ClockCycles(void);
 int ChannelCreate(unsigned flags);
 int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
 long MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
+long MsgSendv(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts);
+long MsgSendvs(int coid, const struct iovec *siov, size_t sparts, void *rmsg, size_t rbytes);
+long MsgSendsv(int coid, const void *smsg, size_t sbytes, const struct iovec *riov, size_t rparts);
 rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info);
+rcvid_t MsgReceivev(int chid, const struct iovec *iov, size_t parts, struct _msg_info *info);
+int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info);
 int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes);
+int MsgReplyv(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts);
+int MsgError(rcvid_t rcvid, int err);
 int MsgSendPulse(int coid, int priority, int code, long value);
 struct _clockperiod { uint32_t nsec; int32_t fract; };
 int ClockPeriod(clockid_t id, const struct _clockperiod *new_period, struct _clockperiod *old_period, int reserved);

@@ -219,6 +219,23 @@ def test_preload_records_an_unmodified_program(tmp_path, host_tools):
     assert inspect(recording).complete
 
 
+def test_preload_records_multipart_sends_as_one_message(tmp_path, host_tools):
+    # Real QNX code often sends with MsgSendv. Preloaded, each multi-part send must be
+    # recorded as the message it forms, parts in order, so a deadline can match it.
+    out = tmp_path / "iov.dlr"
+    name = unique("unit-iov")
+    rec = start_recorder(host_tools, [name], out)
+    env = dict(os.environ, LD_PRELOAD=str(host_tools / "libdlab_preload.so"), DLAB_QUIET="1", DLAB_COMPONENT=name)
+    env.pop("DLAB_RECORD", None)
+    done = subprocess.run([str(host_tools / "preload_victim"), "iov", "4"], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    code, err = stop(rec)
+    assert code == 0, err
+    sends = [e for e in load_recording(out).events if e.kind == "send"]
+    assert len(sends) == 4 and all(e.full_length == 8 for e in sends)
+    assert [int.from_bytes(e.payload[4:8], "little") for e in sends] == [0, 1, 2, 3]
+
+
 def test_preload_names_from_dlab_component_and_can_be_switched_off(tmp_path, host_tools):
     out = tmp_path / "named.dlr"
     rec = start_recorder(host_tools, ["arm-ctrl"], out)

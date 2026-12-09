@@ -5,6 +5,7 @@
  * without a rebuild, and that results and errno pass through unchanged.
  *
  * Usage: preload_victim <messages> [fork]
+ *        preload_victim iov <messages>   send each message in two parts with MsgSendv
  *        preload_victim env     print DLAB_RECORD as this program sees it, or "(unset)"
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -33,8 +34,27 @@ static int send_all(int n, int32_t who)
     return 0;
 }
 
+static int send_all_iov(int n)
+{
+    for (int32_t i = 0; i < n; i++) {
+        int32_t who = 0;
+        struct iovec parts[2] = { { &who, sizeof who }, { &i, sizeof i } };
+        errno = 1234;
+        long rc = MsgSendv(3, parts, 2, NULL, 0);
+        if (rc != 0 || errno != 1234) {
+            fprintf(stderr, "preload_victim: MsgSendv returned %ld, errno %d: the wrapper changed what the program sees\n",
+                    rc, errno);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 2 && strcmp(argv[1], "iov") == 0) {
+        return send_all_iov(atoi(argv[2]));
+    }
     if (argc > 1 && strcmp(argv[1], "env") == 0) {
         const char *v = getenv("DLAB_RECORD");
         printf("%s\n", v != NULL ? v : "(unset)");

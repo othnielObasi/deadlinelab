@@ -29,15 +29,29 @@
    MsgSend directly there would call the wrapper again, forever. */
 #ifdef DLAB_PRELOAD
 #include "dlab_preload.h"
-#define REAL_MsgSend      dlab_real.send
-#define REAL_MsgReceive   dlab_real.receive
-#define REAL_MsgReply     dlab_real.reply
-#define REAL_MsgSendPulse dlab_real.pulse
+#define REAL_MsgSend         dlab_real.send
+#define REAL_MsgSendv        dlab_real.sendv
+#define REAL_MsgSendvs       dlab_real.sendvs
+#define REAL_MsgSendsv       dlab_real.sendsv
+#define REAL_MsgReceive      dlab_real.receive
+#define REAL_MsgReceivev     dlab_real.receivev
+#define REAL_MsgReceivePulse dlab_real.receive_pulse
+#define REAL_MsgReply        dlab_real.reply
+#define REAL_MsgReplyv       dlab_real.replyv
+#define REAL_MsgError        dlab_real.error
+#define REAL_MsgSendPulse    dlab_real.pulse
 #else
-#define REAL_MsgSend      MsgSend
-#define REAL_MsgReceive   MsgReceive
-#define REAL_MsgReply     MsgReply
-#define REAL_MsgSendPulse MsgSendPulse
+#define REAL_MsgSend         MsgSend
+#define REAL_MsgSendv        MsgSendv
+#define REAL_MsgSendvs       MsgSendvs
+#define REAL_MsgSendsv       MsgSendsv
+#define REAL_MsgReceive      MsgReceive
+#define REAL_MsgReceivev     MsgReceivev
+#define REAL_MsgReceivePulse MsgReceivePulse
+#define REAL_MsgReply        MsgReply
+#define REAL_MsgReplyv       MsgReplyv
+#define REAL_MsgError        MsgError
+#define REAL_MsgSendPulse    MsgSendPulse
 #endif
 
 static dlab_ring_t *g_ring;
@@ -110,7 +124,9 @@ void dlab_rec_close(void)
     g_ring = NULL;
 }
 
-static inline void rec(uint16_t kind, int64_t id, int64_t status, const void *data, size_t n)
+/* Record one event: `n` bytes at `data` (at most DLAB_PAYLOAD_MAX are kept) of a
+   message whose full length is `full`. */
+static inline void rec_parts(uint16_t kind, int64_t id, int64_t status, const void *data, size_t n, size_t full)
 {
     int saved_errno = errno;            /* recording must never change what the caller sees */
     dlab_event_t ev;
@@ -121,7 +137,7 @@ static inline void rec(uint16_t kind, int64_t id, int64_t status, const void *da
     ev.kind = kind;
     ev.id = id;
     ev.status = status;
-    ev.full_len = (uint32_t)n;
+    ev.full_len = full > UINT32_MAX ? UINT32_MAX : (uint32_t)full;
     ev.len = (uint16_t)(n > DLAB_PAYLOAD_MAX ? DLAB_PAYLOAD_MAX : n);
     if (data != NULL && ev.len > 0) {
         memcpy(ev.payload, data, ev.len);
@@ -130,6 +146,29 @@ static inline void rec(uint16_t kind, int64_t id, int64_t status, const void *da
     }
     dlab_ring_push(g_ring, &ev);
     errno = saved_errno;
+}
+
+static inline void rec(uint16_t kind, int64_t id, int64_t status, const void *data, size_t n)
+{
+    rec_parts(kind, id, status, data, n, n);
+}
+
+/* A multi-part (iov) message as the one message it forms: copies its first `max`
+   bytes, in order, into buf (*copied says how many) and returns its total length. */
+static size_t gather(const struct iovec *iov, size_t parts, void *buf, size_t max, size_t *copied)
+{
+    size_t total = 0, n = 0;
+    for (size_t i = 0; iov != NULL && i < parts; i++) {
+        size_t len = iov[i].iov_len;
+        if (n < max && iov[i].iov_base != NULL) {
+            size_t take = len < max - n ? len : max - n;
+            memcpy((unsigned char *)buf + n, iov[i].iov_base, take);
+            n += take;
+        }
+        total = len > SIZE_MAX - total ? SIZE_MAX : total + len;
+    }
+    *copied = n;
+    return total;
 }
 
 void dlab_rec_mark(int64_t code, int64_t value)
@@ -185,6 +224,127 @@ int dlab_MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes)
         rec(DLAB_EV_REPLY, (int64_t)rcvid, status, msg, bytes);
     }
     return REAL_MsgReply(rcvid, status, msg, bytes);
+}
+
+/* After a send returns: its status (or -errno), and the reply buffer as given. */
+static void rec_send_done(int coid, long status, int saved_errno, const struct iovec *riov, size_t rparts,
+                          const void *rmsg, size_t rbytes)
+{
+    if (status == -1) {
+        rec(DLAB_EV_SEND_DONE, coid, -(long)saved_errno, NULL, 0);
+    } else if (riov != NULL) {
+        unsigned char buf[DLAB_PAYLOAD_MAX];
+        size_t n, total = gather(riov, rparts, buf, sizeof buf, &n);
+        rec_parts(DLAB_EV_SEND_DONE, coid, status, buf, n, total);
+    } else {
+        rec(DLAB_EV_SEND_DONE, coid, status, rmsg, rbytes);
+    }
+}
+
+long dlab_MsgSendv(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts)
+{
+    if (!g_on) {
+        return REAL_MsgSendv(coid, siov, sparts, riov, rparts);
+    }
+    unsigned char buf[DLAB_PAYLOAD_MAX];
+    size_t n, total = gather(siov, sparts, buf, sizeof buf, &n);
+    rec_parts(DLAB_EV_SEND, coid, 0, buf, n, total);
+    long status = REAL_MsgSendv(coid, siov, sparts, riov, rparts);
+    int saved_errno = errno;
+    rec_send_done(coid, status, saved_errno, riov, rparts, NULL, 0);
+    errno = saved_errno;
+    return status;
+}
+
+long dlab_MsgSendvs(int coid, const struct iovec *siov, size_t sparts, void *rmsg, size_t rbytes)
+{
+    if (!g_on) {
+        return REAL_MsgSendvs(coid, siov, sparts, rmsg, rbytes);
+    }
+    unsigned char buf[DLAB_PAYLOAD_MAX];
+    size_t n, total = gather(siov, sparts, buf, sizeof buf, &n);
+    rec_parts(DLAB_EV_SEND, coid, 0, buf, n, total);
+    long status = REAL_MsgSendvs(coid, siov, sparts, rmsg, rbytes);
+    int saved_errno = errno;
+    rec_send_done(coid, status, saved_errno, NULL, 0, rmsg, rbytes);
+    errno = saved_errno;
+    return status;
+}
+
+long dlab_MsgSendsv(int coid, const void *smsg, size_t sbytes, const struct iovec *riov, size_t rparts)
+{
+    if (!g_on) {
+        return REAL_MsgSendsv(coid, smsg, sbytes, riov, rparts);
+    }
+    rec(DLAB_EV_SEND, coid, 0, smsg, sbytes);
+    long status = REAL_MsgSendsv(coid, smsg, sbytes, riov, rparts);
+    int saved_errno = errno;
+    rec_send_done(coid, status, saved_errno, riov, rparts, NULL, 0);
+    errno = saved_errno;
+    return status;
+}
+
+rcvid_t dlab_MsgReceivev(int chid, const struct iovec *iov, size_t parts, struct _msg_info *info)
+{
+    if (!g_on) {
+        return REAL_MsgReceivev(chid, iov, parts, info);
+    }
+    struct _msg_info local;
+    struct _msg_info *mi = info != NULL ? info : &local;
+    memset(&local, 0, sizeof local);
+    rcvid_t rcvid = REAL_MsgReceivev(chid, iov, parts, mi);
+    int saved_errno = errno;
+    size_t capacity = 0;
+    for (size_t i = 0; iov != NULL && i < parts; i++) {
+        capacity = iov[i].iov_len > SIZE_MAX - capacity ? SIZE_MAX : capacity + iov[i].iov_len;
+    }
+    size_t got = 0;                                 /* bytes actually written into the parts */
+    if (rcvid == 0) {
+        got = capacity < sizeof(struct _pulse) ? capacity : sizeof(struct _pulse);
+    } else if (rcvid > 0) {
+        size_t msglen = mi->msglen < 0 ? 0 : (size_t)mi->msglen;
+        got = msglen < capacity ? msglen : capacity;
+    }
+    unsigned char buf[DLAB_PAYLOAD_MAX];
+    size_t n = 0;
+    if (got > 0) {
+        gather(iov, parts, buf, got < sizeof buf ? got : sizeof buf, &n);
+    }
+    rec_parts(DLAB_EV_RECEIVE, chid, rcvid == -1 ? -(int64_t)saved_errno : (int64_t)rcvid, buf, n, got);
+    errno = saved_errno;
+    return rcvid;
+}
+
+int dlab_MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info)
+{
+    if (!g_on) {
+        return REAL_MsgReceivePulse(chid, pulse, bytes, info);
+    }
+    int rc = REAL_MsgReceivePulse(chid, pulse, bytes, info);
+    int saved_errno = errno;
+    /* A pulse is written into the caller's buffer, which may be smaller than one. */
+    size_t n = rc == -1 ? 0 : (bytes < sizeof(struct _pulse) ? bytes : sizeof(struct _pulse));
+    rec(DLAB_EV_RECEIVE, chid, rc == -1 ? -(int64_t)saved_errno : 0, pulse, n);
+    errno = saved_errno;
+    return rc;
+}
+
+int dlab_MsgReplyv(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts)
+{
+    if (g_on) {
+        unsigned char buf[DLAB_PAYLOAD_MAX];
+        size_t n, total = gather(iov, parts, buf, sizeof buf, &n);
+        rec_parts(DLAB_EV_REPLY, (int64_t)rcvid, status, buf, n, total);
+    }
+    return REAL_MsgReplyv(rcvid, status, iov, parts);
+}
+
+int dlab_MsgError(rcvid_t rcvid, int err)
+{
+    if (g_on) {
+        rec(DLAB_EV_REPLY, (int64_t)rcvid, -(int64_t)err, NULL, 0);   /* a reply that is an error */
+    }
+    return REAL_MsgError(rcvid, err);
 }
 
 int dlab_MsgSendPulse(int coid, int priority, int code, long value)

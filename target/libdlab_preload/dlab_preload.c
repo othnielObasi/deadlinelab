@@ -3,8 +3,10 @@
  *
  *   LD_PRELOAD=/path/to/libdlab_preload.so ./your-program
  *
- * The dynamic linker loads this library first, so its MsgSend, MsgReceive,
- * MsgReply and MsgSendPulse are the ones the program calls. Each records
+ * The dynamic linker loads this library first, so its MsgSend (and the
+ * multi-part MsgSendv, MsgSendvs, MsgSendsv), MsgReceive, MsgReceivev,
+ * MsgReceivePulse, MsgReply, MsgReplyv, MsgError and MsgSendPulse are the
+ * ones the program calls. Each records
  * the call into the program's ring (exactly as the linked-in wrappers do)
  * and forwards to the real function in libc, found with dlsym(RTLD_NEXT).
  *
@@ -47,12 +49,19 @@ static void resolve(void)
         return;
     }
     void *p;
-    if ((p = dlsym(RTLD_NEXT, "MsgReceive")) == NULL) die("MsgReceive");
-    memcpy(&dlab_real.receive, &p, sizeof p);
-    if ((p = dlsym(RTLD_NEXT, "MsgReply")) == NULL) die("MsgReply");
-    memcpy(&dlab_real.reply, &p, sizeof p);
-    if ((p = dlsym(RTLD_NEXT, "MsgSendPulse")) == NULL) die("MsgSendPulse");
-    memcpy(&dlab_real.pulse, &p, sizeof p);
+#define DLAB_RESOLVE(field, name) \
+    do { if ((p = dlsym(RTLD_NEXT, name)) == NULL) die(name); memcpy(&dlab_real.field, &p, sizeof p); } while (0)
+    DLAB_RESOLVE(sendv, "MsgSendv");
+    DLAB_RESOLVE(sendvs, "MsgSendvs");
+    DLAB_RESOLVE(sendsv, "MsgSendsv");
+    DLAB_RESOLVE(receive, "MsgReceive");
+    DLAB_RESOLVE(receivev, "MsgReceivev");
+    DLAB_RESOLVE(receive_pulse, "MsgReceivePulse");
+    DLAB_RESOLVE(reply, "MsgReply");
+    DLAB_RESOLVE(replyv, "MsgReplyv");
+    DLAB_RESOLVE(error, "MsgError");
+    DLAB_RESOLVE(pulse, "MsgSendPulse");
+#undef DLAB_RESOLVE
     if ((p = dlsym(RTLD_NEXT, "MsgSend")) == NULL) die("MsgSend");
     long (*send)(int, const void *, size_t, void *, size_t);
     memcpy(&send, &p, sizeof p);
@@ -145,4 +154,46 @@ int MsgSendPulse(int coid, int priority, int code, long value)
 {
     resolve();
     return dlab_MsgSendPulse(coid, priority, code, value);
+}
+
+long MsgSendv(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts)
+{
+    resolve();
+    return dlab_MsgSendv(coid, siov, sparts, riov, rparts);
+}
+
+long MsgSendvs(int coid, const struct iovec *siov, size_t sparts, void *rmsg, size_t rbytes)
+{
+    resolve();
+    return dlab_MsgSendvs(coid, siov, sparts, rmsg, rbytes);
+}
+
+long MsgSendsv(int coid, const void *smsg, size_t sbytes, const struct iovec *riov, size_t rparts)
+{
+    resolve();
+    return dlab_MsgSendsv(coid, smsg, sbytes, riov, rparts);
+}
+
+rcvid_t MsgReceivev(int chid, const struct iovec *iov, size_t parts, struct _msg_info *info)
+{
+    resolve();
+    return dlab_MsgReceivev(chid, iov, parts, info);
+}
+
+int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info)
+{
+    resolve();
+    return dlab_MsgReceivePulse(chid, pulse, bytes, info);
+}
+
+int MsgReplyv(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts)
+{
+    resolve();
+    return dlab_MsgReplyv(rcvid, status, iov, parts);
+}
+
+int MsgError(rcvid_t rcvid, int err)
+{
+    resolve();
+    return dlab_MsgError(rcvid, err);
 }

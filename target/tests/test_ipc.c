@@ -154,6 +154,65 @@ static void test_pulse_into_small_buffer_is_not_overread(void)
     dlab_ring_close(r);
 }
 
+/* Multi-part (iov) calls are recorded as the one message they form, so a deadline
+   matches them like any other; replies with MsgReplyv and MsgError are replies. */
+static void test_multipart_calls_are_recorded_as_one_message(void)
+{
+    dlab_ring_t *r = reader();
+    dlab_event_t ev;
+    while (dlab_ring_pop(r, &ev)) { }
+    fake.send_status = 0;
+
+    unsigned char type[4] = { 0x01, 0x20, 0, 0 };          /* message type 0x2001 */
+    uint32_t frame = 4242;
+    unsigned char body[60];
+    memset(body, 7, sizeof body);
+    struct iovec siov[3] = { { type, sizeof type }, { &frame, sizeof frame }, { body, sizeof body } };
+    CHECK(MsgSendv(5, siov, 3, NULL, 0) == 0);
+    CHECK(fake.last_sbytes == 68);                          /* passed through unchanged */
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND && ev.id == 5);
+    CHECK(ev.full_len == 68 && ev.len == DLAB_PAYLOAD_MAX);
+    uint32_t seen;
+    memcpy(&seen, ev.payload + 4, sizeof seen);
+    CHECK(ev.payload[0] == 0x01 && ev.payload[1] == 0x20 && seen == 4242 && ev.payload[8] == 7);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND_DONE && ev.status == 0);
+
+    unsigned char flat[6] = { 0x03, 0x20, 0, 0, 9, 9 };
+    struct iovec one[1] = { { type, sizeof type } };
+    CHECK(MsgSendsv(6, flat, sizeof flat, one, 1) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND && ev.full_len == 6 && ev.payload[0] == 0x03);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND_DONE && ev.full_len == 4);
+    CHECK(MsgSendvs(7, siov, 2, flat, sizeof flat) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND && ev.full_len == 8);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_SEND_DONE);
+
+    unsigned char incoming[12];
+    for (int i = 0; i < 12; i++) incoming[i] = (unsigned char)(0x30 + i);
+    fake.receive_payload = incoming; fake.receive_len = sizeof incoming; fake.receive_rcvid = 33;
+    unsigned char p1[5], p2[20];
+    struct iovec riov[2] = { { p1, sizeof p1 }, { p2, sizeof p2 } };
+    CHECK(MsgReceivev(3, riov, 2, NULL) == 33);
+    CHECK(p1[4] == 0x34 && p2[0] == 0x35);                  /* the caller's parts are filled as usual */
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_RECEIVE && ev.status == 33);
+    CHECK(ev.len == 12 && ev.full_len == 12 && memcmp(ev.payload, incoming, 12) == 0);
+
+    struct iovec reply[2] = { { type, sizeof type }, { &frame, sizeof frame } };
+    CHECK(MsgReplyv(33, 0, reply, 2) == 0 && fake.last_rcvid == 33);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_REPLY && ev.id == 33 && ev.full_len == 8);
+    CHECK(MsgError(34, EINVAL) == 0 && fake.last_status == -EINVAL);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_REPLY && ev.id == 34 && ev.status == -EINVAL);
+
+    unsigned char pulse[sizeof(struct _pulse)];
+    memset(pulse, 0x5A, sizeof pulse);
+    fake.receive_payload = pulse; fake.receive_len = sizeof pulse;
+    struct _pulse got;
+    CHECK(MsgReceivePulse(3, &got, sizeof got, NULL) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_RECEIVE && ev.status == 0 && ev.len == sizeof(struct _pulse));
+    CHECK(dlab_ring_pop(r, &ev) == 0);                      /* nothing else was recorded */
+    fake.receive_payload = NULL; fake.receive_len = 0; fake.receive_rcvid = 0;   /* no pointers to this stack */
+    dlab_ring_close(r);
+}
+
 static void test_close_stops_recording(void)
 {
     dlab_rec_close();
@@ -174,6 +233,7 @@ int main(void)
     RUN(test_receive_reply_pulse_and_mark);
     RUN(test_receive_records_message_length_not_buffer_size);
     RUN(test_pulse_into_small_buffer_is_not_overread);
+    RUN(test_multipart_calls_are_recorded_as_one_message);
     RUN(test_close_stops_recording);
     return report();
 }

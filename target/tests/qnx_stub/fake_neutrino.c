@@ -37,6 +37,63 @@ rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info)
     return fake.receive_rcvid;
 }
 int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes) { (void)msg; (void)bytes; fake.replies++; fake.last_rcvid = rcvid; fake.last_status = status; return 0; }
+
+static size_t iov_total(const struct iovec *iov, size_t parts)
+{
+    size_t n = 0;
+    for (size_t i = 0; iov != NULL && i < parts; i++) n += iov[i].iov_len;
+    return n;
+}
+/* One private send for the three multi-part forms: calling MsgSendv from MsgSendvs
+   here could be intercepted by the preload library and recorded twice. */
+static long fake_send(int coid, size_t sbytes)
+{
+    fake.sends++; fake.last_coid = coid; fake.last_sbytes = sbytes;
+    if (fake.fail_send) { errno = fake.fail_send; return -1; }
+    return fake.send_status;
+}
+long MsgSendv(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts)
+{
+    (void)riov; (void)rparts;
+    return fake_send(coid, iov_total(siov, sparts));
+}
+long MsgSendvs(int coid, const struct iovec *siov, size_t sparts, void *rmsg, size_t rbytes)
+{
+    (void)rmsg; (void)rbytes;
+    return fake_send(coid, iov_total(siov, sparts));
+}
+long MsgSendsv(int coid, const void *smsg, size_t sbytes, const struct iovec *riov, size_t rparts)
+{
+    (void)smsg; (void)riov; (void)rparts;
+    return fake_send(coid, sbytes);
+}
+/* Spreads the incoming message over the parts, in order, as the kernel does. */
+rcvid_t MsgReceivev(int chid, const struct iovec *iov, size_t parts, struct _msg_info *info)
+{
+    (void)chid;
+    size_t done = 0;
+    for (size_t i = 0; fake.receive_payload && i < parts && done < fake.receive_len; i++) {
+        size_t take = iov[i].iov_len < fake.receive_len - done ? iov[i].iov_len : fake.receive_len - done;
+        memcpy(iov[i].iov_base, (const unsigned char *)fake.receive_payload + done, take);
+        done += take;
+    }
+    if (info != NULL && fake.receive_rcvid > 0) { memset(info, 0, sizeof *info); info->msglen = (int64_t)done; info->srcmsglen = (int64_t)fake.receive_len; }
+    return fake.receive_rcvid;
+}
+int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info)
+{
+    (void)chid; (void)info;
+    size_t n = bytes < fake.receive_len ? bytes : fake.receive_len;
+    if (fake.receive_payload && pulse) memcpy(pulse, fake.receive_payload, n);
+    return 0;
+}
+int MsgReplyv(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts)
+{
+    (void)iov; (void)parts;
+    fake.replies++; fake.last_rcvid = rcvid; fake.last_status = status;
+    return 0;
+}
+int MsgError(rcvid_t rcvid, int err) { fake.replies++; fake.last_rcvid = rcvid; fake.last_status = -err; return 0; }
 int MsgSendPulse(int coid, int priority, int code, long value) { (void)coid; (void)priority; (void)code; fake.pulses++; fake.last_pulse_value = value; return 0; }
 int ThreadCtl(int cmd, void *data) { (void)cmd; (void)data; return 0; }
 
