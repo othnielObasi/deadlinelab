@@ -87,6 +87,28 @@ static void test_long_message_is_truncated_but_length_kept(void)
     dlab_ring_close(r);
 }
 
+static void test_open_is_recorded_with_its_path(void)
+{
+    dlab_ring_t *r = reader();
+    dlab_event_t ev;
+    while (dlab_ring_pop(r, &ev)) { }
+    dlab_rec_open(5, "/dev/can0");
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_OPEN && ev.id == 5);
+    CHECK(ev.len == 9 && ev.full_len == 9 && memcmp(ev.payload, "/dev/can0", 9) == 0);
+    /* A long path keeps its end, which is what tells devices apart. */
+    char lng[80];
+    memset(lng, 'a', sizeof lng);
+    memcpy(lng + 64, "/dev/sensor-07", 15);                 /* 78 characters and the NUL */
+    dlab_rec_open(6, lng);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_OPEN && ev.full_len == 78);
+    CHECK(ev.len == DLAB_PAYLOAD_MAX && memcmp(ev.payload + DLAB_PAYLOAD_MAX - 14, "/dev/sensor-07", 14) == 0);
+    /* A failed open has no descriptor, so it is not recorded, and errno is left alone. */
+    errno = ENOENT;
+    dlab_rec_open(-1, "/dev/missing");
+    CHECK(dlab_ring_pop(r, &ev) == 0 && errno == ENOENT);
+    dlab_ring_close(r);
+}
+
 static void test_receive_reply_pulse_and_mark(void)
 {
     dlab_ring_t *r = reader();
@@ -230,6 +252,7 @@ int main(void)
     RUN(test_send_is_recorded_and_passed_through);
     RUN(test_failed_send_keeps_errno);
     RUN(test_long_message_is_truncated_but_length_kept);
+    RUN(test_open_is_recorded_with_its_path);
     RUN(test_receive_reply_pulse_and_mark);
     RUN(test_receive_records_message_length_not_buffer_size);
     RUN(test_pulse_into_small_buffer_is_not_overread);

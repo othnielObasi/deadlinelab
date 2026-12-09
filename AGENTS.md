@@ -101,6 +101,7 @@ The C code is built on Linux with `-Wall -Wextra -Werror`. Keep it warning-free.
 - `evidence/preload-deadlines.toml` and the `results-*.jsonl` that `dlab deadlines` made from it.
 - For the e-stop scenario, `examples/estop-deadlines.toml` on a recording must give the same late stops as the actuator's own results file. This is the check that `dlab deadlines` measures correctly.
 - `evidence/adas/bug/` and `evidence/adas/fix/`: the ADAS example (`examples/adas-pipeline`, no DeadlineLab code), recorded from outside with map-server's bug and with its fix. `make check` recomputes every results file from its recording; the late-frame count must equal the brake ECU's own count in `brake-summary.txt`, and every late frame must be explained by a late map query (the frame's time minus the query's wait is within budget).
+- `evidence/io/`: QNX's own `dd`, unmodified, recorded doing I/O to real drivers. `make check` recomputes its results from the recording, and `dd`'s own reported time for each copy must agree with the recorded span of its reads and writes. POSIX I/O is recorded because QNX 8.0's C library sends it through `MsgSend`; if a QNX release stops doing so, this gate is how we find out.
 
 ### Gate 7: Record and replay, Phase 2 (evidence)
 - `evidence/recording-fixed.dlr`: `dlab inspect-recording` says complete.

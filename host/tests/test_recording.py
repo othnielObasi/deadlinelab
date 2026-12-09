@@ -236,6 +236,36 @@ def test_preload_records_multipart_sends_as_one_message(tmp_path, host_tools):
     assert [int.from_bytes(e.payload[4:8], "little") for e in sends] == [0, 1, 2, 3]
 
 
+def test_preload_records_open_with_its_path_and_changes_nothing(tmp_path, host_tools):
+    # QNX's C library sends read, write and devctl as messages on the descriptor; the preload
+    # library records open() and openat() with their path so those can be named by device.
+    # A failed open is not recorded, and the program sees exactly what it would without us.
+    out = tmp_path / "open.dlr"
+    name = unique("unit-open")
+    device = tmp_path / "device-like-file"
+    device.write_text("x")
+    created = tmp_path / "created"
+    rec = start_recorder(host_tools, [name], out)
+    env = dict(os.environ, LD_PRELOAD=str(host_tools / "libdlab_preload.so"), DLAB_QUIET="1", DLAB_COMPONENT=name)
+    env.pop("DLAB_RECORD", None)
+    done = subprocess.run([str(host_tools / "preload_victim"), "open", str(device), str(created)],
+                          env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    code, err = stop(rec)
+    assert code == 0, err
+    opens = [x for x in load_recording(out).events if x.kind == "open"]
+    assert [x.path.removeprefix("...") for x in opens] == [
+        str(device)[-48:], str(device)[-48:], str(created)[-48:]]          # open, openat, O_CREAT
+    assert [x.full_length for x in opens] == [len(str(device)), len(str(device)), len(str(created))]
+    assert (created.stat().st_mode & 0o777) == 0o640 & ~current_umask()      # the mode reached the real open
+
+
+def current_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
+
+
 def test_preload_names_from_dlab_component_and_can_be_switched_off(tmp_path, host_tools):
     out = tmp_path / "named.dlr"
     rec = start_recorder(host_tools, ["arm-ctrl"], out)

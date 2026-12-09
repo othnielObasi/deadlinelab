@@ -682,6 +682,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
         <tbody>
           <tr><td><code>MsgSend</code>, <code>MsgReceive</code>, <code>MsgReply</code>, <code>MsgError</code>, <code>MsgSendPulse</code>, <code>MsgReceivePulse</code>, and the multi-part <code>MsgSendv</code>, <code>MsgSendvs</code>, <code>MsgSendsv</code>, <code>MsgReceivev</code>, <code>MsgReplyv</code></td><td>What is recorded: every message, and when</td></tr>
           <tr><td><code>LD_PRELOAD</code>, <code>dlsym(RTLD_NEXT)</code></td><td>Recording programs with no code changes and no rebuild</td></tr>
+          <tr><td>I/O messages: <code>_IO_READ</code>, <code>_IO_WRITE</code>, <code>_IO_DEVCTL</code> (<code>sys/iomsg.h</code>); <code>open</code>, <code>openat</code></td><td>Timing each <code>read</code>, <code>write</code> and <code>devctl</code> to a driver, named by its device</td></tr>
           <tr><td><code>shm_open</code> on <code>/dev/shmem</code></td><td>A lock-free recording buffer per program, and finding every program that records</td></tr>
           <tr><td><code>_NTO_CHF_FIXED_PRIORITY</code>, client-driven priority</td><td>The planted priority inversion, and one of its fixes</td></tr>
           <tr><td><code>timer_create</code>, <code>timer_settime(TIMER_TOLERANCE)</code>, <code>SIGEV_PULSE_INIT</code></td><td>Replay wake-ups that land where the recording says, below the 1 ms tick</td></tr>
@@ -713,11 +714,13 @@ sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
 
   <section id="start" aria-labelledby="h-start">
     <div class="section-head"><h2 id="h-start">Run it on your own system</h2></div>
-    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. Needs QNX SDP 8.0 (free for non-commercial use) and a QNX 8.0 target, such as QEMU.</p>
+    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. It records the messages between your programs and every <code>read</code>, <code>write</code> and <code>devctl</code> to a driver, named by its device. Needs QNX SDP 8.0 (free for non-commercial use) and a QNX 8.0 target, such as QEMU.</p>
     <ol class="steps">
-      <li>On the target, start the recorder, then your programs with the preload library in front of them.
-        <pre class="cmd"><code>dlab-recorder --all --out /tmp/run.dlr &amp;
-LD_PRELOAD=/tmp/dlab-bin/libdlab_preload.so ./your-program &amp;</code></pre></li>
+      <li>Put it on the target once, over SSH as an ordinary user. It ends with a self-test on the target.
+        <pre class="cmd"><code>make target
+scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target</code></pre></li>
+      <li>On the target, record your program, or the script that starts your system.
+        <pre class="cmd"><code>sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program</code></pre></li>
       <li>On your computer, see what talks to what, then time every response against its budget.
         <pre class="cmd"><code>dlab deadlines --suggest run.dlr
 dlab deadlines deadlines.toml run.dlr -o runs
@@ -2409,6 +2412,10 @@ function stepLabHref(s) {
   if (s.id === "second-system") {
     const fix = s.run.replace("-bug-", "-fix-");
     return labHref(state.runs.has(fix) ? { run: s.run, compare: fix } : { run: s.run }, "tail");
+  }
+  if (s.id === "real-drivers") {
+    const serial = "io-serial-write";
+    return labHref(state.runs.has(serial) ? { run: s.run, compare: serial } : { run: s.run }, "every-stop");
   }
   // The e-stop rows compare with the run the ledger names (QNX client-driven priority).
   const L = state.ledger && state.ledger.lab;

@@ -278,6 +278,29 @@ EOF
     fi
 fi
 
+# POSIX I/O to real drivers, on a program we did not write: QNX's own dd (examples/posix-io).
+# Recomputed by the evidence ledger: its results from the recording, and dd's own clock.
+if [ ! -f evidence/io/io.dlr ]; then
+    pend "evidence/io/: QNX's own dd recorded doing I/O to drivers" "see examples/posix-io/README.md"
+elif ! quiet "${DLAB[@]}" inspect-recording evidence/io/io.dlr; then
+    fail "the dd I/O recording is incomplete"; last_lines
+else
+    "$PY" - "$ROOT/evidence" "$ROOT/locks" >"$WORK/out" 2>&1 <<'EOF'
+import sys
+from dlab.ledger import build
+led = build(sys.argv[1], sys.argv[2])
+step = next((s for s in led["steps"] if s["id"] == "real-drivers"), None)
+bad = [p for p in led["problems"] if p.startswith("real drivers")]
+if step: print(step["result"])
+print("\n".join(bad)); sys.exit(1 if bad or not step else 0)
+EOF
+    if [ $? -eq 0 ]; then
+        pass "I/O to real drivers measured on an unmodified program ($(head -n 1 "$WORK/out")); its own clock agrees"
+    else
+        fail "I/O to real drivers"; last_lines
+    fi
+fi
+
 # ---------------------------------------------------------------- Gate 7
 gate "Gate 7: record and replay (Phase 2)"
 if [ ! -f evidence/recording-fixed.dlr ]; then

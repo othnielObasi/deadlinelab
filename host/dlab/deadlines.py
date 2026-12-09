@@ -32,6 +32,25 @@ For `event = "mark"` (a dlab_rec_mark() call in your code), give `code`
 instead of `type`; the mark's value is its ID. A side can override the
 shared ID position with its own `id_offset` and `id_size`.
 
+POSIX I/O to a device (read, write, devctl...) is a message too: QNX's C
+library sends it with MsgSend on the file descriptor, and the preload
+library records open() with its path. Time one call from its start to its
+own return with `pair = "call"`:
+
+    [[deadline]]
+    name = "can-read"
+    budget_us = 2000
+    pair = "call"                  # each call to its own return, per thread
+
+    [deadline.start]
+    component = "can-logger"
+    event = "send"
+    io = "read"                    # read, write, devctl, lseek, close...
+    path = "/dev/can*"             # optional: the device, from its open(); * matches anything
+
+With `pair = "call"` the end is the same call's return, so [deadline.end]
+can be left out.
+
 A start that never gets its end within the budget, by the end of the
 recording, is counted as *unanswered*: the response never came, which is
 the worst kind of late. Starts still within their budget when the
@@ -45,11 +64,16 @@ import re
 import tomllib
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-from .recording import Event, Recording
+from .recording import IO_NAMES, Event, Recording
 
-EVENTS = {"send", "send_done", "receive", "reply", "pulse", "mark"}
+EVENTS = {"send", "send_done", "receive", "reply", "pulse", "mark", "open"}
+PAIRS = ("id", "order", "call")
+IO_TYPES: dict[str, set[int]] = {}
+for _code, _name in IO_NAMES.items():
+    IO_TYPES.setdefault(_name, set()).add(_code)
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}")
 
 
@@ -65,14 +89,20 @@ class Matcher:
     code: int | None = None          # for marks: the mark's code
     id_offset: int | None = None
     id_size: int | None = None
+    io: str | None = None            # a QNX I/O message: read, write, devctl...
+    path: str | None = None          # the device the descriptor was opened on; * matches anything
 
     def matches(self, ev: Event) -> bool:
         if ev.component != self.component or ev.kind != self.event:
             return False
         if self.event == "mark":
             return self.code is None or ev.id == self.code
+        if self.path is not None and not (ev.path and fnmatchcase(ev.path, self.path)):
+            return False
+        if self.io is not None and ev.type not in IO_TYPES[self.io]:
+            return False
         if self.type is not None:
-            return len(ev.payload) >= 2 and int.from_bytes(ev.payload[:2], "little") == self.type
+            return ev.type == self.type
         return True
 
     def key(self, ev: Event) -> int | None:
@@ -111,7 +141,7 @@ class DeadlineResult:
 def _matcher(raw: object, where: str, shared_id: dict | None, pair: str) -> Matcher:
     if not isinstance(raw, dict):
         raise DeadlineError(f"{where}: missing (add a [{where}] table)")
-    unknown = set(raw) - {"component", "event", "type", "code", "id_offset", "id_size"}
+    unknown = set(raw) - {"component", "event", "type", "code", "id_offset", "id_size", "io", "path"}
     if unknown:
         raise DeadlineError(f"{where}: unknown setting {sorted(unknown)[0]!r}")
     component = raw.get("component")
@@ -135,6 +165,21 @@ def _matcher(raw: object, where: str, shared_id: dict | None, pair: str) -> Matc
         m.type = raw.get("type")
         if m.type is not None and m.type > 0xFFFF:
             raise DeadlineError(f"{where}: type is the message's first 2 bytes, so at most 0xFFFF")
+    io, path = raw.get("io"), raw.get("path")
+    if io is not None:
+        if io not in IO_TYPES:
+            raise DeadlineError(f"{where}: io must be one of {', '.join(sorted(IO_TYPES))}")
+        if event != "send":
+            raise DeadlineError(f"{where}: io names a request, so it goes with event = \"send\"")
+        if raw.get("type") is not None:
+            raise DeadlineError(f"{where}: give io or type, not both")
+        m.io = io
+    if path is not None:
+        if not isinstance(path, str) or not path:
+            raise DeadlineError(f"{where}: path must be a path such as \"/dev/can0\" (* matches anything)")
+        if event not in ("send", "send_done", "open"):
+            raise DeadlineError(f"{where}: path names a device, so it goes with send, send_done or open")
+        m.path = path
     if pair == "id" and event != "mark":
         m.id_offset = raw.get("id_offset", (shared_id or {}).get("offset"))
         m.id_size = raw.get("id_size", (shared_id or {}).get("size"))
@@ -145,6 +190,19 @@ def _matcher(raw: object, where: str, shared_id: dict | None, pair: str) -> Matc
         if m.id_offset + m.id_size > 48:
             raise DeadlineError(f"{where}: the ID must lie within the first 48 bytes, which is all a recording keeps")
     return m
+
+
+def _call_end(raw: object, start: Matcher, where: str) -> Matcher:
+    """pair = "call": the end is the same call's return, on the same thread and descriptor."""
+    if start.event != "send":
+        raise DeadlineError(f"{where} start: pair = \"call\" times a call, so the start is event = \"send\"")
+    if raw is None:
+        return Matcher(component=start.component, event="send_done")
+    if not isinstance(raw, dict) or set(raw) - {"component", "event"} \
+            or raw.get("component", start.component) != start.component or raw.get("event", "send_done") != "send_done":
+        raise DeadlineError(f"{where} end: with pair = \"call\" the end is the call's own return: leave [deadline.end] "
+                            "out, or give only the same component and event = \"send_done\"")
+    return Matcher(component=start.component, event="send_done")
 
 
 def parse_deadlines(text: str) -> list[Deadline]:
@@ -172,13 +230,16 @@ def parse_deadlines(text: str) -> list[Deadline]:
         if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 < budget <= 10_000_000:
             raise DeadlineError(f"{where}: budget_us must be a number of microseconds, above 0 and at most 10 s")
         pair = raw.get("pair", "id")
-        if pair not in ("id", "order"):
-            raise DeadlineError(f"{where}: pair must be \"id\" or \"order\"")
+        if pair not in PAIRS:
+            raise DeadlineError(f"{where}: pair must be \"id\", \"order\" or \"call\"")
         shared = raw.get("id")
         if shared is not None and not isinstance(shared, dict):
             raise DeadlineError(f"{where}: id must be a table with offset and size")
         start = _matcher(raw.get("start"), f"{where} start", shared, pair)
-        end = _matcher(raw.get("end"), f"{where} end", shared, pair)
+        if pair == "call":
+            end = _call_end(raw.get("end"), start, where)
+        else:
+            end = _matcher(raw.get("end"), f"{where} end", shared, pair)
         out.append(Deadline(name, float(budget), pair, start, end))
     return out
 
@@ -187,11 +248,47 @@ def load_deadlines(path: str | Path) -> list[Deadline]:
     return parse_deadlines(Path(path).read_text(encoding="utf-8"))
 
 
+def _measure_calls(rec: Recording, deadline: Deadline, cps: float) -> DeadlineResult:
+    """pair = "call": each matching call, from its send to its own return.
+
+    A thread has at most one call in progress (MsgSend blocks until the reply), so the next
+    send_done on that thread is that call's return: concurrent threads, and other calls on the
+    same device, cannot be paired with the wrong start.
+    """
+    res = DeadlineResult(deadline)
+    in_call: dict[tuple, tuple[int, Event]] = {}       # (component, pid, tid) -> (number, start)
+    number = 0
+    for ev in sorted(rec.events, key=lambda e: (e.t, e.component, e.seq)):
+        thread = (ev.component, ev.pid, ev.tid)
+        if ev.kind == "send":
+            in_call.pop(thread, None)                   # a new call: any earlier one has returned unseen
+            if deadline.start.matches(ev):
+                number += 1
+                in_call[thread] = (number, ev)
+        elif ev.kind == "send_done" and thread in in_call and ev.component == deadline.end.component:
+            n, start = in_call.pop(thread)
+            if ev.id != start.id:
+                continue                                # not this call's return: leave the start unjudged
+            response = (ev.t - start.t) * 1e6 / cps
+            res.trials.append({"trial": n, "t_signal": start.t, "t_arrive": ev.t,
+                               "response_us": round(response, 1), "miss": response > deadline.budget_us})
+    last_t = max((e.t for e in rec.events), default=0)
+    for _, start in in_call.values():
+        if (last_t - start.t) * 1e6 / cps > deadline.budget_us:
+            res.unanswered += 1
+        else:
+            res.in_flight += 1
+    res.trials.sort(key=lambda t: t["trial"])
+    return res
+
+
 def measure(rec: Recording, deadline: Deadline) -> DeadlineResult:
     """Pair start and end events and time each pair against the budget."""
     cps = float(rec.meta.get("cycles_per_sec") or 0)
     if cps <= 0:
         raise DeadlineError(f"{rec.path}: the recording has no cycles_per_sec")
+    if deadline.pair == "call":
+        return _measure_calls(rec, deadline, cps)
     res = DeadlineResult(deadline)
     events = sorted(rec.events, key=lambda e: (e.t, e.component, e.seq))
     pending_by_id: dict[int, deque] = defaultdict(deque)
@@ -264,8 +361,9 @@ def write_results(res: DeadlineResult, rec: Recording, path: str | Path) -> Path
     return path
 
 
-def flows(rec: Recording) -> list[tuple[str, str, int | None, int, int]]:
-    """What is in a recording: (component, event, message type or mark code, count, payload bytes kept).
+def flows(rec: Recording) -> list[tuple[str, str, int | None, int, int, str]]:
+    """What is in a recording: (component, event, message type or mark code, count, payload bytes
+    kept, what it is). `what` names QNX I/O and the device it went to, such as "read /dev/can0".
 
     Helps write a deadline file: the start and end you want are usually
     among the most frequent sends and receives.
@@ -275,12 +373,16 @@ def flows(rec: Recording) -> list[tuple[str, str, int | None, int, int]]:
     for ev in rec.events:
         if ev.kind in ("send_done", "reply"):
             continue
-        if ev.kind == "mark":
-            tag = ev.id
-        else:
-            tag = int.from_bytes(ev.payload[:2], "little") if len(ev.payload) >= 2 else None
-        k = (ev.component, ev.kind, tag)
+        tag = ev.id if ev.kind == "mark" else (None if ev.kind == "open" else ev.type)
+        what = ""
+        if ev.kind == "open":
+            what = f"open {ev.path}"
+        elif ev.io:
+            # No path: a descriptor opened before recording began (stdin, stdout, stderr...).
+            # QNX side-channel connections (0x40000000 and up) are not file descriptors.
+            what = f"{ev.io} {ev.path}" if ev.path else (f"{ev.io} fd {ev.id}" if 0 <= ev.id < 0x40000000 else ev.io)
+        k = (ev.component, ev.kind, tag, what)
         counts[k] += 1
         size[k] = max(size.get(k, 0), ev.length)
-    return [(c, k, tag, n, size[(c, k, tag)]) for (c, k, tag), n in
-            sorted(counts.items(), key=lambda item: (-item[1], item[0][0], item[0][1]))]
+    return [(c, k, tag, n, size[(c, k, tag, w)], w) for (c, k, tag, w), n in
+            sorted(counts.items(), key=lambda item: (-item[1], item[0][0], item[0][1], item[0][3]))]

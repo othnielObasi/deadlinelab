@@ -8,7 +8,7 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. The results are [below](#measured-on-qnx-80). Replay for any system comes next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#measured-on-qnx-80). Replay for any system comes next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
 ## The one story
 
@@ -33,6 +33,7 @@ A robot arm must stop within 5 ms of an emergency signal. The arm in this reposi
 | Reject | *Unconfirmed*: raising the controller's priority, the fix that looks obvious. Still late in 1,000 of 1,000 | [gate-fix-controller-up.json](evidence/gate-fix-controller-up.json) |
 | Lock | Holds on the committed build (0 of 200 replays late) and fails on a build broken on purpose (200 of 200 late). Replayed in CI on every push | [lock-trial1839-log-after-stop/](evidence/lock-trial1839-log-after-stop) |
 | A second system | An [ADAS pipeline](examples/adas-pipeline/README.md) with a different planted bug and no DeadlineLab code, recorded from outside: 43 of 900 frames late, the same count its brake ECU kept itself | [adas/bug/](evidence/adas/bug) |
+| Real drivers | [QNX's own `dd`](examples/posix-io/README.md), unmodified: 2,000 reads from the disk driver timed one by one, 3 over 1 ms, worst 4,497.0 µs; each call named by its device. `dd`'s own clock agrees with the recording | [io/](evidence/io) |
 
 All on a QNX 8.0 target in QEMU with KVM. QEMU timing is not hardware timing. Every row in full, with trial counts and overheads: [Measured on QNX 8.0](#measured-on-qnx-80).
 
@@ -44,7 +45,7 @@ On any computer, with no QNX needed:
 make check
 ```
 
-This recomputes every verdict above from the raw files measured on QNX: the evidence gate's replays, the shrink experiments, the locks, and the ADAS counts against the brake ECU's. It fails if any file claims more than its evidence shows.
+This recomputes every verdict above from the raw files measured on QNX: the evidence gate's replays, the shrink experiments, the locks, the ADAS counts against the brake ECU's, and `dd`'s timings against its own clock. It fails if any file claims more than its evidence shows.
 
 On a QNX 8.0 target, to replay the failure and its fix (about 20 seconds). Build with `make target`, then copy `target/bin/x86_64/*`, `scripts/run-estop.sh`, `scripts/replay-estop.sh`, `scripts/lock-check.sh` and `locks/*.plan.txt` to `/tmp/dlab-bin/` on the target. As root on the target:
 
@@ -56,11 +57,18 @@ Without the fix, the recorded stop is late in 20 of 20 replays; with it, in 0 of
 
 ## Try it on your own system
 
-No code changes and no rebuild. On the target:
+No code changes and no rebuild. It records the messages between your programs, and every `read`, `write` and `devctl` they make to a driver, named by its device.
+
+Put it on the target once (an ordinary SSH user is enough; it ends with a self-test on the target):
 
 ```sh
-dlab-recorder --all --out /tmp/run.dlr &
-LD_PRELOAD=/tmp/dlab-bin/libdlab_preload.so ./your-program &
+make target && scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target
+```
+
+On the target, record your program, or the script that starts your system:
+
+```sh
+sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program
 ```
 
 On your computer:
@@ -116,6 +124,7 @@ The e-stop scenario, and the ADAS pipeline as a second system, on a QNX 8.0 targ
 | Replay timing | On ordinary 1 ms-tick timers, 4 of the 56 replay runs that should have reproduced came out entirely on time: the burst, recorded 59 µs after the signal, sometimes woke a whole tick late. With QNX high-resolution timers, 56 of 56 reproduced; latest stop-signal wake-up 334 µs | [tick-1ms/](evidence/tick-1ms), the `wakeups-*.jsonl` in each gate folder |
 | A second system: the [ADAS pipeline](examples/adas-pipeline/README.md), six programs with no DeadlineLab code, recorded from outside | 15,044 events, none dropped. 43 of 900 frames over their 10 ms budget, worst 19,468.6 µs: the same count as the brake ECU's own. 61 of 900 map queries waited over 1 ms (up to 14,986.9 µs) behind map-tile updates, and those waits explain every late frame | [adas/bug/](evidence/adas/bug) |
 | The same, map-server given a second thread | 0 of 900 frames late, worst 4,713.5 µs; the brake ECU agrees. Longest map-query wait 210.3 µs. A live comparison: *Unconfirmed* | [adas/fix/](evidence/adas/fix) |
+| I/O to real drivers: [QNX's own `dd`](examples/posix-io/README.md), unmodified, reading the disk (`/dev/hd0`) and writing a serial port (`/dev/ser1`) | 8,670 events, none dropped, each read and write named by its device. Disk reads: 3 of 2,000 over 1 ms; typical 12.8 µs, slowest 1% 489.8 µs, worst 4,497.0 µs. Serial writes of 64 bytes: typical 1,764.3 µs, worst 3,015.9 µs. `dd` reports 0.093 s and 0.194 s for the two copies; the recorded spans of its I/O are 92.2 ms and 193.7 ms | [io/](evidence/io) |
 
 ## What runs where
 
@@ -165,6 +174,7 @@ The app is one self-contained HTML file with no external requests, so it also wo
 | `ChannelCreate`, `ConnectAttach` | Service setup: `target/include/dlab_common.h` (`dlab_publish`, `dlab_connect`) |
 | `MsgSend`, `MsgReceive`, `MsgReply`, `MsgError`, `MsgSendPulse`, `MsgReceivePulse`; multi-part `MsgSendv`, `MsgSendvs`, `MsgSendsv`, `MsgReceivev`, `MsgReplyv` (`iov_t`, `SETIOV`) | Whole control path; wrapped for recording in `target/libdlab_ipc/dlab_ipc.c`, and interposed for unmodified programs in `target/libdlab_preload/dlab_preload.c` |
 | `name_attach`, `name_open`, two threads receiving on one channel | The ADAS example's services, and its fix: `examples/adas-pipeline/` |
+| I/O messages (`_IO_READ`, `_IO_WRITE`, `_IO_DEVCTL`, `sys/iomsg.h`) sent by the C library through `MsgSend`; `open`, `openat` | Each `read`, `write` and `devctl` to a driver recorded and named by its device: `dlab_rec_open` in `target/libdlab_ipc/dlab_ipc.c`, `open`/`openat` in `target/libdlab_preload/dlab_preload.c`, `pair = "call"` in `host/dlab/deadlines.py` |
 | `_NTO_CHF_FIXED_PRIORITY` vs client-driven priority | Priority-inversion scenario: `target/workload/log-server/log-server.c` |
 | `ClockCycles`, system page `qtime->cycles_per_sec` | Response-time measurement: `dlab_now`, `dlab_cycles_to_us` |
 | `ThreadCtl(_NTO_TCTL_RUNMASK)` | CPU pinning: `dlab_pin_cpu` |

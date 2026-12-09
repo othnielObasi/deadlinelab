@@ -178,6 +178,17 @@ void dlab_rec_mark(int64_t code, int64_t value)
     }
 }
 
+void dlab_rec_open(int fd, const char *path)
+{
+    if (!g_on || fd < 0 || path == NULL) {
+        return;
+    }
+    /* The end of a path tells devices apart (/dev/can0, /dev/can1), so a long one keeps its end. */
+    size_t n = strlen(path);
+    const char *kept = n > DLAB_PAYLOAD_MAX ? path + (n - DLAB_PAYLOAD_MAX) : path;
+    rec_parts(DLAB_EV_OPEN, fd, 0, kept, n > DLAB_PAYLOAD_MAX ? DLAB_PAYLOAD_MAX : n, n);
+}
+
 long dlab_MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes)
 {
     if (!g_on) {

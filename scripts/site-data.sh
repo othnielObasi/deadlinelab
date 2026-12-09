@@ -27,5 +27,9 @@ for v in bug fix; do
         [ -f "$f" ] && cp "$f" "$OUT/results-adas-$v-$d.jsonl"
     done
 done
+# QNX's own dd, recorded unmodified: each read and write timed by device.
+for f in evidence/io/results-*.jsonl; do
+    [ -f "$f" ] && cp "$f" "$OUT/results-io-$(basename "$f" .jsonl | sed 's/^results-//').jsonl"
+done
 PYTHONPATH="$ROOT/host" python3 -m dlab.cli ledger evidence --locks locks -o "$OUT" > /dev/null
 echo "site data: $(ls "$OUT" | wc -l) files in $OUT"

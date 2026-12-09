@@ -1,0 +1,27 @@
+# Deadlines for POSIX I/O to drivers, recorded from QNX's own dd (run-io.sh). Each times one
+# call, from the request to its own return on the same thread: pair = "call".
+# Written from `dlab deadlines --suggest`, which lists each operation with its device.
+
+# A 4 KiB read from the disk driver.
+[[deadline]]
+name = "disk-read"
+budget_us = 1000
+pair = "call"
+
+[deadline.start]
+component = "dd-disk"
+event = "send"
+io = "read"
+path = "/dev/hd0"
+
+# A 64-byte write to the serial driver.
+[[deadline]]
+name = "serial-write"
+budget_us = 1000
+pair = "call"
+
+[deadline.start]
+component = "dd-serial"
+event = "send"
+io = "write"
+path = "/dev/ser1"

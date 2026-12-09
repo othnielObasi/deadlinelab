@@ -162,7 +162,7 @@ def test_bad_deadline_files_get_a_clear_message(bad, message):
 def test_suggest_lists_message_flows(tmp_path, capsys):
     path = write_recording(tmp_path / "r.dlr", estop_events([800, 900, 1000]))
     rows = flows(load_recording(path))
-    assert ("estop-sensor", "send", 0x1001, 3, 16) in rows
+    assert ("estop-sensor", "send", 0x1001, 3, 16, "") in rows      # an application message: no I/O name
     assert main(["deadlines", "--suggest", str(path)]) == 0
     out = capsys.readouterr().out
     assert "0x1003" in out and "estop-actuator" in out

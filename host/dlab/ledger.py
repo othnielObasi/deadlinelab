@@ -18,11 +18,14 @@ import re
 from pathlib import Path
 
 from .catalogue import fix_for_variant
+from .deadlines import DeadlineError, load_deadlines, measure
 from .gate import GateError, check as gate_check, evaluate
 from .lock import LockError, check_lock, load_lock
+from .recording import inspect, load_recording
 from .replay import PlanError, fidelity, load_plan
 from .results import load_results
 from .shrink import check as shrink_check
+from .stats import summarize
 from .verdicts import Verdict
 
 LEDGER_NAME = "ledger-qnx.json"
@@ -275,6 +278,67 @@ class _Ledger:
         return out
 
 
+def _real_drivers(led: "_Ledger") -> None:
+    """QNX's own dd, unmodified, reading the disk and writing a serial port (evidence/io/).
+
+    Each call is timed from the recording with the committed deadline file; the committed
+    results must be what the recording gives; and dd's own report of how long each copy took
+    must agree with the recorded span of its reads and writes, to within its 1 ms rounding.
+    """
+    io = led.ev / "io"
+    if not (io / "io.dlr").exists():
+        return
+    rec = load_recording(io / "io.dlr")
+    led.sources.add(rec.meta.get("source", "unknown"))
+    report = inspect(rec)
+    if not report.complete:
+        led.problems += [f"real drivers: {p}" for p in report.problems] or ["real drivers: the recording is incomplete"]
+    try:
+        specs = {d.name: d for d in load_deadlines(io / "io-deadlines.toml")}
+    except DeadlineError as exc:
+        led.problems.append(f"real drivers: io-deadlines.toml: {exc}")
+        return
+    results = {name: measure(rec, d) for name, d in specs.items()}
+    for name, r in results.items():
+        lines = (io / f"results-{name}.jsonl").read_text(encoding="utf-8").splitlines()[1:]
+        if [json.loads(line) for line in lines if line.strip()] != r.trials:
+            led.problems.append(f"real drivers: results-{name}.jsonl differs from what io.dlr gives")
+        led.names[f"io-{name}"] = {"disk-read": "dd reading the disk, /dev/hd0",
+                                   "serial-write": "dd writing the serial port, /dev/ser1"}.get(name, f"dd, {name}")
+    cps = float(rec.meta["cycles_per_sec"])
+    clocks = []
+    for comp, report_file in (("dd-disk", "dd-disk.txt"), ("dd-serial", "dd-serial.txt")):
+        m = re.search(r"copied, ([\d.]+) s", (io / report_file).read_text(encoding="utf-8"))
+        data = [e.t for e in rec.events if e.component == comp and e.kind in ("send", "send_done") and e.path]
+        if not m or not data:
+            led.problems.append(f"real drivers: no dd report or no device I/O for {comp}")
+            continue
+        own_ms, span_ms = float(m[1]) * 1000, (max(data) - min(data)) * 1000 / cps
+        # dd times the whole copy and prints whole milliseconds, so its time may be up to 0.5 ms
+        # under the span of its I/O, and a little over it, never far off either way.
+        if not -0.5 <= own_ms - span_ms <= 2.0:
+            led.problems.append(f"real drivers: {comp} says {own_ms:.0f} ms, its recorded I/O spans {span_ms:.2f} ms")
+        clocks.append((own_ms, span_ms))
+    disk, serial = results.get("disk-read"), results.get("serial-write")
+    if not disk or not disk.trials:
+        return
+    d = summarize([t["response_us"] for t in disk.trials], disk.deadline.budget_us)
+    detail = f"Each read named by its device. Typical {_us(d.p50_us)}, slowest {_us(d.max_us)}."
+    if serial and serial.trials:
+        ser = summarize([t["response_us"] for t in serial.trials], serial.deadline.budget_us)
+        detail += f" Its {ser.trials:,} writes to the serial port, /dev/ser1, took {_us(ser.p50_us)} typically."
+    if clocks:
+        detail += " dd's own clock agrees with the recording: " + " and ".join(
+            f"{own / 1000:.3f} s against {span:.1f} ms" for own, span in clocks) + "."
+    led.step(id="real-drivers", step="Real drivers", run="io-disk-read",
+             result=f"QNX's own dd, unmodified: {d.trials:,} reads from the disk driver timed one by one, "
+                    f"{d.misses} over {disk.deadline.budget_us / 1000:g} ms",
+             detail=detail,
+             numbers={"reads": d.trials, "late": d.misses, "budget_us": disk.deadline.budget_us,
+                      "p50_us": round(d.p50_us, 1), "worst_us": round(d.max_us, 1)},
+             evidence=["io/"])
+
+
 def build(evidence: str | Path = "evidence", locks: str | Path = "locks") -> dict:
     """The ledger for an evidence folder. Raises FileNotFoundError if it does not exist."""
     ev = Path(evidence)
@@ -288,6 +352,7 @@ def build(evidence: str | Path = "evidence", locks: str | Path = "locks") -> dic
     led.gates()
     led.lock()
     second = led.second_system()
+    _real_drivers(led)
     target = (ev / "target.txt").read_text(encoding="utf-8").splitlines() if (ev / "target.txt").exists() else []
     shrink_step = next((s for s in led.steps if s["id"] == "shrink"), None)
     return {

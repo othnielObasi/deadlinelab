@@ -71,6 +71,7 @@ static const char *kind_name(uint16_t kind)
     case DLAB_EV_REPLY:     return "reply";
     case DLAB_EV_PULSE:     return "pulse";
     case DLAB_EV_MARK:      return "mark";
+    case DLAB_EV_OPEN:      return "open";
     default:                return "unknown";
     }
 }

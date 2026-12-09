@@ -19,7 +19,8 @@ def test_the_repository_evidence_gives_every_step_and_adds_up():
     led = build(EVIDENCE, LOCKS)
     assert led["problems"] == [] and led["source"] == "qnx-target"
     steps = {s["id"]: s for s in led["steps"]}
-    assert list(steps) == ["measure", "replay", "shrink", "prove", "reject", "lock", "second-system"]
+    assert list(steps) == ["measure", "replay", "shrink", "prove", "reject", "lock", "second-system", "real-drivers"]
+    assert steps["real-drivers"]["numbers"]["reads"] == 2000
     assert steps["replay"]["verdict"] == "Reproduced"
     assert steps["shrink"]["verdict"] == "Minimal cause confirmed"
     assert steps["prove"]["verdict"] == "Fix accepted"
@@ -47,6 +48,31 @@ def test_a_second_system_count_that_disagrees_with_the_brake_ecu_is_a_problem(tm
     summary.write_text(summary.read_text().replace(" 43 over", " 42 over"))
     led = build(ev, tmp_path / "no-locks")
     assert any("brake ECU 42 of 900" in p for p in led["problems"])
+
+
+@needs_evidence
+def test_a_program_whose_own_clock_disagrees_with_the_recording_is_a_problem(tmp_path):
+    # dd reports how long each copy took; the recorded span of its reads and writes must agree.
+    ev = tmp_path / "evidence"
+    shutil.copytree(EVIDENCE / "io", ev / "io")
+    report = ev / "io" / "dd-disk.txt"
+    report.write_text(report.read_text().replace("copied, 0.093 s", "copied, 0.150 s"))
+    led = build(ev, tmp_path / "no-locks")
+    assert any("dd-disk says 150 ms" in p for p in led["problems"])
+
+
+@needs_evidence
+def test_real_driver_results_that_differ_from_the_recording_are_a_problem(tmp_path):
+    ev = tmp_path / "evidence"
+    shutil.copytree(EVIDENCE / "io", ev / "io")
+    results = ev / "io" / "results-disk-read.jsonl"
+    lines = results.read_text().splitlines()
+    row = json.loads(lines[1])
+    row["miss"] = not row["miss"]
+    lines[1] = json.dumps(row)
+    results.write_text("\n".join(lines) + "\n")
+    led = build(ev, tmp_path / "no-locks")
+    assert any("results-disk-read.jsonl differs" in p for p in led["problems"])
 
 
 @needs_evidence

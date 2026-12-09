@@ -10,14 +10,18 @@
  * the call into the program's ring (exactly as the linked-in wrappers do)
  * and forwards to the real function in libc, found with dlsym(RTLD_NEXT).
  *
+ * POSIX I/O to resource managers is recorded as well: on QNX 8.0 the C
+ * library sends read(), write(), devctl() and the rest as messages through
+ * MsgSend and its forms, which resolve to the ones here. open() and openat()
+ * are recorded with their path, so each of those messages can be named by its
+ * device (/dev/can0, /dev/ser1).
+ *
  * The ring is named after the program (or DLAB_COMPONENT, if set); a
  * second running copy of the same program records as <name>.<pid>.
  * Recording is on unless DLAB_RECORD=0. Run dlab-recorder first, with
  * --components naming the programs, or --all.
  *
- * Limits: programs linked statically cannot be preloaded, and message
- * passing that libc does internally (read(), write() and other resource
- * manager calls) does not go through these symbols, so it is not recorded.
+ * Limits: programs linked statically cannot be preloaded.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -28,6 +32,8 @@
 
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +67,8 @@ static void resolve(void)
     DLAB_RESOLVE(replyv, "MsgReplyv");
     DLAB_RESOLVE(error, "MsgError");
     DLAB_RESOLVE(pulse, "MsgSendPulse");
+    DLAB_RESOLVE(open, "open");
+    DLAB_RESOLVE(openat, "openat");
 #undef DLAB_RESOLVE
     if ((p = dlsym(RTLD_NEXT, "MsgSend")) == NULL) die("MsgSend");
     long (*send)(int, const void *, size_t, void *, size_t);
@@ -196,4 +204,43 @@ int MsgError(rcvid_t rcvid, int err)
 {
     resolve();
     return dlab_MsgError(rcvid, err);
+}
+
+/* open() passes a mode only when it may create the file. */
+static int needs_mode(int oflag)
+{
+#ifdef O_TMPFILE
+    if ((oflag & O_TMPFILE) == O_TMPFILE) return 1;
+#endif
+    return (oflag & O_CREAT) != 0;
+}
+
+int open(const char *path, int oflag, ...)
+{
+    resolve();
+    int mode = 0;
+    if (needs_mode(oflag)) {
+        va_list ap;
+        va_start(ap, oflag);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    int fd = dlab_real.open(path, oflag, mode);
+    dlab_rec_open(fd, path);                    /* keeps errno, and skips a failed open */
+    return fd;
+}
+
+int openat(int dirfd, const char *path, int oflag, ...)
+{
+    resolve();
+    int mode = 0;
+    if (needs_mode(oflag)) {
+        va_list ap;
+        va_start(ap, oflag);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    int fd = dlab_real.openat(dirfd, path, oflag, mode);
+    dlab_rec_open(fd, path);
+    return fd;
 }

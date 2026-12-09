@@ -20,6 +20,8 @@ typedef struct {
     int     (*replyv)(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts);
     int     (*error)(rcvid_t rcvid, int err);
     int     (*pulse)(int coid, int priority, int code, long value);
+    int     (*open)(const char *path, int oflag, ...);
+    int     (*openat)(int dirfd, const char *path, int oflag, ...);
 } dlab_real_t;
 
 extern dlab_real_t dlab_real;

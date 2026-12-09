@@ -281,11 +281,12 @@ def cmd_deadlines(args: argparse.Namespace) -> int:
             print("The recording has no messages. Was recording on (DLAB_RECORD=1, or the preload library)?")
             return 1
         print(f"Message flows in {rec.path.name}, most frequent first. A deadline's start and end")
-        print("are usually two of these. 'type' is the message's first 2 bytes (marks: their code).\n")
-        print(f"  {'component':<24} {'event':<8} {'type':>8} {'count':>8} {'bytes':>6}")
-        for comp, kind, tag, n, size in rows[: args.limit]:
+        print("are usually two of these. 'type' is the message's first 2 bytes (marks: their code);")
+        print("'what' names QNX I/O (read, write, devctl...) and the device it went to.\n")
+        print(f"  {'component':<24} {'event':<8} {'type':>8} {'count':>8} {'bytes':>6}  what")
+        for comp, kind, tag, n, size, what in rows[: args.limit]:
             shown = "-" if tag is None else (f"{tag}" if kind == "mark" else f"0x{tag:04x}")
-            print(f"  {comp:<24} {kind:<8} {shown:>8} {n:>8} {size:>6}")
+            print(f"  {comp:<24} {kind:<8} {shown:>8} {n:>8} {size:>6}  {what}".rstrip())
         if len(rows) > args.limit:
             print(f"  ... and {len(rows) - args.limit} more (--limit)")
         print("\nNext: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING")

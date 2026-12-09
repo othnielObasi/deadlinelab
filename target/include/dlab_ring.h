@@ -33,7 +33,8 @@ enum dlab_ev_kind {
     DLAB_EV_RECEIVE   = 3,   /* MsgReceive returned: message or pulse */
     DLAB_EV_REPLY     = 4,   /* MsgReply called */
     DLAB_EV_PULSE     = 5,   /* MsgSendPulse called */
-    DLAB_EV_MARK      = 6    /* application marker */
+    DLAB_EV_MARK      = 6,   /* application marker */
+    DLAB_EV_OPEN      = 7    /* open() returned a descriptor: its path (preload library) */
 };
 
 typedef struct {

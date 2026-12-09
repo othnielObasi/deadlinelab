@@ -16,7 +16,16 @@ from pathlib import Path
 
 from .results import ResultFormatError
 
-KINDS = {"send", "send_done", "receive", "reply", "pulse", "mark"}
+KINDS = {"send", "send_done", "receive", "reply", "pulse", "mark", "open"}
+
+# QNX I/O messages (sys/iomsg.h, QNX 8.0): the C library sends read(), write(), devctl() and
+# the rest as these, with MsgSend, on the file descriptor (a connection ID). Applications use
+# types above _IO_MAX (0x1FF) for their own messages.
+IO_NAMES = {0x100: "connect", 0x101: "read", 0x102: "write", 0x104: "stat", 0x105: "notify", 0x106: "devctl",
+            0x108: "pathconf", 0x109: "lseek", 0x10D: "openfd", 0x10E: "fdinfo", 0x10F: "lock", 0x110: "space",
+            0x111: "shutdown", 0x112: "mmap", 0x113: "msg", 0x115: "dup", 0x116: "close", 0x119: "sync",
+            0x11E: "read", 0x11F: "write"}
+IO_CLOSE = 0x116
 
 
 @dataclass
@@ -32,6 +41,17 @@ class Event:
     length: int
     full_length: int
     payload: bytes
+    path: str | None = None          # the device or file a send went to, from its open() (see label_paths)
+
+    @property
+    def type(self) -> int | None:
+        """The message's first 2 bytes, little-endian: its type, by QNX convention."""
+        return int.from_bytes(self.payload[:2], "little") if len(self.payload) >= 2 else None
+
+    @property
+    def io(self) -> str | None:
+        """For a QNX I/O message (read, write, devctl...), its name; otherwise None."""
+        return IO_NAMES.get(self.type) if self.kind == "send" else None
 
 
 @dataclass
@@ -82,7 +102,35 @@ def load_recording(path: str | Path) -> Recording:
                 raise ResultFormatError(f"{path}:{number}: malformed event ({exc})") from exc
     if meta is None or meta.get("kind") != "recording":
         raise ResultFormatError(f"{path}: not a DeadlineLab recording (no recording meta line)")
+    label_paths(events)
     return Recording(path=path, meta=meta, events=events, summary=summary, truncated=truncated)
+
+
+def open_path(ev: Event) -> str:
+    """The path an open event recorded; one longer than the 48 bytes kept starts with '...'."""
+    kept = ev.payload.decode("utf-8", "replace")
+    return ("..." + kept) if ev.full_length > len(ev.payload) else kept
+
+
+def label_paths(events: list[Event]) -> None:
+    """Name each message sent on a file descriptor by what that descriptor was opened on.
+
+    On QNX a file descriptor is a connection ID, and the preload library records each open()
+    with its descriptor and path: so a read sent on descriptor 3 after open("/dev/can0") gave 3
+    went to /dev/can0. A close (_IO_CLOSE) ends the name; a reused descriptor gets the new one.
+    """
+    opened: dict[tuple, str] = {}        # (component, pid, fd) -> path
+    closing: dict[tuple, str] = {}       # a close in flight: its return is still that device's
+    for e in sorted(events, key=lambda e: (e.t, e.component, e.seq)):
+        key = (e.component, e.pid, e.id)
+        if e.kind == "open":
+            e.path = opened[key] = open_path(e)
+        elif e.kind == "send" and key in opened:
+            e.path = opened[key]
+            if e.type == IO_CLOSE:
+                closing[(e.component, e.pid, e.tid, e.id)] = opened.pop(key)
+        elif e.kind == "send_done":
+            e.path = closing.pop((e.component, e.pid, e.tid, e.id), None) or opened.get(key)
 
 
 @dataclass

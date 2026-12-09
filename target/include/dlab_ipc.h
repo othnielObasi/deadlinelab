@@ -35,6 +35,11 @@ void dlab_rec_close(void);
 /* Record an application marker, for example the start of a trial. */
 void dlab_rec_mark(int64_t code, int64_t value);
 
+/* Record that `fd` was opened on `path`, so the messages sent on it (read, write, devctl:
+   QNX's C library sends these with MsgSend) can be named by their device. The preload
+   library calls this from open() and openat(). Paths longer than 48 bytes keep their end. */
+void dlab_rec_open(int fd, const char *path);
+
 /* 1 while recording. */
 int dlab_rec_enabled(void);
 
