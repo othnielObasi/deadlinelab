@@ -8,7 +8,7 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#measured-on-qnx-80). Replay for any system comes next. Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#measured-on-qnx-80). Replay for any system comes next: [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md). Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
 
 ## The one story
 
@@ -98,7 +98,7 @@ Who it is for:
 - **CI**: a fixed timing bug becomes a regression test replayed on a real QNX target on every push. The lock in this repository fails when the fix is broken: late in 200 of 200 replays.
 - **Isolated labs**: the report is one HTML file that makes no network requests, and nothing leaves the machine unless you run `dlab propose`.
 
-Not yet done: replay for any system (it works for the e-stop scenario today), and measurement on hardware rather than QEMU.
+Not yet done: replay for any system (it works for the e-stop scenario today; [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md)), and measurement on hardware rather than QEMU.
 
 ## Measured on QNX 8.0
 

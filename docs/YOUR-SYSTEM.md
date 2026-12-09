@@ -143,4 +143,4 @@ The report is one HTML file. It opens in any browser with no server and makes no
 ## What next
 
 - **Compare two builds:** record both, measure both, then `dlab compare runs/results-brake-old.jsonl runs/results-brake-new.jsonl`. A live comparison stays *Unconfirmed*; see the README's honesty rules.
-- **Make a late response happen on demand:** replay works today for the e-stop scenario ([PHASE2.md](PHASE2.md)). Replay for any system is the next piece of work.
+- **Make a late response happen on demand:** replay works today for the e-stop scenario ([PHASE2.md](PHASE2.md)). Replay for any system is the next piece of work: [the design](NEXT-REPLAY-ANY-SYSTEM.md).
