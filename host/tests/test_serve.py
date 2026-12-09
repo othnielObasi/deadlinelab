@@ -97,6 +97,16 @@ def test_lists_runs_only_once_results_exist(server):
     assert {f["kind"] for f in listing[0]["files"]} == {"results", "faults"}
 
 
+def test_lists_and_serves_a_ledger_beside_the_runs(server):
+    base, runs = server
+    (runs / "ledger-qnx.json").write_text('{"kind": "ledger"}\n')
+    listing = json.loads(get(base + "/api/runs")[1])
+    assert listing["runs"] == []                                  # a ledger is not a run
+    assert [f["name"] for f in listing["extras"]] == ["ledger-qnx.json"]
+    status, body = get(base + "/api/file?name=ledger-qnx.json")
+    assert status == 200 and json.loads(body)["kind"] == "ledger"
+
+
 def test_serves_run_file_contents(server):
     base, runs = server
     write_results(runs / "results-fixed.jsonl", [800.0])

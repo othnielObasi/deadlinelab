@@ -581,6 +581,25 @@ def cmd_lock_check(args: argparse.Namespace) -> int:
     return EXIT[result["outcome"]]
 
 
+def cmd_ledger(args: argparse.Namespace) -> int:
+    from .ledger import build, write
+
+    ledger = build(args.evidence, args.locks)
+    if args.out:
+        print(f"Ledger: {write(ledger, args.out)}")
+    if args.json:
+        print(json.dumps(ledger, indent=1, ensure_ascii=False))
+    else:
+        for s in ledger["steps"]:
+            label = s["verdict"] or s["outcome"] or "measured"
+            print(f"  {s['step']:<16} {label:<24} {s['result']}")
+        print(f"Source: {ledger['source']}. {len(ledger['names'])} runs named.")
+    for p in ledger["problems"]:
+        print(f"problem: {p}", file=sys.stderr)
+    # A ledger that does not add up, or rests on anything not measured on QNX, is not reported.
+    return 1 if ledger["problems"] or ledger["source"] != "qnx-target" else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dlab", description="DeadlineLab host tools")
     parser.add_argument("--version", action="version", version=f"dlab {__version__}")
@@ -690,6 +709,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", help="also write the result as JSON to this file")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_lock_check)
+
+    p = sub.add_parser("ledger", help="recompute the headline results from evidence/ for the app's overview")
+    p.add_argument("evidence", nargs="?", default="evidence", help="the evidence folder (default: evidence)")
+    p.add_argument("--locks", default="locks", help="the locks folder (default: locks)")
+    p.add_argument("-o", "--out", help="write ledger-qnx.json here (a file, or a folder such as runs/)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_ledger)
 
     p = sub.add_parser("serve", help="serve the dashboard with live run files")
     p.add_argument("--dir", default="runs", help="folder holding results-<mode>.jsonl and related files")

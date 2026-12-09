@@ -176,6 +176,15 @@ if [ $HAVE_QNX_RESULTS -eq 0 ] && echo "$status_line" | grep -qiE 'measured on Q
 else
     pass "README status line matches the evidence"
 fi
+# The overview's evidence table comes from dlab ledger, which recomputes every headline
+# result from evidence/ and exits 1 if anything does not add up or was not measured on QNX.
+if [ $HAVE_QNX_RESULTS -eq 0 ]; then
+    pend "evidence ledger (dlab ledger)" "needs the QNX evidence in evidence/"
+elif quiet "${DLAB[@]}" ledger evidence --locks locks -o "$WORK/ledger-qnx.json"; then
+    pass "evidence ledger: the overview's headline results recompute from evidence/ with no problems"
+else
+    fail "evidence ledger does not add up"; last_lines
+fi
 
 # ---------------------------------------------------------------- Gate 5
 gate "Gate 5: builds for QNX 8.0"

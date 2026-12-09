@@ -72,7 +72,7 @@ Add `?source=demo` to the URL to force demo data even when served.
 
 ## Files
 
-One run per `<mode>`. Only `results-<mode>.jsonl` is required; each optional file switches on its section, and its absence shows an empty state saying which phase produces it.
+One run per `<mode>`. Only `results-<mode>.jsonl` is required; each optional file switches on its section. A lab section that no loaded run has data for is hidden; one that another run has data for says which runs, and opens them.
 
 | File | Written by | Section |
 | --- | --- | --- |
@@ -82,6 +82,7 @@ One run per `<mode>`. Only `results-<mode>.jsonl` is required; each optional fil
 | `minimal-<mode>.json` | `dlab minimize` (Phase 3) | Minimal cause |
 | `margin-<mode>.json` | `dlab margin` (Phase 3) | Margin map |
 | `gate-<mode>.json` | Evidence gate (Phase 3) | Evidence gate |
+| `ledger-<name>.json` | `dlab ledger` | The overview's evidence table and second system, run names, and the run the lab opens on |
 
 ### results and faults (JSON lines)
 
@@ -157,7 +158,13 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 | Endpoint | Returns |
 | --- | --- |
 | `GET /` | The dashboard |
-| `GET /api/runs` | `{"runs": [{"id", "files": [{"name", "kind", "mtime", "size"}]}]}`; a run is listed once its results file exists |
+| `GET /api/runs` | `{"runs": [{"id", "files": [{"name", "kind", "mtime", "size"}]}], "extras": [ledger files]}`; a run is listed once its results file exists |
 | `GET /api/file?name=NAME` | One run file. Only names matching the patterns above, directly inside the runs folder, are served |
 
 The server binds to 127.0.0.1 by default and uses only the Python standard library.
+
+## The evidence ledger
+
+`dlab ledger [evidence] -o runs/` recomputes the repository's headline results from `evidence/` and writes `ledger-qnx.json`: one row per step (measure, replay, shrink, prove, reject, lock, second system) with its verdict, numbers and evidence files; the second system's counts; a readable name for every run the site serves; and the run, comparison and trial the lab opens on. Nothing in it is typed in: it uses the same functions as `make check`, leaves out a step whose evidence is missing, and lists anything that does not add up under `problems` (and exits 1). The page shows a ledger only if its `source` is `qnx-target` and it has no problems.
+
+`scripts/site-data.sh OUT` assembles a folder for `dlab serve` from `evidence/` alone: the results and companion files, the ADAS runs under distinct names, and the ledger. The public dashboard is served from it.

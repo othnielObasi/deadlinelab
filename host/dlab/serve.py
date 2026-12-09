@@ -2,7 +2,8 @@
 
 Standard library only. The page polls two endpoints:
 
-  GET /api/runs              list of runs and their files, with mtimes
+  GET /api/runs              list of runs and their files, with mtimes, and any
+                             evidence ledger (ledger-<name>.json, from `dlab ledger`)
   GET /api/file?name=NAME    raw contents of one run file
 
 Production behaviour:
@@ -36,7 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-RUN_FILE = re.compile(r"^(results|faults|trace|minimal|margin|gate)-([A-Za-z0-9_.-]+)\.(jsonl|json)$")
+RUN_FILE = re.compile(r"^(results|faults|trace|minimal|margin|gate|ledger)-([A-Za-z0-9_.-]+)\.(jsonl|json)$")
 MODE_META = '<meta name="dlab-mode" content="auto">'
 PRODUCTION_META = '<meta name="dlab-mode" content="production">'
 
@@ -74,19 +75,22 @@ def prepare_page(html: str) -> tuple[bytes, str]:
 
 def list_runs(runs_dir: Path) -> dict:
     runs: dict[str, dict] = {}
+    extras: list[dict] = []
     if runs_dir.is_dir():
         for path in sorted(runs_dir.iterdir()):
             match = RUN_FILE.match(path.name)
             if not match or not path.is_file():
                 continue
-            run_id = match.group(2)
-            entry = runs.setdefault(run_id, {"id": run_id, "files": []})
             stat = path.stat()
-            entry["files"].append({"name": path.name, "kind": match.group(1),
-                                   "mtime": stat.st_mtime_ns, "size": stat.st_size})
+            item = {"name": path.name, "kind": match.group(1), "mtime": stat.st_mtime_ns, "size": stat.st_size}
+            if match.group(1) == "ledger":           # about the whole folder, not one run
+                extras.append(item)
+                continue
+            run_id = match.group(2)
+            runs.setdefault(run_id, {"id": run_id, "files": []})["files"].append(item)
     # A run is only listed once its results file exists.
     listed = [r for r in runs.values() if any(f["kind"] == "results" for f in r["files"])]
-    return {"runs": listed}
+    return {"runs": listed, "extras": extras}
 
 
 def resolve_run_file(runs_dir: Path, name: str) -> Path | None:
