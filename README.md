@@ -8,7 +8,29 @@ DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a
 
 **Pipeline:** record → replay → shrink → propose → prove → lock.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#measured-on-qnx-80). Replay for any system comes next: [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md). Every measured number in this repository comes from a QNX 8.0 target and names its evidence file. QEMU timing is not hardware timing.
+> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#measured-on-qnx-80). Replay for any system comes next: [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md). Every measured number in this repository comes from a QNX 8.0 target and names its evidence file.
+
+## How you use it
+
+DeadlineLab is a tool you run beside your QNX system, not a service or a library to build against. It has three parts, joined by plain files and exit codes:
+
+| Part | Runs on | What it does | Command |
+| --- | --- | --- | --- |
+| Recorder (`dlab-recorder`, `libdlab_preload.so`) | the QNX 8.0 target | records every message between your programs, and every `read`, `write` and `devctl` to a driver, with no code changes | `sh dlab-record.sh -o run.dlr -- ./start-my-system.sh` |
+| `dlab` | your computer or CI (Python 3.11+, `make host`) | times every response against its budget; replays, shrinks, proposes, proves and locks | `dlab deadlines deadlines.toml run.dlr -o runs` |
+| Dashboard and report | a browser | the live dashboard, or one HTML file to share that makes no network requests | `dlab serve --dir runs` · `dlab report runs/results-*.jsonl -o report.html` |
+
+What connects them: `.dlr` recordings, a `deadlines.toml` of a few lines, JSON results, and exit codes (`dlab deadlines` exits with 3 when a response is late; `dlab lock-check` exits with 1 when a locked fix no longer holds). For a program that cannot be preloaded (linked statically), or to mark an event inside one program, there is one C header, `dlab_ipc.h`.
+
+| Use case | How | Works on |
+| --- | --- | --- |
+| Find the rare late response in a soak test | Record the soak test, then `dlab deadlines`: every response over its budget, with its time | Any QNX 8.0 system |
+| Fail CI on a timing regression | Record in the CI job; `dlab deadlines` exits with 3 when a response is late ([recipe](docs/YOUR-SYSTEM.md#6-fail-ci-on-a-late-response)) | Any QNX 8.0 system |
+| Time your drivers | Every `read`, `write` and `devctl`, timed and named by its device, such as `read /dev/hd0` | Any QNX 8.0 system |
+| Prove a fix before it ships | Replay the recorded failure with and without the fix, accept it only when the replays agree, then lock it as a test CI replays on every push | The e-stop scenario today; any system is [next](docs/NEXT-REPLAY-ANY-SYSTEM.md) |
+| Evidence for a safety case or a review | Every number names its evidence file and `make check` recomputes each verdict; one HTML report for an isolated lab | Any QNX 8.0 system |
+
+Step by step, on your own system: [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md).
 
 ## The one story
 
@@ -35,7 +57,7 @@ A robot arm must stop within 5 ms of an emergency signal. The arm in this reposi
 | A second system | An [ADAS pipeline](examples/adas-pipeline/README.md) with a different planted bug and no DeadlineLab code, recorded from outside: 43 of 900 frames late, the same count its brake ECU kept itself | [adas/bug/](evidence/adas/bug) |
 | Real drivers | [QNX's own `dd`](examples/posix-io/README.md), unmodified: 2,000 reads from the disk driver timed one by one, 3 over 1 ms, worst 4,497.0 µs; each call named by its device. `dd`'s own clock agrees with the recording | [io/](evidence/io) |
 
-All on a QNX 8.0 target in QEMU with KVM. QEMU timing is not hardware timing. Every row in full, with trial counts and overheads: [Measured on QNX 8.0](#measured-on-qnx-80).
+All on a QNX 8.0 target in QEMU with KVM. Every row in full, with trial counts and overheads: [Measured on QNX 8.0](#measured-on-qnx-80).
 
 ## Check the claims yourself
 
@@ -102,7 +124,7 @@ Not yet done: replay for any system (it works for the e-stop scenario today; [th
 
 ## Measured on QNX 8.0
 
-The e-stop scenario, and the ADAS pipeline as a second system, on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel Xeon E3-1230 v3 host ([evidence/target.txt](evidence/target.txt)). E-stop deadline 5,000 µs; 10,000 trials per run, 100 per replay. QEMU timing is not hardware timing.
+The e-stop scenario, and the ADAS pipeline as a second system, on a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel Xeon E3-1230 v3 host ([evidence/target.txt](evidence/target.txt)). E-stop deadline 5,000 µs; 10,000 trials per run, 100 per replay.
 
 | What | Result | Evidence |
 | --- | --- | --- |
@@ -188,7 +210,7 @@ The app is one self-contained HTML file with no external requests, so it also wo
 
 - Every result carries one verdict label: *Reproduced*, *Minimal cause confirmed*, *Fix accepted*, *Bounded by analysis*, *Partial* or *Unconfirmed*.
 - Live before/after comparisons are always *Unconfirmed* until replay exists.
-- Every number states where it was measured, how many trials, and with what overhead. QEMU timing is not hardware timing.
+- Every number states where it was measured, how many trials, and with what overhead.
 - Results files not produced on a QNX target are flagged by the CLI and are never reported.
 - An AI diagnosis is a hypothesis, labelled as such. Only the evidence gate's replays give *Fix accepted*, and the release check recomputes every gate verdict from its replay files.
 

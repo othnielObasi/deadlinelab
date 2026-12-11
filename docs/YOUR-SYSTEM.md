@@ -140,6 +140,22 @@ dlab report runs/results-*.jsonl -o timing-report.html
 
 The report is one HTML file. It opens in any browser with no server and makes no network requests, so you can email it, post it in a ticket, or carry it into an isolated lab. It shows where its numbers were measured, and says plainly when that was not on QNX.
 
+## 6. Fail CI on a late response
+
+Every step is a command with an exit code, so any CI system can run it. A job on a machine that can reach a QNX 8.0 target over SSH:
+
+```sh
+scripts/target-install.sh -i ~/.ssh/ci-key qnxuser@qnx-target
+ssh -i ~/.ssh/ci-key qnxuser@qnx-target \
+    'sh /tmp/dlab-bin/dlab-record.sh -t 60 -o /tmp/ci.dlr -- ./start-my-system.sh'
+scp -i ~/.ssh/ci-key qnxuser@qnx-target:/tmp/ci.dlr .
+dlab inspect-recording ci.dlr                           # exits with 1 if the recording is incomplete
+dlab deadlines deadlines.toml ci.dlr -o runs            # exits with 3 if any response was late
+dlab report runs/results-*.jsonl -o timing-report.html  # keep it as a build artifact
+```
+
+This repository's own CI does the same on a self-hosted runner with a QNX target, and also replays its locked fix on every push: [.github/workflows/qnx-timing.yml](../.github/workflows/qnx-timing.yml), [scripts/ci-qnx-lock.sh](../scripts/ci-qnx-lock.sh).
+
 ## What next
 
 - **Compare two builds:** record both, measure both, then `dlab compare runs/results-brake-old.jsonl runs/results-brake-new.jsonl`. A live comparison stays *Unconfirmed*; see the README's honesty rules.

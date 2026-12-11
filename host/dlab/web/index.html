@@ -430,6 +430,7 @@ h3 { font-size: 16px; font-weight: 650; font-stretch: 106%; margin: 0 0 6px; lin
 .proof { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .proof[hidden] { display: none; }
+.rare[hidden], .rare-grid[hidden] { display: none; }
 .proof li { padding: 16px 16px 16px 0; }
 .proof li + li { padding-left: 18px; border-left: 1px solid var(--rule); }
 .proof a { color: inherit; text-decoration: none; display: block; }
@@ -445,6 +446,62 @@ h3 { font-size: 16px; font-weight: 650; font-stretch: 106%; margin: 0 0 6px; lin
 .cause-list { margin: 6px 0 0; padding-left: 20px; }
 .cause-list li { margin: 2px 0; }
 .story-lede { margin: 0 0 16px; }
+.rare { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 28px 40px; align-items: center; }
+.rare-grid svg { width: 100%; height: auto; display: block; }
+.rare-grid .cell { fill: var(--rule); }
+.rare-grid .late { fill: var(--critical); }
+.rare-num { font-size: clamp(64px, 9vw, 120px); font-weight: 750; font-stretch: 116%; letter-spacing: -0.03em; line-height: 1; color: var(--critical); }
+.rare-of { font-size: clamp(18px, 2vw, 24px); font-weight: 600; margin-top: 6px; }
+.rare-line { color: var(--ink-2); margin: 18px 0 0; max-width: 46ch; }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.parts > li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 16px 18px; display: flex; flex-direction: column; }
+.parts h3 { margin: 4px 0 6px; font-size: 19px; }
+.parts p { margin: 0 0 12px; color: var(--ink-2); font-size: 14.5px; }
+.parts pre.cmd { margin-top: auto; }
+.part-where { font-size: 12.5px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.uses-title { margin: 26px 0 12px; font-size: 19px; }
+.uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.uses > li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 14px 16px; display: flex; flex-direction: column; }
+.uses h4 { margin: 0 0 6px; font-size: 16px; }
+.uses p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.avail { margin-top: auto; align-self: flex-start; font-size: 12.5px; font-weight: 600; color: var(--good); border: 1px solid currentColor; border-radius: 999px; padding: 2px 10px; }
+.avail.next { color: var(--warning); }
+.ev-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ev-grid > li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 16px 18px 12px; display: flex; flex-direction: column; }
+.ev-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; }
+.rare .note, .ev-grid .links { overflow-wrap: anywhere; }
+.ev-step { font-size: 13px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.ev-num { font-size: clamp(30px, 3.4vw, 40px); font-weight: 720; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1.1; margin-top: 10px; }
+.ev-what { color: var(--ink-2); margin-top: 4px; font-size: 15px; }
+.ev-causes { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; }
+.ev-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; margin-top: 12px; font-size: 13px; color: var(--ink-3); }
+.ev-bar { height: 10px; border-radius: 5px; background: var(--grid); overflow: hidden; }
+.ev-bar i { display: block; height: 100%; }
+.ev-bar i.late { background: var(--critical); }
+.ev-bar i.ok { background: var(--good); }
+.ev-grid details { margin-top: auto; padding-top: 12px; }
+.ev-grid summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.ev-grid summary:hover { color: var(--ink); }
+.ev-grid details .detail { color: var(--ink-2); font-size: 14px; margin: 8px 0 0; }
+.match.eq { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.match.eq > .eq-sign { font-size: 40px; font-weight: 700; color: var(--ink-3); padding: 0 6px; border: 0; }
+.match.eq > div + div { border-left: 0; }
+.second-fix { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-weight: 600; }
+.second-fix .ok { color: var(--good); }
+.panel details.more { margin-top: 12px; }
+.gate-bars { margin: 4px 0 16px; max-width: 560px; }
+.gate-bars .ev-bars { margin-top: 8px; font-size: 14px; }
+.gate-bars .ev-bar { height: 14px; border-radius: 7px; }
+@media (max-width: 760px) {
+  .rare { grid-template-columns: minmax(0, 1fr); }
+  .rare-grid { max-width: 360px; }
+  .ev-grid, .parts { grid-template-columns: minmax(0, 1fr); }
+  .match.eq { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .match.eq > div, .match.eq > div + div { padding: 0; }
+  .match.eq > .eq-sign { font-size: 28px; line-height: 1; }
+}
+.panel details.more summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.panel details.more p { color: var(--ink-2); font-size: 14px; margin: 8px 0 0; }
 
 /* evidence ledger */
 .ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); }
@@ -575,7 +632,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 <main id="view-home" class="view">
   <section class="home-hero" aria-labelledby="home-title">
     <h1 id="home-title">Your tests check what your software does. DeadlineLab checks when.</h1>
-    <p class="home-sub">A crash-test lab for real-time software on QNX 8.0. Catch a rare late response once, replay it, find its cause, and accept a fix only when replays prove it.</p>
+    <p class="home-sub">A crash-test lab for real-time software on QNX 8.0: record a rare late response, replay it, find its cause, and prove the fix.</p>
     <div class="cta" id="home-cta">
       <a class="button primary" href="#evidence">See the evidence</a>
       <a class="button" href="#lab">Open the lab</a>
@@ -599,38 +656,58 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="story" aria-labelledby="h-story">
     <div class="section-head"><h2 id="h-story">A robot arm must stop within 5 ms. Rarely, it doesn't.</h2></div>
-    <p class="lede story-lede">The arm here has a timing bug built in on purpose, so there is a known answer to check DeadlineLab against. The controller logs each stop to a log server that runs at a fixed low priority, and a CPU burst at a higher priority sometimes holds that server up while the controller waits for it: a priority inversion. The stop arrives late.</p>
-    <div class="panel">
-      <table class="versus">
-        <thead><tr><th scope="col">Without DeadlineLab</th><th scope="col">With DeadlineLab</th></tr></thead>
-        <tbody>
-          <tr><td>A stop is late once in thousands of runs</td><td>The same late stop happens</td></tr>
-          <tr><td>Re-run the tests and hope it recurs</td><td>It was recorded, and replays on demand</td></tr>
-          <tr><td>Read logs and guess the cause</td><td>It is shrunk to the events that cause it</td></tr>
-          <tr><td>A passing re-run may just be luck</td><td>The fix must pass replays of the real failure</td></tr>
-          <tr><td>The bug can return in a later build</td><td>It becomes a regression test</td></tr>
-        </tbody>
-      </table>
+    <div class="panel rare" id="rare">
+      <div class="rare-grid" id="rare-grid"></div>
+      <div class="rare-text">
+        <div class="rare-num" id="rare-num"></div>
+        <div class="rare-of" id="rare-of"></div>
+        <p class="rare-line">Rare enough to pass a test run. The cause is planted on purpose, a priority inversion, so there is a known answer to check DeadlineLab against.</p>
+        <p class="note" id="rare-note"></p>
+      </div>
     </div>
   </section>
 
   <section id="how" aria-labelledby="h-how">
     <div class="section-head"><h2 id="h-how">How it works</h2></div>
-    <p class="lede" style="margin-bottom:18px">QNX programs talk through kernel messages. DeadlineLab records that channel, so a failing run can be replayed exactly.</p>
+    <p class="lede" style="margin-bottom:18px">Six steps, each run on a QNX 8.0 target.</p>
     <ol class="pipeline" id="pipeline"></ol>
     <p class="note" id="pipeline-note"></p>
   </section>
 
+  <section id="use" aria-labelledby="h-use">
+    <div class="section-head"><h2 id="h-use">How you use it</h2></div>
+    <p class="lede" style="margin-bottom:16px">A tool you run beside your QNX system, not a service or a library to build against. Three parts, joined by plain files and exit codes.</p>
+    <ol class="parts">
+      <li><div class="part-where">On the QNX 8.0 target</div><h3>Recorder</h3>
+        <p>Records every message between your programs, and every driver call, with no code changes.</p>
+        <pre class="cmd"><code>sh dlab-record.sh -o run.dlr -- ./start.sh</code></pre></li>
+      <li><div class="part-where">On your computer or in CI</div><h3>The <code>dlab</code> command</h3>
+        <p>Times every response against its budget; replays, shrinks, proves and locks.</p>
+        <pre class="cmd"><code>dlab deadlines deadlines.toml run.dlr</code></pre></li>
+      <li><div class="part-where">In a browser</div><h3>Dashboard and report</h3>
+        <p>This dashboard, live, or one HTML file to share, with no network requests.</p>
+        <pre class="cmd"><code>dlab report runs/*.jsonl -o report.html</code></pre></li>
+    </ol>
+    <h3 class="uses-title">Use cases</h3>
+    <ul class="uses">
+      <li><h4>Find the rare late response</h4><p>Record your usual soak test. Every response over its budget, with its time.</p><span class="avail">Any QNX 8.0 system</span></li>
+      <li><h4>Fail CI on a timing regression</h4><p><code>dlab deadlines</code> exits with 3 when a response is late, so any CI job can stop on it.</p><span class="avail">Any QNX 8.0 system</span></li>
+      <li><h4>Time your drivers</h4><p>Every <code>read</code>, <code>write</code> and <code>devctl</code>, timed and named by its device.</p><span class="avail">Any QNX 8.0 system</span></li>
+      <li><h4>Prove a fix before it ships</h4><p>Replay the failure with and without the fix; accept it only when the replays agree, then lock it into CI.</p><span class="avail next">E-stop scenario today</span></li>
+      <li><h4>Evidence for a safety case</h4><p>Every number names its file and <code>make check</code> recomputes it. One report file for review or an isolated lab.</p><span class="avail">Any QNX 8.0 system</span></li>
+    </ul>
+  </section>
+
   <section id="evidence" aria-labelledby="h-evidence">
     <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
-    <p class="lede">Each row is recomputed from the files measured on the QNX target, the same way <code>make check</code> does, and links to them.</p>
+    <p class="lede">Recomputed from the files measured on the QNX target, as <code>make check</code> does. Open a result for its evidence.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
   </section>
 
   <section id="second" aria-labelledby="h-second">
     <div class="section-head"><h2 id="h-second">A second system, measured from outside</h2></div>
-    <p class="lede">A driver-assistance pipeline written as plain QNX programs, with no DeadlineLab code in them, and a different planted bug. The planner's short map query waits behind long map-tile updates at a single-threaded map server, so the brake command can miss its budget. DeadlineLab recorded it with <code>LD_PRELOAD</code> and <code>dlab-recorder --all</code>, and the brake ECU kept its own count to check against.</p>
+    <p class="lede">Plain QNX programs with no DeadlineLab code, recorded from outside with <code>LD_PRELOAD</code>. The brake ECU keeps its own count to check against.</p>
     <div class="second-grid">
       <figure class="panel adas-figure" aria-label="The ADAS pipeline: camera, perception, planner and brake ECU on CPU 0; map server and display on CPU 1">
         <div class="adas-wrap"><svg class="adas" viewBox="0 0 560 220" role="img" aria-hidden="true">
@@ -660,22 +737,13 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="why" aria-labelledby="h-why">
     <div class="section-head"><h2 id="h-why">Why it matters</h2></div>
-    <p class="lede">Robots, vehicles, medical devices and factory controllers run on QNX because they must respond in time, not only correctly. Their timing failures are the hardest bugs to work on: rare, gone when someone looks for them, and a passing test run says nothing about the next one. DeadlineLab turns one into a bug like any other, one you can see, reproduce, cut down, fix and keep fixed.</p>
-    <div class="why-qnx">
-      <div><h3>One place to watch the whole system</h3><p>QNX programs work together by passing messages through the kernel, so recording at that one point sees every program's timing, with no code changes and no rebuild.</p></div>
-      <div><h3>A system that does what it was told, when</h3><p>Fixed priorities and high-resolution timers let a replay put interference exactly where the recording says. That is what turns a replay into proof that a fix works.</p></div>
-    </div>
-    <ul class="cards" aria-label="Who it is for">
-      <li><h3>Engineers with deadlines on QNX</h3><p>Robotics, automotive, medical, industrial. Run your usual soak test with the recorder on, and get every late response with its time.</p></li>
-      <li><h3>Teams who must show evidence for timing</h3><p>As safety cases under standards such as ISO 26262 or IEC 61508 ask. Every number names its file, and the release check recomputes each verdict from the raw replays.</p></li>
-      <li><h3>Continuous integration</h3><p>A fixed timing bug becomes a regression test, replayed on a QNX target on every push, that fails when the fix is broken.</p></li>
-      <li><h3>Isolated labs</h3><p>The report is one HTML file that makes no network requests. Nothing leaves the machine unless you ask the optional AI diagnostician.</p></li>
-    </ul>
-    <p class="note">Not done yet: replay for any system (it works for the e-stop scenario today), and measurement on hardware rather than QEMU.</p>
+    <p class="lede">For teams shipping robots, vehicles, medical devices and controllers on QNX, where a response must arrive in time, not only be correct. Timing failures are rare and gone when you look; DeadlineLab makes them bugs you can reproduce, fix and keep fixed.</p>
+    <p class="note">Not done yet: replay for any system (today, the e-stop scenario), and measurement on hardware rather than QEMU.</p>
   </section>
 
   <section id="qnx" aria-labelledby="h-qnx">
     <div class="section-head"><h2 id="h-qnx">Built on QNX 8.0</h2></div>
+    <p class="lede" style="margin-bottom:14px">QNX programs pass every message through the kernel, so one recording sees every program. Fixed priorities and high-resolution timers make a replay a proof.</p>
     <div class="panel">
       <table class="qnx">
         <thead><tr><th scope="col">QNX mechanism</th><th scope="col">Used for</th></tr></thead>
@@ -701,27 +769,27 @@ footer p { margin: 4px 0; max-width: 90ch; }
       <div class="panel">
         <h3>On any computer, no QNX needed</h3>
         <pre class="cmd"><code>make check</code></pre>
-        <p>Recomputes every verdict on this page from the raw files measured on QNX: the gate's replays, the shrink experiments, the locks, and the ADAS counts against the brake ECU's. It fails if any file claims more than its evidence shows.</p>
+        <p>Recomputes every verdict on this page from the raw files measured on QNX, and fails if any file claims more than its evidence shows.</p>
       </div>
       <div class="panel">
         <h3>On a QNX 8.0 target, in about 20 seconds</h3>
         <pre class="cmd"><code>cd /tmp/dlab-bin
 sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
-        <p>Replays the recorded failure with and without the fix<span id="check-expected"></span>. Copy <code>target/bin/x86_64/*</code>, the scripts and <code>locks/*.plan.txt</code> to the target first, as the README says.</p>
+        <p>Replays the recorded failure with and without the fix<span id="check-expected"></span>. Copy <code>target/bin/x86_64/*</code>, the scripts and <code>locks/*.plan.txt</code> there first.</p>
       </div>
     </div>
   </section>
 
   <section id="start" aria-labelledby="h-start">
     <div class="section-head"><h2 id="h-start">Run it on your own system</h2></div>
-    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. It records the messages between your programs and every <code>read</code>, <code>write</code> and <code>devctl</code> to a driver, named by its device. Needs QNX SDP 8.0 (free for non-commercial use) and a QNX 8.0 target, such as QEMU.</p>
+    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. Needs QNX SDP 8.0 and a QNX 8.0 target, such as QEMU.</p>
     <ol class="steps">
-      <li>Put it on the target once, over SSH as an ordinary user. It ends with a self-test on the target.
+      <li>Install it on the target over SSH. It ends with a self-test.
         <pre class="cmd"><code>make target
 scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target</code></pre></li>
-      <li>On the target, record your program, or the script that starts your system.
+      <li>Record your program, or the script that starts your system.
         <pre class="cmd"><code>sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program</code></pre></li>
-      <li>On your computer, see what talks to what, then time every response against its budget.
+      <li>On your computer: see what talks to what, then time every response.
         <pre class="cmd"><code>dlab deadlines --suggest run.dlr
 dlab deadlines deadlines.toml run.dlr -o runs
 dlab serve --dir runs</code></pre></li>
@@ -1468,12 +1536,8 @@ function renderBanner() {
     msgs.push(h("strong", {}, "Synthetic demo data. "), "Nothing on this page was measured on QNX. Load result files from your target, or run ", h("code", {}, "dlab serve"), " to see real runs.");
   } else if (unmeasured.length) {
     msgs.push(h("strong", {}, "Not measured on QNX: "), unmeasured.map((r) => r.label).join(", "), ". These runs are shown for checking the tools only and must not be reported as results.");
-  } else if (runs.length) {
-    const qemu = state.ledger && Array.isArray(state.ledger.target) && /QEMU/.test(state.ledger.target[0] || "");
-    msgs.push(...(qemu
-      ? [h("strong", {}, "Measured on a QNX 8.0 target running in QEMU. "), "QEMU timing is not hardware timing."]
-      : [h("strong", {}, "Measured on a QNX target. "), "If the target is QEMU, timings show relative effects only, not hardware performance."]));
   }
+  // Runs measured on QNX need no banner: the evidence section names the target.
   const notes = runs.filter((r) => r.warning).map((r) => `${r.label}: ${r.warning}`);
   if (notes.length) msgs.push(" ", h("strong", {}, "Note: "), notes.join("; "), ".");
   if (state.problems.length) msgs.push(" ", h("strong", {}, `${state.problems.length} file problem${state.problems.length === 1 ? "" : "s"}: `), state.problems.join("; "), ".");
@@ -2262,13 +2326,14 @@ function renderCause() {
       h("span", {}, "cause the miss, out of"),
       h("span", { class: "from" }, `${fmtInt(mc.recorded_events)} recorded`),
       h("span", { style: "margin-left:auto" }, verdictChip(mcVerdict))),
-    typeof mc.reason === "string" && mc.reason ? h("p", { class: "note" }, mc.reason) : null,
     h("ol", { class: "causes" }, mc.causing_events.map((ev) => h("li", {},
       h("span", { class: "what" }, ev.what),
       h("span", { class: "when" }, ev.t_us === 0 ? "at the stop signal" : `${fmtMs(Math.abs(ev.t_us))} ${ev.t_us < 0 ? "before" : "after"} the signal`),
       h("span", { class: "evidence" }, ev.evidence)))),
-    mc.conclusion ? h("p", { class: "conclusion" }, mc.conclusion) : null,
-    h("p", { class: "note" }, `Each event confirmed by ${mc.replays_per_test || 10} replays. Experimental evidence, not formal proof.`)));
+    keepOpen(body, h("details", { class: "more" }, h("summary", {}, "How it was shown"),
+      typeof mc.reason === "string" && mc.reason ? h("p", {}, mc.reason) : null,
+      mc.conclusion ? h("p", {}, mc.conclusion) : null,
+      h("p", {}, `${Array.isArray(mc.experiments) ? `${fmtInt(mc.experiments.length)} experiments, each` : "Each event"} confirmed by ${mc.replays_per_test || 10} replays on the QNX target. Experimental evidence, not formal proof.`)))));
 }
 
 /* =====================================================================
@@ -2343,25 +2408,25 @@ function renderGate() {
       nums.length ? h("div", { class: "nums" }, nums.map((t) => h("div", {}, t))) : null,
       h("div", { class: "status" }, h("span", { "aria-hidden": "true" }, status === "pass" ? "✓" : status === "fail" ? "✕" : "–"), status === "pass" ? "Passed" : status === "fail" ? "Failed" : "Not run"));
   });
+  // The stage with the most replays carries the headline before/after numbers.
+  const main = gate.stages.filter((st) => st.trials && st.baseline_misses !== undefined && st.variant_misses !== undefined)
+    .sort((a, b) => b.trials - a.trials)[0];
   body.replaceChildren(h("div", { class: "panel" },
     h("div", { class: "gate-head" }, verdictChip(shownVerdict),
       h("span", {}, h("strong", {}, "Change: "), gate.change)),
-    h("p", { class: "note", style: "margin:0 0 14px" },
-      `Proposed by ${gate.proposed_by || "a developer"}. Replays of trial ${fmtInt(gate.trial)}, before the change and with it (runs: ${label(gate.baseline)}; ${label(gate.variant)}).`,
-      gate.textbook_fix ? ` Textbook fix: ${gate.textbook_fix}.` : "", capNote),
-    typeof gate.diagnosis === "string" && gate.diagnosis
-      ? h("p", { class: "note", style: "margin:0 0 14px" },
-          h("strong", {}, "Diagnosis (the proposer's reading of the evidence, not a measurement): "), gate.diagnosis)
-      : null,
-    typeof gate.reason === "string" && gate.reason
-      ? h("p", { class: "note", style: "margin:0 0 14px" }, h("strong", {}, "Why this verdict: "), gate.reason)
-      : null,
-    gate.replay_timing && Number.isFinite(gate.replay_timing.worst_signal_late_us)
-      ? h("p", { class: "note", style: "margin:0 0 14px" },
-          `Replays woken by ${gate.replay_timing.timer} timers; latest stop-signal wake-up ` +
-          `${fmtInt(gate.replay_timing.worst_signal_late_us)} µs (limit ${fmtInt(gate.replay_timing.limit_us)} µs), ` +
-          `across ${fmtInt(gate.replay_timing.runs)} replay runs.`)
-      : null,
+    main ? h("div", { class: "gate-bars" }, h("div", { class: "kicker" }, `${main.name}: ${fmtInt(main.trials)} replays of trial ${fmtInt(gate.trial)} each way, on QNX`),
+      evBars(main.baseline_misses, main.variant_misses, main.trials)) : null,
+    capNote ? h("p", { class: "note", style: "margin:0 0 14px" }, capNote.trim()) : null,
+    keepOpen(body, h("details", { class: "more", style: "margin:0 0 14px" }, h("summary", {}, "Why this verdict, and who proposed the change"),
+      typeof gate.reason === "string" && gate.reason ? h("p", {}, h("strong", {}, "Why this verdict: "), gate.reason) : null,
+      h("p", {}, `Proposed by ${gate.proposed_by || "a developer"}. Replays of trial ${fmtInt(gate.trial)}, before the change and with it (runs: ${label(gate.baseline)}; ${label(gate.variant)}).`,
+        gate.textbook_fix ? ` Textbook fix: ${gate.textbook_fix}.` : ""),
+      typeof gate.diagnosis === "string" && gate.diagnosis
+        ? h("p", {}, h("strong", {}, "Diagnosis (the proposer's reading of the evidence, not a measurement): "), gate.diagnosis) : null,
+      gate.replay_timing && Number.isFinite(gate.replay_timing.worst_signal_late_us)
+        ? h("p", {}, `Replays woken by ${gate.replay_timing.timer} timers; latest stop-signal wake-up ` +
+            `${fmtInt(gate.replay_timing.worst_signal_late_us)} µs (limit ${fmtInt(gate.replay_timing.limit_us)} µs), ` +
+            `across ${fmtInt(gate.replay_timing.runs)} replay runs.`) : null)),
     (() => {
       const sel = selected(), baseRun = state.runs.get(gate.baseline);
       if (!sel || sel.n === gate.trial || !baseRun || !baseRun.byN.has(gate.trial)) return null;
@@ -2457,22 +2522,85 @@ function renderProof() {
     h("div", { class: "num" }, num), h("div", { class: "what" }, what), verdict ? verdictChip(verdict) : null))));
 }
 
+/* One evidence row as a card: the number, one line, the verdict; the rest on demand. */
+function firstSentence(text, prefix) {
+  const t = String(text || "").replace(prefix, "");
+  const end = t.search(/\.\s/);
+  return end > 0 ? t.slice(0, end) : t;
+}
+function evBars(before, after, trials) {
+  const bar = (n, cls) => h("div", { class: "ev-bar" }, h("i", { class: cls, style: `width:${trials ? (100 * n / trials).toFixed(1) : 0}%` }));
+  return h("div", { class: "ev-bars" },
+    h("span", {}, "before"), bar(before, "late"), h("span", {}, `${fmtInt(before)} late`),
+    h("span", {}, "after"), bar(after, after ? "late" : "ok"), h("span", {}, `${fmtInt(after)} late`));
+}
+function evHeadline(s) {
+  const n = s.numbers || {};
+  switch (s.id) {
+    case "measure": return [`${fmtInt(n.late)} / ${fmtInt(n.trials)}`, `emergency stops late, deadline ${fmtMs(n.deadline_us, 0)}`];
+    case "replay": return [`${fmtInt(n.late)} / ${fmtInt(n.replays)}`, `replays brought late stop ${fmtInt(n.trial)} back`];
+    case "shrink": return [`${fmtInt(n.recorded_events)} \u2192 ${fmtInt(n.causes)}`, "recorded events \u2192 the ones that cause it"];
+    case "prove": return [`${fmtInt(n.before)} \u2192 ${fmtInt(n.after)}`, `late replays with the fix: ${firstSentence(s.result, /^Accepted:\s*/)}`];
+    case "reject": return [`${fmtInt(n.before)} \u2192 ${fmtInt(n.after)}`, `the obvious fix: ${firstSentence(s.result, /^Not accepted:\s*/).replace(/, the fix that looks obvious$/, "")}`];
+    case "lock": return [`${fmtInt(n.held_late)} / ${fmtInt(n.held_replays)}`, `late with the fix, on every push. Without it: ${fmtInt(n.sanity_late)} of ${fmtInt(n.sanity_replays)}; broken on purpose: ${fmtInt(n.broken_late)} of ${fmtInt(n.broken_replays)}`];
+    case "second-system": return [`${fmtInt(n.late)} = ${fmtInt(n.ecu_late)}`, `late frames of ${fmtInt(n.frames)}: from outside, and by the system's own count`];
+    case "real-drivers": return [`${fmtInt(n.late)} / ${fmtInt(n.reads)}`, `disk reads over ${fmtMs(n.budget_us, 0)}, QNX's own dd, timed one by one`];
+    default: return [null, s.result];
+  }
+}
 function renderLedger() {
   const box = $("#ledger"), L = state.ledger;
   const t = L && Array.isArray(L.target) ? L.target : [];
-  $("#ledger-target").textContent = t.length ? [t[0], t[2]].filter(Boolean).join(" ") : "";
+  $("#ledger-target").textContent = t.length > 1 ? t.slice(1).filter(Boolean).join(" ") : (t[0] || "");
   if (!L || !L.steps.length) { box.replaceChildren(noLedger("evidence ledger")); return; }
-  box.replaceChildren(h("ol", { class: "ledger" }, L.steps.map((s, i) => {
+  const open = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.id));
+  box.replaceChildren(h("ol", { class: "ev-grid" }, L.steps.map((s, i) => {
     const lab = stepLabHref(s);
     const links = (s.evidence || []).map((e) => h("a", { href: evidenceHref(e), rel: "noopener" }, e));
     if (lab) links.push(h("a", { href: lab }, "Open in lab"));
+    const [num, what] = evHeadline(s);
+    const n = s.numbers || {};
+    const details = h("details", { "data-id": s.id }, h("summary", {}, "Evidence"),
+      h("p", { class: "detail" }, s.result + (s.result.endsWith(".") ? " " : ". ") + (s.detail || "")), h("div", { class: "links" }, links));
+    if (open.has(s.id)) details.open = true;
     return h("li", {},
-      h("div", { class: "step" }, h("span", { class: "n" }, String(i + 1)), s.step),
-      h("div", {}, h("div", { class: "result" }, s.result),
-        Array.isArray(s.causes) && s.causes.length ? h("ol", { class: "cause-list" }, s.causes.map((c) => h("li", {}, plainCause(c)))) : null,
-        h("div", { class: "detail" }, s.detail), h("div", { class: "links" }, links)),
-      h("div", { class: "tag" }, stepTag(s)));
+      h("div", { class: "ev-top" }, h("div", { class: "ev-step" }, `${i + 1} \u00b7 ${s.step}`), stepTag(s)),
+      num ? h("div", { class: "ev-num" }, num) : null,
+      h("div", { class: "ev-what" }, what),
+      Array.isArray(s.causes) && s.causes.length ? h("ol", { class: "ev-causes" }, s.causes.map((c) => h("li", {}, plainCause(c)))) : null,
+      (s.id === "prove" || s.id === "reject") && "before" in n ? evBars(n.before, n.after, n.trials) : null,
+      details);
   })));
+}
+
+/* 10,000 stops as squares, in order; the late ones red. From the run the ledger measured. */
+function renderRare() {
+  const L = state.ledger, step = L && L.steps.find((s) => s.id === "measure");
+  const box = $("#rare");
+  if (!step) { box.hidden = true; return; }
+  box.hidden = false;
+  const n = step.numbers || {};
+  $("#rare-num").textContent = fmtInt(n.late);
+  $("#rare-of").textContent = `of ${fmtInt(n.trials)} emergency stops were late`;
+  const run = step.run && state.runs.get(step.run);
+  const grid = $("#rare-grid");
+  if (!run || !run.trials.length) { grid.replaceChildren(); grid.hidden = true; $("#rare-note").textContent = ""; return; }
+  grid.hidden = false;
+  const N = Math.ceil(Math.sqrt(run.trials.length)), cell = 8, size = 6;
+  let normal = "", late = "";
+  run.trials.forEach((t, i) => {
+    const x = (i % N) * cell, y = Math.floor(i / N) * cell;
+    const d = `M${x} ${y}h${size}v${size}h-${size}z`;
+    if (t.miss) late += `M${x - 1} ${y - 1}h${size + 2}v${size + 2}h-${size + 2}z`; else normal += d;
+  });
+  const side = N * cell;
+  const svg = svgEl("svg", { viewBox: `-2 -2 ${side + 2} ${side + 2}`, role: "img",
+    "aria-label": `${fmtInt(run.trials.length)} stops in order, ${fmtInt(run.trials.filter((t) => t.miss).length)} late` });
+  svgEl("path", { d: normal, class: "cell" }, svg);
+  svgEl("path", { d: late, class: "late" }, svg);
+  grid.replaceChildren(svg);
+  $("#rare-note").replaceChildren("Each square is one stop on the QNX target, in order; red ones missed the deadline. ",
+    ...(step.evidence || []).slice(0, 1).map((e) => h("a", { href: evidenceHref(e), rel: "noopener" }, e)));
 }
 
 function renderSecond() {
@@ -2480,21 +2608,21 @@ function renderSecond() {
   if (!S || !S.bug) { box.replaceChildren(noLedger("second-system results")); return; }
   const b = S.bug, f = S.fix;
   const big = (n, of) => h("div", { class: `big-num${n > 0 ? " late" : ""}` }, fmtInt(n), h("span", { class: "of" }, ` of ${fmtInt(of)} late`));
-  const rows = [h("div", {}, h("div", { class: "row-head" }, "Where the time went"),
-    h("p", {}, `${fmtInt(b.queries_late)} of ${fmtInt(b.queries)} map queries waited more than ${fmtMs(b.query_budget_us, 1)}, up to ${fmtMs(b.query_worst_us)}. Those waits explain ${fmtInt(b.explained)} of the ${fmtInt(b.late)} late frames.`))];
-  if (f) rows.push(h("div", {}, h("div", { class: "row-head" }, `With a second map-server thread: ${fmtInt(f.late)} of ${fmtInt(f.frames)} late`, verdictChip(f.verdict || "Unconfirmed")),
-    h("p", {}, `The brake ECU agrees: ${fmtInt(f.ecu_late)} of ${fmtInt(f.ecu_frames)}. A live comparison of two runs, so not a verdict until replay supports this system.`)));
+  const why = [h("p", {}, `Where the time went: ${fmtInt(b.queries_late)} of ${fmtInt(b.queries)} map queries waited more than ${fmtMs(b.query_budget_us, 1)}, up to ${fmtMs(b.query_worst_us)}. Those waits explain ${fmtInt(b.explained)} of the ${fmtInt(b.late)} late frames.`)];
+  if (f) why.push(h("p", {}, `With the second thread the brake ECU agrees: ${fmtInt(f.ecu_late)} of ${fmtInt(f.ecu_frames)}. A live comparison of two runs, so not a verdict until replay supports this system.`));
   const links = [...(b.evidence || []), ...((f && f.evidence) || [])].map((e) => h("a", { href: evidenceHref(e), rel: "noopener" }, e));
   const lab = state.runs.has(b.run) ? labHref(f && state.runs.has(f.run) ? { run: b.run, compare: f.run } : { run: b.run }, "tail") : null;
   if (lab) links.push(h("a", { href: lab }, "Open in lab"));
+  const was = box.querySelector("details.more");
+  const more = h("details", { class: "more" }, h("summary", {}, "Details and evidence"), ...why, h("div", { class: "ev-links" }, links));
+  if (was && was.open) more.open = true;
   box.replaceChildren(h("div", { class: "panel" },
-    h("div", { class: "match" },
-      h("div", {}, h("p", { class: "kicker" }, "DeadlineLab, from outside"), big(b.late, b.frames),
-        h("p", { class: "note", style: "margin-top:4px" }, `frames over the ${fmtMs(b.budget_us, 0)} budget; worst ${fmtMs(b.worst_us)}`)),
-      h("div", {}, h("p", { class: "kicker" }, "The brake ECU's own count"), big(b.ecu_late, b.ecu_frames),
-        h("p", { class: "note", style: "margin-top:4px" }, `kept by the program itself; worst ${fmtMs(b.ecu_worst_us)}`))),
-    h("div", { class: "second-rows" }, rows),
-    h("div", { class: "ev-links" }, links)));
+    h("div", { class: "match eq" },
+      h("div", {}, h("p", { class: "kicker" }, "DeadlineLab, from outside"), big(b.late, b.frames)),
+      h("div", { class: "eq-sign", "aria-label": "equals" }, "="),
+      h("div", {}, h("p", { class: "kicker" }, "The brake ECU's own count"), big(b.ecu_late, b.ecu_frames))),
+    f ? h("div", { class: "second-fix" }, "With a second map-server thread:", h("span", { class: f.late ? "" : "ok" }, `${fmtInt(f.late)} of ${fmtInt(f.frames)} late`), verdictChip(f.verdict || "Unconfirmed")) : null,
+    more));
 }
 
 /* A <details> keeps its open state across the page's regular re-renders. */
@@ -2515,6 +2643,7 @@ function renderHome() {
     ". A deadline file is a few lines: where a response starts, where it ends, and its budget.");
 
   renderProof();
+  renderRare();
   renderLedger();
   renderSecond();
   const lock = state.ledger && state.ledger.steps.find((s) => s.id === "lock");
@@ -2526,7 +2655,7 @@ function renderHome() {
   // Pipeline
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
-  $("#pipeline-note").textContent = "Every step has run on a QNX 8.0 target. Its result is in the table below. Replay for any recorded system comes next.";
+  $("#pipeline-note").textContent = "Replay for any recorded system comes next.";
 
   // Every measured run, folded away: the evidence above is the summary.
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));
