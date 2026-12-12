@@ -1,0 +1,118 @@
+A readable view of evidence/io/io.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/io/io.dlr --events 80
+  dlab deadlines --suggest evidence/io/io.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+QNX I/O messages (sys/iomsg.h): 0x0100 connect, 0x0101 read, 0x0102 write, 0x0116 close; each named by the device its descriptor was opened on.
+
+Recording posix-io dd: 8670 events, 0 trials marked
+  dd-disk                8136 events  dropped 0  gaps 0  over 93 ms  (open 2, send 4067, send_done 4067)
+  dd-serial               534 events  dropped 0  gaps 0  over 194 ms  (open 2, send 266, send_done 266)
+Complete: no drops, no gaps.
+
+First 80 of 8,670 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  dd-disk               1  send      0x0100     49  connect fd 0x40000000
+       0.005  dd-disk               1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.006  dd-disk               1  send      0x0100     41  connect fd 3
+       0.025  dd-disk               1  send_done      -   1556  reply on connection 3, status 0
+       0.026  dd-disk               1  open           -      8  open /dev/hd0 (fd 3)
+       0.027  dd-disk               1  send      0x0100     50  connect fd 0x40000000
+       0.052  dd-disk               1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.053  dd-disk               1  send      0x0100     41  connect fd 4
+       0.076  dd-disk               1  send_done      -   1556  reply on connection 4, status 0
+       0.076  dd-disk               1  open           -      9  open /dev/null (fd 4)
+       0.078  dd-disk               1  send      0x0101     16  read /dev/hd0
+       0.600  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       0.601  dd-disk               1  send      0x0102   4112  write /dev/null
+       0.606  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       0.607  dd-disk               1  send      0x0101     16  read /dev/hd0
+       1.170  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       1.171  dd-disk               1  send      0x0102   4112  write /dev/null
+       1.178  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       1.179  dd-disk               1  send      0x0101     16  read /dev/hd0
+       1.668  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       1.670  dd-disk               1  send      0x0102   4112  write /dev/null
+       1.675  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       1.676  dd-disk               1  send      0x0101     16  read /dev/hd0
+       1.701  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       1.702  dd-disk               1  send      0x0102   4112  write /dev/null
+       1.705  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       1.705  dd-disk               1  send      0x0101     16  read /dev/hd0
+       6.202  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       6.204  dd-disk               1  send      0x0102   4112  write /dev/null
+       6.210  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       6.210  dd-disk               1  send      0x0101     16  read /dev/hd0
+       6.247  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       6.248  dd-disk               1  send      0x0102   4112  write /dev/null
+       6.251  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       6.252  dd-disk               1  send      0x0101     16  read /dev/hd0
+       6.258  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       6.259  dd-disk               1  send      0x0102   4112  write /dev/null
+       6.262  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       6.262  dd-disk               1  send      0x0101     16  read /dev/hd0
+       6.268  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       6.268  dd-disk               1  send      0x0102   4112  write /dev/null
+       6.271  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       6.272  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.593  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.596  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.610  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.611  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.631  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.631  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.639  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.639  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.653  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.654  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.660  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.661  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.674  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.675  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.681  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.682  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.695  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.696  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.702  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.703  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.716  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.716  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.723  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.724  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.737  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.737  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.744  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.744  dd-disk               1  send      0x0101     16  read /dev/hd0
+       7.758  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       7.758  dd-disk               1  send      0x0102   4112  write /dev/null
+       7.765  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       7.765  dd-disk               1  send      0x0101     16  read /dev/hd0
+       8.876  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+       8.879  dd-disk               1  send      0x0102   4112  write /dev/null
+       8.893  dd-disk               1  send_done      -      0  reply from /dev/null on connection 4, status 4096
+       8.894  dd-disk               1  send      0x0101     16  read /dev/hd0
+       8.914  dd-disk               1  send_done      -   4096  reply from /dev/hd0 on connection 3, status 4096
+
+Message flows in io.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  dd-disk                  send       0x0101     2000     16  read /dev/hd0
+  dd-disk                  send       0x0102     2000     48  write /dev/null
+  dd-serial                send       0x0101      100     16  read /dev/zero
+  dd-serial                send       0x0102      100     48  write /dev/ser1
+  dd-disk                  send       0x0102       63     23  write fd 2
+  dd-serial                send       0x0102       62     21  write fd 2
+  dd-disk                  send       0x0100        2     48  connect
+  dd-serial                send       0x0100        2     48  connect
+  dd-disk                  open            -        1      8  open /dev/hd0
+  dd-disk                  open            -        1      9  open /dev/null
+  dd-disk                  send       0x0100        1     41  connect fd 3
+  dd-disk                  send       0x0100        1     41  connect fd 4
+  dd-serial                open            -        1      9  open /dev/ser1
+  dd-serial                open            -        1      9  open /dev/zero
+  dd-serial                send       0x0100        1     41  connect fd 3
+  dd-serial                send       0x0100        1     41  connect fd 4
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

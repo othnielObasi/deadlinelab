@@ -2,7 +2,9 @@
 
 This folder proves that DeadlineLab builds for and runs on QNX 8.0. It is committed with the code, because the hackathon requires the repository to show that the project genuinely builds for or runs on QNX 8.0.
 
-Only files produced on a real QNX 8.0 target belong here. Copy them as they are, and never edit them.
+**Reading a recording.** A `.dlr` recording is one JSON line per message, with its first bytes in hex: tens of thousands of lines, more than GitHub will show. Beside each is a readable view, `<recording>.dlr.txt`, made by `scripts/readable-recordings.py` with `dlab inspect-recording --events 80` and `dlab deadlines --suggest`; `make check` fails if a view no longer matches its recording.
+
+Only files produced on a real QNX 8.0 target belong here, apart from the readable views made from them. Copy them as they are, and never edit them.
 
 | File | How to make it | Gate |
 | --- | --- | --- |

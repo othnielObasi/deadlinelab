@@ -185,6 +185,12 @@ elif quiet "${DLAB[@]}" ledger evidence --locks locks -o "$WORK/ledger-qnx.json"
 else
     fail "evidence ledger does not add up"; last_lines
 fi
+# Each recording has a readable view beside it (<recording>.dlr.txt), made by dlab from it.
+if quiet "$PY" scripts/readable-recordings.py --check; then
+    pass "readable views of the recordings in evidence/ match the recordings"
+else
+    fail "a readable view in evidence/ does not match its recording" "run: python3 scripts/readable-recordings.py"; last_lines
+fi
 
 # ---------------------------------------------------------------- Gate 5
 gate "Gate 5: builds for QNX 8.0"

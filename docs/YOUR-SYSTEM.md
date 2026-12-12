@@ -56,6 +56,8 @@ Copy the file to your computer and check it is complete:
 dlab inspect-recording my-run.dlr        # must say: Complete
 ```
 
+To read what it holds, add `--events 40`: the first 40 events in plain words, such as `read /dev/can0` or `message on connection 3`, with their times.
+
 ## 2. See what is in it
 
 ```sh

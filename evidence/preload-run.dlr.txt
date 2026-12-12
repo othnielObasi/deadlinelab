@@ -1,0 +1,121 @@
+A readable view of evidence/preload-run.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/preload-run.dlr --events 80
+  dlab deadlines --suggest evidence/preload-run.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+Message types (target/include/dlab_common.h): 0x1001 stop signal, estop-sensor -> estop-controller; 0x1002 log call, estop-controller -> log-server; 0x1003 stop command, estop-controller -> estop-actuator. 0x0101 and 0x0116 are QNX's own _IO_READ and _IO_CLOSE (sys/iomsg.h).
+
+Recording preload-estop-fixed: 120032 events, 0 trials marked
+  estop-actuator        20006 events  dropped 0  gaps 0  over 100207 ms  (receive 10001, reply 10001, send 2, send_done 2)
+  estop-controller      60016 events  dropped 0  gaps 0  over 100100 ms  (receive 10001, reply 10001, send 20007, send_done 20007)
+  estop-sensor          20006 events  dropped 0  gaps 0  over 100091 ms  (send 10003, send_done 10003)
+  log-server            20004 events  dropped 0  gaps 0  over 100130 ms  (receive 10001, reply 10001, send 1, send_done 1)
+Complete: no drops, no gaps.
+
+First 80 of 120,032 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  log-server            1  send      0x0116      4  close fd 3
+       0.033  log-server            1  send_done      -      0  reply on connection 3, status 0
+      30.037  estop-controller      1  send      0x0116      4  close fd 3
+      30.048  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+      30.327  estop-controller      1  send      0x0101     16  read fd 3
+      30.338  estop-controller      1  send_done      -   1024  reply on connection 3, status 10
+      30.345  estop-controller      1  send      0x0116      4  close fd 3
+      30.374  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+      30.499  estop-actuator        1  send      0x0116      4  close fd 3
+      30.516  estop-actuator        1  send_done      -      0  reply on connection 3, status 0
+      30.523  estop-controller      1  send      0x0101     16  read fd 3
+      30.533  estop-controller      1  send_done      -   1024  reply on connection 3, status 10
+      30.537  estop-controller      1  send      0x0116      4  close fd 3
+      30.548  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+      38.556  estop-sensor          1  send      0x0101     16  read fd 3
+      38.567  estop-sensor          1  send_done      -   1024  reply on connection 3, status 10
+      38.573  estop-sensor          1  send      0x0116      4  close fd 3
+      38.589  estop-sensor          1  send_done      -      0  reply on connection 3, status 0
+     139.420  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     139.436  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     139.438  estop-controller      1  reply          -      0  replied, rcvid 0x4000000100000001
+     139.441  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     139.446  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     139.457  log-server            1  receive   0x1002     16  message received, rcvid 1
+     139.660  log-server            1  reply          -      0  replied, rcvid 0x4000000100000001
+     139.664  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     139.964  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     139.970  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     139.971  estop-actuator        1  reply          -      0  replied, rcvid 0x4000000100000001
+     139.976  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     149.422  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     149.438  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     149.440  estop-controller      1  reply          -      0  replied, rcvid 0x4001000100000001
+     149.443  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     149.448  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     149.458  log-server            1  receive   0x1002     16  message received, rcvid 1
+     149.659  log-server            1  reply          -      0  replied, rcvid 0x4001000100000001
+     149.663  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     149.963  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     149.969  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     149.970  estop-actuator        1  reply          -      0  replied, rcvid 0x4001000100000001
+     149.975  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     159.453  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     159.469  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     159.471  estop-controller      1  reply          -      0  replied, rcvid 0x4002000100000001
+     159.474  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     159.479  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     159.488  log-server            1  receive   0x1002     16  message received, rcvid 1
+     159.690  log-server            1  reply          -      0  replied, rcvid 0x4002000100000001
+     159.694  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     159.994  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     160.000  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     160.002  estop-actuator        1  reply          -      0  replied, rcvid 0x4002000100000001
+     160.006  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     169.418  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     169.434  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     169.436  estop-controller      1  reply          -      0  replied, rcvid 0x4003000100000001
+     169.439  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     169.444  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     169.454  log-server            1  receive   0x1002     16  message received, rcvid 1
+     169.655  log-server            1  reply          -      0  replied, rcvid 0x4003000100000001
+     169.659  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     169.960  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     169.965  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     169.967  estop-actuator        1  reply          -      0  replied, rcvid 0x4003000100000001
+     169.972  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     179.469  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     179.486  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     179.488  estop-controller      1  reply          -      0  replied, rcvid 0x4004000100000001
+     179.491  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     179.495  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     179.512  log-server            1  receive   0x1002     16  message received, rcvid 1
+     179.714  log-server            1  reply          -      0  replied, rcvid 0x4004000100000001
+     179.718  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     180.018  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     180.023  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     180.025  estop-actuator        1  reply          -      0  replied, rcvid 0x4004000100000001
+     180.030  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     189.509  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     189.525  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+
+Message flows in preload-run.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  estop-actuator           receive    0x1003    10000     16
+  estop-controller         receive    0x1001    10000     16
+  estop-controller         send       0x1002    10000     16
+  estop-controller         send       0x1003    10000     16
+  estop-sensor             send       0x1001    10000     16
+  log-server               receive    0x1002    10000     16
+  estop-controller         send       0x0116        3      4  close fd 3
+  estop-actuator           send       0x0116        2      4  close fd 3
+  estop-controller         send       0x10ff        2     16
+  estop-controller         send       0x0101        2     16  read fd 3
+  estop-actuator           receive    0x10ff        1     16
+  estop-controller         receive    0x10ff        1     16
+  estop-sensor             send       0x10ff        1     16
+  estop-sensor             send       0x0116        1      4  close fd 3
+  estop-sensor             send       0x0101        1     16  read fd 3
+  log-server               receive    0x10ff        1     16
+  log-server               send       0x0116        1      4  close fd 3
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

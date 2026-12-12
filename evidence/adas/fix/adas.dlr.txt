@@ -1,0 +1,132 @@
+A readable view of evidence/adas/fix/adas.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/adas/fix/adas.dlr --events 80
+  dlab deadlines --suggest evidence/adas/fix/adas.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+Message types (examples/adas-pipeline/adas.h): 0x0201 frame, camera -> perception; 0x0202 objects, perception -> planner; 0x0203 brake command, planner -> brake-ecu; 0x0301 map query, planner -> map-server; 0x0302 map-tile update, hmi -> map-server.
+
+Recording adas-pipeline map-threads=2: 15044 events, 0 trials marked
+  brake-ecu              1812 events  dropped 0  gaps 0  over 29970 ms  (receive 901, reply 901, send 5, send_done 5)
+  camera                 1850 events  dropped 0  gaps 0  over 30004 ms  (send 925, send_done 925)
+  hmi                     282 events  dropped 0  gaps 0  over 30009 ms  (send 141, send_done 141)
+  map-server             2078 events  dropped 0  gaps 0  over 29968 ms  (receive 1039, reply 1039)
+  perception             3608 events  dropped 0  gaps 0  over 30008 ms  (receive 901, reply 901, send 903, send_done 903)
+  planner                5414 events  dropped 0  gaps 0  over 30010 ms  (receive 901, reply 901, send 1806, send_done 1806)
+Complete: no drops, no gaps.
+
+First 80 of 15,044 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  planner               1  send      0x0100     65  connect fd 0x40000000
+       0.004  planner               1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.004  planner               1  send      0x0100     64  connect fd 0x40000002
+       0.007  planner               1  send_done      -   1556  reply on connection 0x40000002, status 0x80100000
+       0.009  planner               1  send      0x0100     67  connect fd 0x40000000
+       0.012  planner               1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.012  planner               1  send      0x0100     66  connect fd 0x40000003
+       0.014  planner               1  send_done      -   1556  reply on connection 0x40000003, status 0x80100000
+       1.757  perception            1  send      0x0100     69  connect fd 0x40000000
+       1.768  perception            1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       1.770  perception            1  send      0x0100     68  connect fd 0x40000002
+       1.774  perception            1  send_done      -   1556  reply on connection 0x40000002, status 0x80100000
+       3.783  hmi                   1  send      0x0100     65  connect fd 0x40000000
+       3.790  hmi                   1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       3.791  hmi                   1  send      0x0100     64  connect fd 0x40000001
+       3.794  hmi                   1  send_done      -   1556  reply on connection 0x40000001, status 0x80100000
+       4.586  camera                1  send      0x0100     72  connect fd 0x40000000
+       4.590  camera                1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       4.591  camera                1  send      0x0100     71  connect fd 0x40000001
+       4.594  camera                1  send_done      -   1556  reply on connection 0x40000001, status 0x80100000
+      38.711  camera                1  send      0x0201     48  message on connection 0x40000001
+      38.715  perception            1  receive   0x0201     48  message received, rcvid 1
+      38.716  perception            1  reply          -      0  replied, rcvid 0x4000000100000001
+      41.716  perception            1  send      0x0202     16  message on connection 0x40000002
+      41.720  planner               1  receive   0x0202     16  message received, rcvid 1
+      41.721  planner               1  reply          -      0  replied, rcvid 0x4000000100000001
+      41.722  planner               1  send      0x0301     16  message on connection 0x40000002
+      41.735  camera                1  send_done      -      0  reply on connection 0x40000001, status 0
+      41.738  perception            1  send_done      -      0  reply on connection 0x40000002, status 0
+      41.756  map-server            2  receive   0x0301     16  message received, rcvid 1
+      41.958  map-server            2  reply          -     12  replied, rcvid 0x4000000100000001
+      42.026  planner               1  send_done      -     12  reply on connection 0x40000002, status 0
+      43.027  planner               1  send      0x0203     16  message on connection 0x40000003
+      43.032  brake-ecu             1  receive   0x0203     16  message received, rcvid 1
+      43.033  brake-ecu             1  reply          -      0  replied, rcvid 0x4000000100000001
+      43.035  planner               1  send_done      -      0  reply on connection 0x40000003, status 0
+      71.756  camera                1  send      0x0201     48  message on connection 0x40000001
+      71.759  perception            1  receive   0x0201     48  message received, rcvid 1
+      71.760  perception            1  reply          -      0  replied, rcvid 0x4001000100000001
+      74.761  perception            1  send      0x0202     16  message on connection 0x40000002
+      74.764  planner               1  receive   0x0202     16  message received, rcvid 1
+      74.764  planner               1  reply          -      0  replied, rcvid 0x4001000100000001
+      74.765  planner               1  send      0x0301     16  message on connection 0x40000002
+      74.778  camera                1  send_done      -      0  reply on connection 0x40000001, status 0
+      74.782  perception            1  send_done      -      0  reply on connection 0x40000002, status 0
+      74.809  map-server            2  receive   0x0301     16  message received, rcvid 1
+      75.010  map-server            2  reply          -     12  replied, rcvid 0x4001000100000001
+      75.066  planner               1  send_done      -     12  reply on connection 0x40000002, status 0
+      76.067  planner               1  send      0x0203     16  message on connection 0x40000003
+      76.070  brake-ecu             1  receive   0x0203     16  message received, rcvid 1
+      76.070  brake-ecu             1  reply          -      0  replied, rcvid 0x4001000100000001
+      76.072  planner               1  send_done      -      0  reply on connection 0x40000003, status 0
+     104.765  camera                1  send      0x0201     48  message on connection 0x40000001
+     104.769  perception            1  receive   0x0201     48  message received, rcvid 1
+     104.770  perception            1  reply          -      0  replied, rcvid 0x4002000100000001
+     107.770  perception            1  send      0x0202     16  message on connection 0x40000002
+     107.773  planner               1  receive   0x0202     16  message received, rcvid 1
+     107.774  planner               1  reply          -      0  replied, rcvid 0x4002000100000001
+     107.774  planner               1  send      0x0301     16  message on connection 0x40000002
+     107.788  camera                1  send_done      -      0  reply on connection 0x40000001, status 0
+     107.792  perception            1  send_done      -      0  reply on connection 0x40000002, status 0
+     107.819  map-server            2  receive   0x0301     16  message received, rcvid 1
+     108.020  map-server            2  reply          -     12  replied, rcvid 0x4002000100000001
+     108.079  planner               1  send_done      -     12  reply on connection 0x40000002, status 0
+     109.079  planner               1  send      0x0203     16  message on connection 0x40000003
+     109.083  brake-ecu             1  receive   0x0203     16  message received, rcvid 1
+     109.084  brake-ecu             1  reply          -      0  replied, rcvid 0x4002000100000001
+     109.085  planner               1  send_done      -      0  reply on connection 0x40000003, status 0
+     138.749  camera                1  send      0x0201     48  message on connection 0x40000001
+     138.753  perception            1  receive   0x0201     48  message received, rcvid 1
+     138.753  perception            1  reply          -      0  replied, rcvid 0x4003000100000001
+     141.754  perception            1  send      0x0202     16  message on connection 0x40000002
+     141.756  planner               1  receive   0x0202     16  message received, rcvid 1
+     141.757  planner               1  reply          -      0  replied, rcvid 0x4003000100000001
+     141.757  planner               1  send      0x0301     16  message on connection 0x40000002
+     141.769  camera                1  send_done      -      0  reply on connection 0x40000001, status 0
+     141.773  perception            1  send_done      -      0  reply on connection 0x40000002, status 0
+     141.801  map-server            2  receive   0x0301     16  message received, rcvid 1
+     142.002  map-server            2  reply          -     12  replied, rcvid 0x4003000100000001
+     142.082  planner               1  send_done      -     12  reply on connection 0x40000002, status 0
+
+Message flows in adas.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  brake-ecu                receive    0x0203      900     16
+  camera                   send       0x0201      900     48
+  map-server               receive    0x0301      900     16
+  perception               receive    0x0201      900     48
+  perception               send       0x0202      900     16
+  planner                  receive    0x0202      900     16
+  planner                  send       0x0301      900     16
+  planner                  send       0x0203      900     16
+  hmi                      send       0x0302      139     16
+  map-server               receive    0x0302      138     16
+  camera                   send       0x0102       22     19  write fd 2
+  planner                  send       0x0100        4     48  connect
+  camera                   send       0x0100        2     48  connect
+  hmi                      send       0x0100        2     48  connect
+  perception               send       0x0100        2     48  connect
+  planner                  send       0x02ff        2     16
+  brake-ecu                receive    0x02ff        1     16
+  brake-ecu                send       0x0116        1      4  close fd 3
+  brake-ecu                send       0x0100        1     48  connect
+  brake-ecu                send       0x0100        1     48  connect fd 3
+  brake-ecu                send       0x0102        1     48  write fd 2
+  brake-ecu                send       0x0102        1     48  write fd 3
+  camera                   send       0x02ff        1     16
+  map-server               receive    0x02ff        1     16
+  perception               receive    0x02ff        1     16
+  ... and 2 more (--limit)
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

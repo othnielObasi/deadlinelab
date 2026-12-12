@@ -235,6 +235,10 @@ def cmd_inspect_recording(args: argparse.Namespace) -> int:
         print("Incomplete:")
         for p in report.problems:
             print(f"  - {p}")
+    if getattr(args, "events", 0):
+        from .recording import event_lines
+        print()
+        print("\n".join(event_lines(rec, args.events)))
     return 0 if report.complete else 1
 
 
@@ -641,6 +645,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("inspect-recording", help="check a recording for drops and gaps")
     p.add_argument("recording", help="recording-<mode>.dlr from the target")
+    p.add_argument("--events", type=int, default=0, metavar="N",
+                   help="also print the first N events, one per line, in time order")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_inspect_recording)
 

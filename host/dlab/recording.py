@@ -112,6 +112,47 @@ def open_path(ev: Event) -> str:
     return ("..." + kept) if ev.full_length > len(ev.payload) else kept
 
 
+def _num(n: int) -> str:
+    """Small numbers as they are; flag-like ones (QNX side-channel connections, error codes) in hex."""
+    if n < 0:
+        return f"0x{n & 0xFFFFFFFF:x}"
+    return f"0x{n:x}" if n >= 0x40000000 else str(n)
+
+
+def describe(ev: Event) -> str:
+    """One event in words: an I/O call by its device, a message by its connection, a reply."""
+    if ev.kind == "open":
+        return f"open {ev.path or open_path(ev)} (fd {ev.id})"
+    if ev.kind == "send":
+        if ev.io:
+            return f"{ev.io} {ev.path}" if ev.path else f"{ev.io} fd {_num(ev.id)}"
+        return f"message on connection {_num(ev.id)}"
+    if ev.kind == "send_done":
+        return f"reply{' from ' + ev.path if ev.path else ''} on connection {_num(ev.id)}, status {_num(ev.status)}"
+    if ev.kind == "receive":
+        return f"message received, rcvid {_num(ev.id)}"
+    if ev.kind == "reply":
+        return f"replied, rcvid {_num(ev.id)}"
+    if ev.kind == "pulse":
+        return f"pulse on connection {_num(ev.id)}"
+    return f"mark {ev.id}"
+
+
+def event_lines(rec: "Recording", n: int) -> list[str]:
+    """The first n events in time order, as plain lines (times in ms from the first event)."""
+    cps = float(rec.meta.get("cycles_per_sec") or 1e9)
+    events = sorted(rec.events, key=lambda e: (e.t, e.component, e.seq))
+    shown = events[:max(0, n)]
+    t0 = events[0].t if events else 0
+    lines = [f"First {len(shown):,} of {len(events):,} events, in time order (ms from the first event):",
+             f"  {'time ms':>10}  {'component':18} {'tid':>4}  {'event':9} {'type':>6} {'bytes':>6}  what"]
+    for e in shown:
+        kind = f"0x{e.type:04x}" if e.type is not None and e.kind in ("send", "receive", "mark") else "-"
+        lines.append(f"  {(e.t - t0) / cps * 1000:>10.3f}  {e.component[:18]:18} {e.tid:>4}  {e.kind:9} {kind:>6} "
+                     f"{e.full_length:>6}  {describe(e)}")
+    return lines
+
+
 def label_paths(events: list[Event]) -> None:
     """Name each message sent on a file descriptor by what that descriptor was opened on.
 
