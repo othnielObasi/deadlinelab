@@ -166,6 +166,7 @@ static void print_schedule(const dlab_plan_t *p)
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     const char *planpath = dlab_arg(argc, argv, "--plan", NULL);
     const char *logpath  = dlab_arg(argc, argv, "--log", DLAB_DIR "/replay-log.jsonl");
     int cpu              = DLAB_ARG_CPU();

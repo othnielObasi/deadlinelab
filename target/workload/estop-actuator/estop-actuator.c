@@ -21,6 +21,7 @@ typedef struct {
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     int priority        = DLAB_ARG_RANGE("--priority", "40", 1, 254);
     int cpu             = DLAB_ARG_CPU();
     int deadline_us     = DLAB_ARG_RANGE("--deadline-us", "5000", 1, 100000000);

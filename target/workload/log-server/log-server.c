@@ -17,6 +17,7 @@
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     int priority = DLAB_ARG_RANGE("--priority", "10", 1, 254);
     int cpu      = DLAB_ARG_CPU();
     int work_us  = DLAB_ARG_RANGE("--work-us", "200", 0, 1000000);

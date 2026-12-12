@@ -161,6 +161,7 @@ static void scan_rings(source_t *src, int *nsrc, int remove_stale, int *full_war
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     const char *list    = dlab_arg(argc, argv, "--components", "");
     const char *outpath = dlab_arg(argc, argv, "--out", DLAB_DIR "/recording.dlr");
     const char *label   = dlab_arg(argc, argv, "--label", "unlabelled");

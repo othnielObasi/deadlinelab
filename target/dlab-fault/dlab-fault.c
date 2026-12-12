@@ -41,6 +41,7 @@ static uint64_t rng_next(void)
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     int priority        = DLAB_ARG_RANGE("--priority", "30", 1, 254);
     int cpu             = DLAB_ARG_CPU();
     int period_ms       = DLAB_ARG_RANGE("--period-ms", "10", 1, 10000);

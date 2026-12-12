@@ -13,6 +13,7 @@
 
 int main(int argc, char **argv)
 {
+    setvbuf(stderr, NULL, _IOLBF, 0);   /* whole lines: QNX writes unbuffered stderr in pieces */
     int trials    = DLAB_ARG_RANGE("--trials", "10000", 1, 10000000);
     int period_ms = DLAB_ARG_RANGE("--period-ms", "10", 1, 10000);
     int priority  = DLAB_ARG_RANGE("--priority", "45", 1, 254);
