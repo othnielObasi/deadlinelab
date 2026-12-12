@@ -335,7 +335,8 @@ def _real_drivers(led: "_Ledger") -> None:
                     f"{d.misses} over {disk.deadline.budget_us / 1000:g} ms",
              detail=detail,
              numbers={"reads": d.trials, "late": d.misses, "budget_us": disk.deadline.budget_us,
-                      "p50_us": round(d.p50_us, 1), "worst_us": round(d.max_us, 1)},
+                      "p50_us": round(d.p50_us, 1), "worst_us": round(d.max_us, 1),
+                      "clock": [{"own_s": round(own / 1000, 3), "recorded_ms": round(span, 1)} for own, span in clocks]},
              evidence=["io/"])
 
 

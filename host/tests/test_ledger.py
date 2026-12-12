@@ -21,6 +21,10 @@ def test_the_repository_evidence_gives_every_step_and_adds_up():
     steps = {s["id"]: s for s in led["steps"]}
     assert list(steps) == ["measure", "replay", "shrink", "prove", "reject", "lock", "second-system", "real-drivers"]
     assert steps["real-drivers"]["numbers"]["reads"] == 2000
+    # dd's own clock against the recording, as numbers the overview can show (disk copy, serial copy)
+    clock = steps["real-drivers"]["numbers"]["clock"]
+    assert [c["own_s"] for c in clock] == [0.093, 0.194]
+    assert all(-0.5 <= c["own_s"] * 1000 - c["recorded_ms"] <= 2.0 for c in clock)
     assert steps["replay"]["verdict"] == "Reproduced"
     assert steps["shrink"]["verdict"] == "Minimal cause confirmed"
     assert steps["prove"]["verdict"] == "Fix accepted"

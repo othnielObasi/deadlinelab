@@ -460,6 +460,14 @@ h3 { font-size: 16px; font-weight: 650; font-stretch: 106%; margin: 0 0 6px; lin
 .parts pre.cmd { margin-top: auto; }
 .part-where { font-size: 12.5px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
 .uses-title { margin: 26px 0 12px; font-size: 19px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.checks > li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 14px 16px 12px; display: flex; flex-direction: column; }
+.checks h4 { margin: 0 0 6px; font-size: 15.5px; display: flex; gap: 8px; align-items: baseline; }
+.checks h4::before { content: "\2713"; color: var(--good); font-weight: 700; }
+.checks .how { margin: 0 0 6px; color: var(--ink-3); font-size: 13.5px; }
+.checks .got { margin: 0 0 10px; font-size: 15px; }
+.checks .got b { font-weight: 680; }
+.checks a.ev { margin-top: auto; font-size: 13px; color: var(--ink-2); }
 .uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .uses > li { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 14px 16px; display: flex; flex-direction: column; }
 .uses h4 { margin: 0 0 6px; font-size: 16px; }
@@ -705,6 +713,13 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <p class="lede">Recomputed from the files measured on the QNX target, as <code>make check</code> does. Open a result for its evidence.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
+  </section>
+
+  <section id="checks" aria-labelledby="h-checks">
+    <div class="section-head"><h2 id="h-checks">How we know it works</h2></div>
+    <p class="lede" style="margin-bottom:16px">Checked against answers it was not given, against counts the systems keep themselves, and against failures made on purpose.</p>
+    <ul class="checks" id="checks-list"></ul>
+    <p class="note" id="checks-limits">Limits: every number comes from a QNX 8.0 target in QEMU, not hardware. Replay, shrink and the evidence gate run on the e-stop scenario so far; recording and measuring have run on two systems and on QNX's own dd.</p>
   </section>
 
   <section id="second" aria-labelledby="h-second">
@@ -2575,6 +2590,52 @@ function renderLedger() {
   })));
 }
 
+/* How we know it works: each check from the ledger or the loaded runs, shown only when its data is here. */
+function renderChecks() {
+  const L = state.ledger, box = $("#checks-list"), sec = $("#checks");
+  if (!L) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const step = (id) => L.steps.find((x) => x.id === id);
+  const n = (id) => (step(id) || {}).numbers || {};
+  const items = [];
+  const add = (title, how, got, ev) => items.push({ title, how, got, ev });
+  const b = (t) => h("b", {}, t);
+  const sh = n("shrink");
+  if ("causes" in sh) add("A known answer", "The e-stop bug was planted on purpose; shrink was not told what it was.",
+    ["It named exactly the ", b(`${fmtInt(sh.causes)} planted events`), `, out of ${fmtInt(sh.recorded_events)} recorded, in ${fmtInt(sh.experiments)} experiments on the target.`],
+    evidenceHref("minimal-fixed.json"));
+  const S = L.second_system;
+  if (S && S.bug) add("An independent count", "The ADAS brake ECU counts its own late frames.",
+    ["From outside, DeadlineLab counted ", b(`${fmtInt(S.bug.late)} of ${fmtInt(S.bug.frames)}`), "; the brake ECU counted ", b(fmtInt(S.bug.ecu_late)),
+     S.fix ? `. With the fix: ${fmtInt(S.fix.late)} and ${fmtInt(S.fix.ecu_late)}.` : "."], evidenceHref("adas/"));
+  const mine = state.runs.get("preload-estop"), own = state.runs.get("preload-fixed");
+  if (mine && own && isMeasured(mine) && isMeasured(own)) add("A second independent count", "The e-stop actuator writes its own results.",
+    ["Recorded from outside, DeadlineLab found ", b(`${fmtInt(mine.summary.misses)} late stops`), "; the actuator's own results: ", b(fmtInt(own.summary.misses)), "."],
+    evidenceHref("results-preload-estop.jsonl"));
+  const clock = n("real-drivers").clock;
+  if (Array.isArray(clock) && clock.length) add("The program's own clock", "QNX's own dd reports how long each copy took.",
+    ["dd said ", b(clock.map((c) => `${c.own_s.toFixed(3)} s`).join(" and ")), "; the recording shows ", b(clock.map((c) => `${c.recorded_ms.toFixed(1)} ms`).join(" and ")), "."],
+    evidenceHref("io/"));
+  const rp = n("replay");
+  if ("replays" in rp) add("Faithful replay", "A recorded late stop, replayed on the target.",
+    ["Late again in ", b(`${fmtInt(rp.late)} of ${fmtInt(rp.replays)}`), " replays, against a 95% target."], evidenceHref("results-replay-fixed.jsonl"));
+  const rj = n("reject");
+  if ("after" in rj) add("A wrong fix is turned down", "The obvious fix, raising the controller's priority.",
+    ["Still late in ", b(`${fmtInt(rj.after)} of ${fmtInt(rj.trials)}`), " replays: not accepted."], evidenceHref("gate-fix-controller-up.json"));
+  const lk = n("lock");
+  if ("broken_late" in lk) add("A regression is caught", "The lock, run on a build with the fix broken on purpose.",
+    ["It fails: late in ", b(`${fmtInt(lk.broken_late)} of ${fmtInt(lk.broken_replays)}`), " replays."], evidenceHref("lock-trial1839-log-after-stop/"));
+  const plain = state.runs.get((step("measure") || {}).run), rec = state.runs.get(L.lab && L.lab.run);
+  if (plain && rec && plain !== rec) add("Its own cost", "The same e-stop runs, with and without recording.",
+    ["Recording moved the typical stop from ", b(fmtMs(plain.summary.p50, 3)), " to ", b(fmtMs(rec.summary.p50, 3)), ", so recorded and unrecorded runs are never compared as equals."],
+    evidenceHref("results-fixed.jsonl"));
+  add("Recomputed, not trusted", "Every result on this page, from the raw files measured on QNX.",
+    [b("make check"), " recomputes each verdict and fails if a file claims more than its evidence; CI replays the lock on a QNX target on every push."],
+    `${LINKS.repo.replace(/\/$/, "")}/blob/main/.github/workflows/qnx-timing.yml`);
+  box.replaceChildren(...items.map((it) => h("li", {}, h("h4", {}, it.title), h("p", { class: "how" }, it.how),
+    h("p", { class: "got" }, ...it.got), h("a", { class: "ev", href: it.ev, rel: "noopener" }, "Evidence"))));
+}
+
 /* 10,000 stops as squares, in order; the late ones red. From the run the ledger measured. */
 function renderRare() {
   const L = state.ledger, step = L && L.steps.find((s) => s.id === "measure");
@@ -2649,6 +2710,7 @@ function renderHome() {
   renderProof();
   renderRare();
   renderLedger();
+  renderChecks();
   renderSecond();
   const lock = state.ledger && state.ledger.steps.find((s) => s.id === "lock");
   const n = lock && lock.numbers;
