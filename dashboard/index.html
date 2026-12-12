@@ -689,6 +689,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
         <p>This dashboard, live, or one HTML file to share, with no network requests.</p>
         <pre class="cmd"><code>dlab report runs/*.jsonl -o report.html</code></pre></li>
     </ol>
+    <p class="note" id="use-codelab"></p>
     <h3 class="uses-title">Use cases</h3>
     <ul class="uses">
       <li><h4>Find the rare late response</h4><p>Record your usual soak test. Every response over its budget, with its time.</p><span class="avail">Any QNX 8.0 system</span></li>
@@ -2447,7 +2448,7 @@ function renderGate() {
    ===================================================================== */
 
 /* Fill these in when they exist; empty links are simply not shown. */
-const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", codelab: "" };
+const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", codelab: "https://github.com/othnielObasi/deadlinelab/blob/main/docs/CODELAB.md" };
 
 /* Update as phases land. built | in-progress | planned */
 const PIPELINE = [
@@ -2640,6 +2641,8 @@ function renderHome() {
   for (const [key, text] of [["video", "Watch the demo"], ["repo", "Source code"], ["codelab", "Codelab"]]) {
     if (LINKS[key]) cta.append(h("a", { class: "button", href: LINKS[key], "data-ext": key, rel: "noopener" }, text));
   }
+  $("#use-codelab").replaceChildren(...(LINKS.codelab ? ["New to it? ", h("a", { href: LINKS.codelab, rel: "noopener" }, "The 35-minute codelab"),
+    " records QNX's own dd and a four-program pipeline on a QNX target, step by step."] : []));
   $("#start-guide").replaceChildren("Full guide: ", h("a", { href: `${LINKS.repo}/blob/main/docs/YOUR-SYSTEM.md`, rel: "noopener" }, "docs/YOUR-SYSTEM.md"),
     ". A deadline file is a few lines: where a response starts, where it ends, and its budget.");
 

@@ -30,7 +30,7 @@ What connects them: `.dlr` recordings, a `deadlines.toml` of a few lines, JSON r
 | Prove a fix before it ships | Replay the recorded failure with and without the fix, accept it only when the replays agree, then lock it as a test CI replays on every push | The e-stop scenario today; any system is [next](docs/NEXT-REPLAY-ANY-SYSTEM.md) |
 | Evidence for a safety case or a review | Every number names its evidence file and `make check` recomputes each verdict; one HTML report for an isolated lab | Any QNX 8.0 system |
 
-Step by step, on your own system: [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md).
+New to it? [The 35-minute codelab](docs/CODELAB.md) records QNX's own `dd` and a four-program pipeline on a QNX target, step by step, with the output you should see. On your own system: [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md).
 
 ## The one story
 

@@ -4,6 +4,8 @@ You have a QNX 8.0 system whose programs talk by message passing and to drivers 
 
 > **Status:** run on a QNX 8.0 target (QEMU) with two systems, recorded with no code changes: this repository's e-stop programs with their own recording off, and [an ADAS pipeline](../examples/adas-pipeline/README.md) written without any DeadlineLab code. Both times `libdlab_preload.so` and `dlab-recorder --all` recorded every message, and `dlab deadlines` found exactly the late responses that the programs counted themselves. QNX's own `dd`, also unmodified, was recorded reading the disk driver and writing a serial port: every call timed and named by its device, and `dd`'s own clock agreeing with the recording ([examples/posix-io](../examples/posix-io/README.md), [evidence/](../evidence/README.md)). Please report anything that differs on yours.
 
+First time? [The codelab](CODELAB.md) walks through recording and measuring two systems on a QNX target in about 35 minutes.
+
 What you need:
 - **On your computer:** QNX SDP 8.0 (to build the target side once with `make target`) and the `dlab` tool (`make host`, Python 3.11 or newer).
 - **A QNX 8.0 target you can reach over SSH.** An ordinary user is enough.
