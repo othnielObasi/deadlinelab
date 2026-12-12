@@ -1,14 +1,16 @@
 # DeadlineLab
 
-[![QNX timing](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml/badge.svg)](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml)
-
 **Your tests check *what* your software does. DeadlineLab checks *when*.**
 
-DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It captures a rare timing failure once, replays it on demand, shrinks it to the few events that cause it, and accepts a fix only when replayed evidence proves it.
+[![QNX timing](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml/badge.svg)](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml)
 
-**Pipeline:** record → replay → shrink → propose → prove → lock.
+DeadlineLab is a crash-test lab for real-time software on QNX 8.0. It records a rare late response with no code changes, replays it on demand, cuts it down to the events that cause it, and accepts a fix only when replays on the target prove it.
 
-> **Status: runs on QNX 8.0 (QEMU target).** Building with `qcc`, recording (with or without rebuilding your programs), deadline measurement, replay of the e-stop scenario, shrinking a late stop down to its causes, an AI diagnostician that proposes fixes, the evidence gate that accepts a fix only on replays, and a lock that replays the fixed failure on every push in CI have run on a QNX 8.0 target. A second system, an ADAS pipeline written without any DeadlineLab code, was measured from outside and gave the same late-frame count as its own brake ECU. QNX's own `dd`, unmodified, was recorded reading the disk driver and writing a serial port, with every call timed and named by its device. The results are [below](#what-it-showed-on-qnx-80). Replay for any system comes next: [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md). Every measured number in this repository comes from a QNX 8.0 target and names its evidence file.
+**[Live dashboard](https://deadlinelab.151-115-99-165.sslip.io)** · **[Codelab](docs/CODELAB.md)** · **[Use it on your system](docs/YOUR-SYSTEM.md)** · **[All results](docs/RESULTS.md)** · **[How it uses QNX](#how-it-uses-qnx)**
+
+[![The DeadlineLab overview: 100 of 100 replays brought a recorded late stop back, 2 of 14 recorded events were its cause, the fix took late replays from 1,000 to 0, and a second system's count matched its own, 43 = 43. Below, the recorded stop arriving 1.62 ms past its 5 ms deadline.](docs/img/overview.png)](https://deadlinelab.151-115-99-165.sslip.io)
+
+> **Status: runs on QNX 8.0 (QEMU target).** All six steps, record → replay → shrink → propose → prove → lock, have run on a QNX 8.0 target, and CI replays the locked fix there on every push. Recording and measuring work on any QNX 8.0 system; replay for any system comes next ([the design](docs/NEXT-REPLAY-ANY-SYSTEM.md)). Every number here names its evidence file.
 
 ## How you use it
 
@@ -25,6 +27,8 @@ sh dlab-record.sh -o run.dlr -- ./start-my-system.sh    # on the target: record,
 dlab deadlines deadlines.toml run.dlr -o runs            # on your computer: time every response
 dlab report runs/results-*.jsonl -o report.html          # one file to share (or: dlab serve --dir runs)
 ```
+
+[![The lab: every stop of a recorded run on QNX, the late ones in red past the 5 ms deadline, and any one replayed.](docs/img/lab.png)](https://deadlinelab.151-115-99-165.sslip.io/#lab)
 
 What connects them: `.dlr` recordings, a `deadlines.toml` of a few lines, JSON results, and exit codes (`dlab deadlines` exits with 3 when a response is late; `dlab lock-check` exits with 1 when a locked fix no longer holds). For a program that cannot be preloaded (linked statically), or to mark an event inside one program, there is one C header, `dlab_ipc.h`.
 
@@ -63,7 +67,7 @@ A robot arm must stop within 5 ms of an emergency signal. The arm in this reposi
 | **A second system** | An [ADAS pipeline](examples/adas-pipeline/README.md) with a different planted bug and no DeadlineLab code, recorded from outside: 43 of 900 frames late, the same count its brake ECU kept itself · [evidence](evidence/adas/bug) |
 | **Real drivers** | [QNX's own `dd`](examples/posix-io/README.md), unmodified: 2,000 reads from the disk driver timed one by one, 3 over 1 ms, worst 4,497.0 µs; each call named by its device. `dd`'s own clock agrees with the recording · [evidence](evidence/io) |
 
-All on a QNX 8.0 target in QEMU with KVM. Every measurement in full, with trial counts and overheads: [docs/RESULTS.md](docs/RESULTS.md).
+All on a QNX 8.0 target in QEMU with KVM ([setup](evidence/target.txt)). Every measurement in full, with trial counts and overheads: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## How we know it works
 
@@ -85,111 +89,52 @@ Limits: every number comes from a QNX 8.0 target in QEMU, not hardware. Replay, 
 
 ## Check the claims yourself
 
-On any computer, with no QNX needed:
-
 ```sh
-make check
+make check      # on any computer, no QNX needed
 ```
 
-This recomputes every verdict above from the raw files measured on QNX: the evidence gate's replays, the shrink experiments, the locks, the ADAS counts against the brake ECU's, and `dd`'s timings against its own clock. It fails if any file claims more than its evidence shows.
+This recomputes every verdict above from the raw files measured on QNX, and fails if any file claims more than its evidence shows.
 
-On a QNX 8.0 target, to replay the failure and its fix (about 20 seconds). Build with `make target`, then copy `target/bin/x86_64/*`, `scripts/run-estop.sh`, `scripts/replay-estop.sh`, `scripts/lock-check.sh` and `locks/*.plan.txt` to `/tmp/dlab-bin/` on the target. As root on the target:
+On a QNX 8.0 target, the locked failure replays in about 20 seconds: late in 20 of 20 replays without the fix, and in 0 of 200 with it. Build with `make target`, copy `target/bin/x86_64/*`, `scripts/run-estop.sh`, `scripts/replay-estop.sh`, `scripts/lock-check.sh` and `locks/*.plan.txt` to `/tmp/dlab-bin/`, then as root on the target:
 
 ```sh
 cd /tmp/dlab-bin && sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop
 ```
 
-Without the fix, the recorded stop is late in 20 of 20 replays; with it, in 0 of 200. CI does all of this on every push: [scripts/ci-qnx-lock.sh](scripts/ci-qnx-lock.sh).
+CI does the same on every push: [scripts/ci-qnx-lock.sh](scripts/ci-qnx-lock.sh).
 
-## Try it on your own system
+## Get started
 
-No code changes and no rebuild. It records the messages between your programs, and every `read`, `write` and `devctl` they make to a driver, named by its device.
-
-Put it on the target once (an ordinary SSH user is enough; it ends with a self-test on the target):
+- **QNX version:** QNX SDP 8.0, free for non-commercial use through QNX Everywhere
+- **Target:** a QNX 8.0 target in QEMU x86_64, where everything here was measured; the Makefile also builds for a Raspberry Pi 5 (aarch64le), not yet run on a board
+- **Toolchain:** `qcc -Vgcc_ntox86_64` (or `-Vgcc_ntoaarch64le`), and Python 3.11+ for the `dlab` command
 
 ```sh
-make target && scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target
+source ~/qnx800/qnxsdp-env.sh                                  # your QNX SDP 8.0 install
+make target                                                    # the target programs, built with qcc
+python3 -m venv .venv && . .venv/bin/activate && make host     # the dlab command
+dlab doctor                                                    # checks your setup
+scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target   # onto the target, with a self-test
 ```
 
-On the target, record your program, or the script that starts your system:
+Then record on the target and measure on your computer:
 
 ```sh
-sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program
-```
-
-On your computer:
-
-```sh
+sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program   # on the target, no code changes
 dlab deadlines --suggest run.dlr                 # what talks to what, and how often
 dlab deadlines deadlines.toml run.dlr -o runs    # every response timed against its budget
-dlab report runs/results-*.jsonl -o report.html  # one file to share: no server, no network
+dlab serve --dir runs                            # the dashboard, at http://127.0.0.1:8765/
 ```
 
-`deadlines.toml` names where a response starts, where it ends and its budget: a few lines, shown in [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md).
+Step by step, with the output you should see: [the codelab](docs/CODELAB.md). Your own system: [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md). The e-stop scenario end to end: [phase 1](docs/PHASE1.md), [phase 2](docs/PHASE2.md), [phase 3](docs/PHASE3.md). The dashboard: [docs/DASHBOARD.md](docs/DASHBOARD.md).
 
 ## Why it matters
 
-Robots, vehicles, medical devices and factory controllers run on QNX because they must respond in time, not only correctly. Their timing failures are the hardest bugs to work on: rare, gone when someone looks for them, and a passing test run says nothing about the next one. They tend to surface late, in long soak tests or in the field, and fixing one usually means guessing at the cause and hoping.
+Robots, vehicles, medical devices and factory controllers run on QNX because they must respond in time, not only correctly. Their timing failures are the hardest bugs to work on: rare, gone when someone looks, and a passing test run says nothing about the next one. DeadlineLab makes such a failure a bug like any other, one you can reproduce, fix and keep fixed. Three things about QNX make that possible:
 
-DeadlineLab turns a timing failure into a bug like any other: one you can see, reproduce, cut down, fix and keep fixed. Three things about QNX make that possible, and each is measured here:
-
-- **One place to watch the whole system.** QNX programs work together by passing messages through the kernel, so recording at that one point sees every program's timing with no code changes and no rebuild. Two systems recorded from outside: 120,032 events from the e-stop programs and 15,044 per run from the ADAS pipeline, none dropped.
-- **A system that does what it was told, when it was told.** Fixed priorities and high-resolution timers let a replay make the recorded failure happen again: late in 100 of 100 replays. That is what lets a fix be proven instead of hoped for: the accepted fix took the same failure from 1,000 of 1,000 replays late to 0 of 1,000.
-- **It carries over to a different system.** The [ADAS pipeline](examples/adas-pipeline/README.md) is a different domain, with a different bug (a short urgent request stuck behind a long one, not priority inversion) and different QNX calls (multi-part messages, `MsgError`, `name_attach`). Measured from outside, DeadlineLab counted 43 of 900 frames late, exactly what the brake ECU counted itself, and a second deadline on one hop showed where the time went: every late frame's map query had waited behind a map-tile update.
-
-Who it is for:
-
-- **Engineers with deadlines on QNX** (robotics, automotive, medical, industrial): run your usual soak test with the recorder on, and get every late response with its time, not a feeling.
-- **Teams who must show evidence for timing**, as safety cases under standards such as ISO 26262 or IEC 61508 ask: every number here names its evidence file, and the release check recomputes each verdict from the raw replays.
-- **CI**: a fixed timing bug becomes a regression test replayed on a real QNX target on every push. The lock in this repository fails when the fix is broken: late in 200 of 200 replays.
-- **Isolated labs**: the report is one HTML file that makes no network requests, and nothing leaves the machine unless you run `dlab propose`.
-
-Not yet done: replay for any system (it works for the e-stop scenario today; [the design](docs/NEXT-REPLAY-ANY-SYSTEM.md)), and measurement on hardware rather than QEMU.
-
-## Measured on QNX 8.0
-
-Every measurement in full, grouped by scenario, with trial counts, overheads and the evidence file for each: [docs/RESULTS.md](docs/RESULTS.md). The setup: a QNX 8.0 target in QEMU with KVM, 2 vCPUs, on an Intel Xeon E3-1230 v3 host ([evidence/target.txt](evidence/target.txt)).
-
-## What runs where
-
-| Part | Runs on | Language |
-| --- | --- | --- |
-| E-stop workload: `estop-sensor`, `estop-controller`, `estop-actuator`, `log-server` | QNX 8.0 target | C, built with `qcc` |
-| Fault injector: `dlab-fault` | QNX 8.0 target | C |
-| ADAS example: `camera`, `perception`, `planner`, `map-server`, `hmi`, `brake-ecu` (no DeadlineLab code) | QNX 8.0 target | C, built with `qcc` |
-| Recording library `libdlab_ipc`, preload library `libdlab_preload.so`, and `dlab-recorder` | QNX 8.0 target | C |
-| Replayer: `dlab-replay`; evidence gate and lock runners: `scripts/gate-estop.sh`, `scripts/lock-check.sh` | QNX 8.0 target | C, `sh` |
-| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `shrink`, `propose`, `gate`, `lock`, `lock-check` | Host (Linux, macOS, Windows) | Python 3.11+ |
-| CI: `.github/workflows/qnx-timing.yml` (`make check`, then every lock replayed via `scripts/ci-qnx-lock.sh`) | GitHub Actions, on a self-hosted runner with QNX SDP 8.0 and a QNX target | YAML, `bash` |
-| AI diagnostician (`dlab propose`): Claude or OpenAI, answers limited to the fix catalogue | Host; the only part that makes a network request, and only when asked | Python |
-| Dashboard: `dashboard/index.html` | Any browser; served live by `dlab serve` | One self-contained HTML file |
-
-## Quick start
-
-Requirements: QNX SDP 8.0 (free via QNX Everywhere), a QEMU x86_64 target or Raspberry Pi 5, Python 3.11+.
-
-```sh
-source ~/qnx800/qnxsdp-env.sh      # adjust to your SDP install path
-make host                          # install the dlab CLI
-dlab doctor                        # check the environment
-make target                        # build target binaries with qcc
-make test                          # C unit tests (Linux) and host test suite
-make check                         # every production gate; see AGENTS.md
-```
-
-Then follow [docs/YOUR-SYSTEM.md](docs/YOUR-SYSTEM.md) to measure your own system, or the e-stop scenario in [docs/PHASE1.md](docs/PHASE1.md) and [docs/PHASE2.md](docs/PHASE2.md) to record a late stop and replay it on demand, and [docs/PHASE3.md](docs/PHASE3.md) to have a fix proposed and proven.
-
-To see results in the dashboard, copy the target's files into `runs/` and run:
-
-```sh
-dlab serve --dir runs              # open http://127.0.0.1:8765/
-```
-
-The app is one self-contained HTML file with no external requests, so it also works on isolated lab networks. Served by `dlab serve` it runs in production mode: live data only, never demo data, and a strict security policy. Opened directly, it shows clearly labelled synthetic demo data, and its **Load files** button reads result files with no server at all. Formats, endpoints and production behaviour: [docs/DASHBOARD.md](docs/DASHBOARD.md).
-
-- **QNX version:** QNX SDP 8.0
-- **Target:** QEMU x86_64 (primary); Raspberry Pi 5 / aarch64le supported by the Makefile
-- **Toolchain:** `qcc -Vgcc_ntox86_64` (or `-Vgcc_ntoaarch64le`)
+- **One place to watch the whole system.** QNX programs cooperate by passing messages through the kernel, so recording at that one point sees every program's timing, with no code changes.
+- **A system that does what it was told, when.** Fixed priorities and high-resolution timers let a replay bring a recorded failure back on demand, so a fix is proven on the failure itself instead of hoped for.
+- **It carries over.** The [ADAS pipeline](examples/adas-pipeline/README.md) is a different domain with a different bug (a short urgent request stuck behind a long one) and different QNX calls (multi-part messages, `MsgError`, `name_attach`), measured from outside with the same tool.
 
 ## How it uses QNX
 
@@ -207,6 +152,25 @@ The app is one self-contained HTML file with no external requests, so it also wo
 | High-resolution timers: `timer_create`, `timer_settime(TIMER_TOLERANCE)` below one tick, pulses (`SIGEV_PULSE_INIT`, `MsgReceivePulse`) on a `_NTO_CHF_FIXED_PRIORITY` channel; `ClockPeriod` to read the tick | Replay wake-ups that land where the recording says, not on the 1 ms tick: `target/dlab-replay/dlab-replay.c` |
 | QNX dynamic linker: `LD_PRELOAD`, `dlsym(RTLD_NEXT)` | Recording unmodified programs: `target/libdlab_preload/dlab_preload.c` |
 | POSIX shared memory (`shm_open`, `/dev/shmem`) | Lock-free per-program recording buffers, and `--all` discovery: `target/libdlab_ipc/dlab_ring.c`, `target/dlab-recorder/dlab-recorder.c` |
+
+## Under the hood
+
+<details>
+<summary><b>What runs where</b>: the programs on the target, the <code>dlab</code> command, CI, the AI diagnostician and the dashboard</summary>
+
+| Part | Runs on | Language |
+| --- | --- | --- |
+| E-stop workload: `estop-sensor`, `estop-controller`, `estop-actuator`, `log-server` | QNX 8.0 target | C, built with `qcc` |
+| Fault injector: `dlab-fault` | QNX 8.0 target | C |
+| ADAS example: `camera`, `perception`, `planner`, `map-server`, `hmi`, `brake-ecu` (no DeadlineLab code) | QNX 8.0 target | C, built with `qcc` |
+| Recording library `libdlab_ipc`, preload library `libdlab_preload.so`, and `dlab-recorder` | QNX 8.0 target | C |
+| Replayer: `dlab-replay`; evidence gate and lock runners: `scripts/gate-estop.sh`, `scripts/lock-check.sh` | QNX 8.0 target | C, `sh` |
+| `dlab` CLI: `doctor`, `deadlines`, `analyze`, `compare`, `report`, `serve`, `replay-plan`, `fidelity`, `inspect-recording`, `shrink`, `propose`, `gate`, `lock`, `lock-check` | Host (Linux, macOS, Windows) | Python 3.11+ |
+| CI: `.github/workflows/qnx-timing.yml` (`make check`, then every lock replayed via `scripts/ci-qnx-lock.sh`) | GitHub Actions, on a self-hosted runner with QNX SDP 8.0 and a QNX target | YAML, `bash` |
+| AI diagnostician (`dlab propose`): Claude or OpenAI, answers limited to the fix catalogue | Host; the only part that makes a network request, and only when asked | Python |
+| Dashboard: `dashboard/index.html` | Any browser; served live by `dlab serve` | One self-contained HTML file |
+
+</details>
 
 ## Honesty rules
 
