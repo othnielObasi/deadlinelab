@@ -488,6 +488,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
+    import os
     import shlex
     import subprocess
 
@@ -539,9 +540,23 @@ def cmd_shrink(args: argparse.Namespace) -> int:
         plan_file = work / "plans" / f"{stem}.txt"
         plan_file.write_text(candidate.to_text())
         results, wakeups = work / f"{stem}.jsonl", work / f"wakeups-{stem}.jsonl"
-        command = args.run.format(plan=shlex.quote(str(plan_file)), variant=shlex.quote(variant),
-                                  out=shlex.quote(str(results)), wakeups=shlex.quote(str(wakeups)))
-        done = subprocess.run(command, shell=True, stdout=subprocess.DEVNULL)
+        values = {"plan": str(plan_file), "variant": variant, "out": str(results), "wakeups": str(wakeups)}
+        env = None
+        if os.name == "nt":
+            # cmd expands environment references once, keeping percent signs in
+            # the argument values distinct from references in the command template.
+            env = os.environ.copy()
+            placeholders = {}
+            for key, value in values.items():
+                if any(character in value for character in '\r\n"'):
+                    raise ShrinkError(f"the Windows runner cannot quote the {key} argument")
+                name = f"DLAB_SHRINK_RUN_{key.upper()}"
+                env[name] = value
+                placeholders[key] = f'"%{name}%"'
+        else:
+            placeholders = {key: shlex.quote(value) for key, value in values.items()}
+        command = args.run.format(**placeholders)
+        done = subprocess.run(command, shell=True, stdout=subprocess.DEVNULL, env=env)
         if done.returncode != 0 or not results.exists():
             raise ShrinkError(f"the runner failed for '{stem}' (exit {done.returncode}); the shrink is incomplete")
         late = sum(1 for t in load_results(results).trials if t.miss)

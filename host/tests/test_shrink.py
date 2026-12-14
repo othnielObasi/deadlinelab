@@ -120,7 +120,7 @@ def test_cli_runs_each_experiment_through_the_run_command(tmp_path, capsys):
     rec = write_recording(tmp_path / "rec.dlr", events)
     tests_dir = Path(__file__).parent
     run = f"{sys.executable} {script} {{plan}} {{variant}} {{out}} {{wakeups}} {tests_dir}"
-    out = tmp_path / "runs"
+    out = tmp_path / "runs with spaces & symbols"
     assert main(["shrink", "--plan", str(plan_file), "--recording", str(rec), "--run", run,
                  "--system", str(SYSTEM), "-o", str(out)]) == 0
     text = capsys.readouterr().out
