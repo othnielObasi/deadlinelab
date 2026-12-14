@@ -250,6 +250,28 @@ def cmd_offline_fidelity(args: argparse.Namespace) -> int:
     return 0 if complete else 1
 
 
+def cmd_isolated_replay(args: argparse.Namespace) -> int:
+    from .isolated_replay import run_isolated_replay
+    from .recording import _reject_constant, _unique_object
+
+    if not args.authorize_private_echo:
+        raise ValueError("isolated replay requires --authorize-private-echo")
+    plan = json.loads(Path(args.plan).read_text(encoding="utf-8"), object_pairs_hook=_unique_object,
+                      parse_constant=_reject_constant)
+    comparison, observations = run_isolated_replay(plan, destination=args.echo_destination,
+                                                   executor=args.executor, tolerance_ns=args.tolerance_ns)
+    complete = comparison.matched == comparison.expected and not comparison.problems
+    print(json.dumps({
+        "kind": "private-echo-fidelity",
+        "complete": complete,
+        "expected": comparison.expected,
+        "matched": comparison.matched,
+        "problems": comparison.problems,
+        "observations": observations,
+    }, indent=2))
+    return 0 if complete else 1
+
+
 def cmd_replay_preflight(args: argparse.Namespace) -> int:
     from .recording import load_recording
     from .eligibility import assess
@@ -712,6 +734,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("observations", help="JSON array of observation objects")
     p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
     p.set_defaults(func=cmd_offline_fidelity)
+
+    p = sub.add_parser("isolated-replay", help="run an offline plan against a private QNX echo channel")
+    p.add_argument("plan", help="JSON plan from offline-plan")
+    p.add_argument("--executor", required=True, help="path to the local dlab-isolated-replay binary")
+    p.add_argument("--echo-destination", required=True, help="recorded service mapped to the built-in private echo channel")
+    p.add_argument("--authorize-private-echo", action="store_true", help="authorize this local private IPC run")
+    p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
+    p.set_defaults(func=cmd_isolated_replay)
 
     p = sub.add_parser("replay-preflight", help="check named-service replay prerequisites without executing IPC")
     p.add_argument("recording")

@@ -57,6 +57,14 @@ $(BIN)/dlab-recorder: dlab-recorder/dlab-recorder.c $(LIB_SRC) $(HEADERS) | $(BI
 $(BIN)/dlab-replay: dlab-replay/dlab-replay.c $(LIB_SRC) $(HEADERS) | $(BIN)
 	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
 
+# Opt-in QNX private echo executor for general replay experiments.
+isolated-replay: $(BIN)/dlab-isolated-replay
+
+$(BIN)/dlab-isolated-replay: dlab-replay/dlab-isolated-replay.c | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $<
+
+.PHONY: isolated-replay
+
 # ---------------------------------------------------------------- Linux tests
 HOST_CC     ?= cc
 HOST_CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror -Iinclude -Itests/qnx_stub -Itests -pthread

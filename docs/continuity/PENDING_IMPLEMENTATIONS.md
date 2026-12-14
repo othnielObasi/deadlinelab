@@ -79,3 +79,17 @@ Each observation supplies component, pid, tid, sequence, status, payload_hex, de
 DL-009 remains partial. The dependency-preserving reducer can now repeat each candidate within a shared trial budget. It reports an inconclusive result if trial outcomes disagree or the budget cannot cover the next group. An inconsistent baseline is rejected. These tests exercise the offline oracle contract; native experiments and statistical reproduction evidence remain outstanding.
 
 The full Windows host suite passed with 209 tests and 29 skips. Ubuntu WSL reported passing make test (Linux C and Python) and AddressSanitizer plus UndefinedBehaviorSanitizer. The WSL release invocation ended before the ThreadSanitizer result and final summary; a stand-alone retry also exited without a result. The release gate remains open.
+
+## Private echo replay increment
+
+DL-005, DL-006, and DL-007 remain partial. On a licensed QNX 8.0 SDK workstation, build with `make -C target isolated-replay`. Place the resulting binary and the Python CLI on the same isolated QNX instance. Produce a plan with `offline-plan`, then run:
+
+```sh
+dlab isolated-replay plan.json --executor ./dlab-isolated-replay \
+  --echo-destination service --authorize-private-echo --tolerance-ns 1000000
+```
+
+The recorded service name is an explicit logical mapping to an in-process private echo channel. The native executor checks configured scheduling before sending, uses a fresh side-channel connection, and bounds the request size, schedule and IPC wait. The host compares measured offsets, durations, reply status and echoed payload. Timing and echoed bytes describe the stand-in only. Application responses and required state, multi-sender ordering, effective scheduling, and native SDK/runtime verification remain open.
+
+Focused verification: 39 Python tests passed, including explicit authorization, rejected mappings, bounded inputs, missing output and timing mismatch. A Linux build against temporary QNX API stubs passed with warnings treated as errors, rejected six requests before IPC, and completed a two-operation echo round trip. The QNX make rule passed a dry run. A licensed SDK build and QNX runtime check remain pending.
+Full Windows verification passed with 217 tests and 29 skips. A subsequent focused run passed 11 tests, including a new test that feeds an actual planner-generated recording plan into the executor integration.
