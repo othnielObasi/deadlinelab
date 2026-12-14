@@ -287,6 +287,87 @@ def cmd_isolated_replay(args: argparse.Namespace) -> int:
     return 0 if complete else 1
 
 
+def cmd_reduce_private(args: argparse.Namespace) -> int:
+    from .recording import _reject_constant, _unique_object
+    from .replay_experiment import reduce_stand_in_replay
+
+    if not args.authorize_private_stand_ins:
+        raise ValueError("private reduction requires --authorize-private-stand-ins")
+
+    def read_json(path):
+        with Path(path).open("rb") as stream:
+            data = stream.read(512 * 1024 + 1)
+        if len(data) > 512 * 1024:
+            raise ValueError("private reduction input exceeds 512 KiB")
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+
+    report = reduce_stand_in_replay(read_json(args.plan), read_json(args.stand_ins), read_json(args.dependencies),
+                                    target=args.target, deadline_ns=args.deadline_ns, executor=args.executor,
+                                    tolerance_ns=args.tolerance_ns, repeats=args.repeats, budget=args.budget)
+    print(json.dumps(report, indent=2))
+    return 0 if report["complete"] else 1
+
+
+def _read_scenario_json(path):
+    from .recording import _reject_constant, _unique_object
+
+    with Path(path).open("rb") as stream:
+        data = stream.read(512 * 1024 + 1)
+    if len(data) > 512 * 1024:
+        raise ValueError("scenario file exceeds 512 KiB")
+    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+
+
+def cmd_scenario_collect(args: argparse.Namespace) -> int:
+    from .scenario_collect import collect_scenario_experiment
+
+    scenario = _read_scenario_json(args.scenario)
+    if not isinstance(scenario, dict) or not isinstance(scenario.get("baseline"), str) or not isinstance(scenario.get("variant"), str):
+        raise ValueError("scenario must identify baseline and variant")
+    configs = {scenario["baseline"]: args.baseline_config, scenario["variant"]: args.variant_config}
+    folder = collect_scenario_experiment(
+        args.plan, configs, scenario, executor=args.executor, out_dir=args.out_dir,
+        authorize_private_stand_ins=args.authorize_private_stand_ins,
+        smoke=args.smoke, blocks=args.blocks, per_block=args.per_block, solo=args.solo,
+    )
+    print(json.dumps({"kind": "private-stand-in-experiment", "folder": str(folder), "complete": True}))
+    return 0
+
+
+def cmd_scenario_gate(args: argparse.Namespace) -> int:
+    from .gate import check_scenario, evaluate_scenario
+
+    evaluation = evaluate_scenario(args.folder, _read_scenario_json(args.scenario))
+    result = evaluation["gate"]
+    if args.check:
+        problems = check_scenario(evaluation, args.check)
+        print(json.dumps({"matches": not problems, "problems": problems, "verdict": result["verdict"]}, indent=2))
+        return 1 if problems else 0
+    output = json.dumps(result, indent=2) + "\n"
+    if args.out:
+        Path(args.out).write_text(output, encoding="utf-8")
+    print(output, end="")
+    return 0 if result["verdict"] == Verdict.FIX_ACCEPTED.value else 3
+
+
+def cmd_scenario_lock(args: argparse.Namespace) -> int:
+    from .lock import make_scenario_lock
+
+    lock = make_scenario_lock(args.folder, _read_scenario_json(args.scenario))
+    output = json.dumps(lock, indent=2) + "\n"
+    Path(args.out).write_text(output, encoding="utf-8")
+    print(output, end="")
+    return 0
+
+
+def cmd_scenario_lock_check(args: argparse.Namespace) -> int:
+    from .lock import EXIT, check_scenario_lock
+
+    result = check_scenario_lock(_read_scenario_json(args.lock), args.folder)
+    print(json.dumps(result, indent=2))
+    return EXIT[result["outcome"]]
+
+
 def cmd_replay_preflight(args: argparse.Namespace) -> int:
     from .recording import load_recording
     from .eligibility import assess
@@ -761,6 +842,51 @@ def build_parser() -> argparse.ArgumentParser:
     authorization.add_argument("--authorize-private-stand-ins", action="store_true", help="authorize the configured private stand-ins")
     p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
     p.set_defaults(func=cmd_isolated_replay)
+
+    p = sub.add_parser("reduce-private", help="reduce a delay observed on private stand-ins")
+    p.add_argument("plan", help="JSON plan from offline-plan")
+    p.add_argument("--stand-ins", required=True, help="stand-in configuration and independent expectations")
+    p.add_argument("--dependencies", required=True, help="JSON mapping from operation indexes to prerequisites")
+    p.add_argument("--executor", required=True, help="path to the local private executor")
+    p.add_argument("--target", required=True, help="index of the operation whose duration is measured")
+    p.add_argument("--deadline-ns", required=True, type=int)
+    p.add_argument("--tolerance-ns", required=True, type=int)
+    p.add_argument("--repeats", type=int, default=3)
+    p.add_argument("--budget", type=int, default=100)
+    p.add_argument("--authorize-private-stand-ins", action="store_true")
+    p.set_defaults(func=cmd_reduce_private)
+
+    p = sub.add_parser("scenario-collect", help="collect interleaved private stand-in trial evidence")
+    p.add_argument("plan", help="scenario plan JSON")
+    p.add_argument("--scenario", required=True, help="scenario configuration JSON")
+    p.add_argument("--baseline-config", required=True, help="baseline stand-in configuration JSON")
+    p.add_argument("--variant-config", required=True, help="variant stand-in configuration JSON")
+    p.add_argument("--executor", required=True, help="local executor path")
+    p.add_argument("--out-dir", required=True, help="new evidence directory")
+    p.add_argument("--authorize-private-stand-ins", action="store_true")
+    p.add_argument("--smoke", type=int, default=10)
+    p.add_argument("--blocks", type=int, default=10)
+    p.add_argument("--per-block", type=int, default=100)
+    p.add_argument("--solo", type=int, default=200)
+    p.set_defaults(func=cmd_scenario_collect)
+
+    p = sub.add_parser("scenario-gate", help="evaluate an interleaved scenario from its replay evidence")
+    p.add_argument("folder", help="folder containing run and fidelity evidence")
+    p.add_argument("--scenario", required=True, help="scenario configuration JSON")
+    p.add_argument("--out", help="write the computed gate JSON")
+    p.add_argument("--check", help="compare a stored gate against recomputed evidence")
+    p.set_defaults(func=cmd_scenario_gate)
+
+    p = sub.add_parser("scenario-lock", help="lock a scenario accepted by recomputed evidence")
+    p.add_argument("folder", help="folder containing the accepted gate evidence")
+    p.add_argument("--scenario", required=True, help="scenario configuration JSON")
+    p.add_argument("--out", required=True, help="write the scenario lock JSON")
+    p.set_defaults(func=cmd_scenario_lock)
+
+    p = sub.add_parser("scenario-lock-check", help="recheck a scenario lock against new evidence")
+    p.add_argument("folder", help="folder containing fresh run and fidelity evidence")
+    p.add_argument("--lock", required=True, help="scenario lock JSON")
+    p.set_defaults(func=cmd_scenario_lock_check)
 
     p = sub.add_parser("replay-preflight", help="check named-service replay prerequisites without executing IPC")
     p.add_argument("recording")

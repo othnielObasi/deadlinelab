@@ -122,20 +122,36 @@ def _replay_timing(folder: Path, runs: list[RunResult]) -> tuple[dict, str | Non
         if not log.exists():
             problem = problem or f"no wake-up log for {run.path.name}: cannot show the replays ran on time"
             continue
-        meta, rows = None, []
-        for line in log.read_text().splitlines():
-            if not line.strip():
-                continue
-            obj = json.loads(line)
-            if "meta" in obj:
-                meta = obj["meta"]
-            else:
-                rows.append(obj)
-        timer = (meta or {}).get("timer", "unknown")
+        try:
+            from .recording import _reject_constant, _unique_object
+
+            entries = [json.loads(line, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+                       for line in log.read_text().splitlines() if line.strip()]
+            if not entries or not isinstance(entries[0], dict) or not isinstance(entries[0].get("meta"), dict):
+                raise ValueError("missing replay metadata")
+            meta, rows = entries[0]["meta"], entries[1:]
+            count = len(run.trials)
+            if type(meta.get("repeat")) is not int or meta["repeat"] != count or len(rows) != count:
+                raise ValueError("missing or incomplete wake-up rows")
+            reps = set()
+            for row in rows:
+                if (not isinstance(row, dict) or any(type(row.get(field)) is not int or row[field] < 0
+                        for field in ("rep", "signal_late_us", "burst_late_us"))):
+                    raise ValueError("invalid wake-up row")
+                reps.add(row["rep"])
+            if reps != set(range(1, count + 1)):
+                raise ValueError("duplicate or missing wake-up repetitions")
+        except (ValueError, OSError) as exc:
+            problem = problem or f"invalid wake-up log for {run.path.name}: {exc}"
+            continue
+        timer = meta.get("timer", "unknown")
+        if not isinstance(timer, str):
+            problem = problem or f"invalid timer in wake-up log for {run.path.name}"
+            continue
         timers.add(timer)
-        late = max((int(r.get("signal_late_us", 0)) for r in rows), default=0)
+        late = max(row["signal_late_us"] for row in rows)
         worst = max(worst, late)
-        worst_burst = max(worst_burst, max((int(r.get("burst_late_us", 0)) for r in rows), default=0))
+        worst_burst = max(worst_burst, max(row["burst_late_us"] for row in rows))
         if timer != REQUIRED_TIMER:
             problem = problem or (f"{run.path.name} was replayed with {timer} timers, not {REQUIRED_TIMER}: "
                                   "on the clock tick a burst can wake a whole tick late")
@@ -336,3 +352,232 @@ def check(result: dict, gate_file: str | Path) -> list[str]:
     if len(stored.get("stages", [])) != len(mine["stages"]):
         problems.append("the number of stages differs")
     return problems
+
+
+def evaluate_scenario(folder: str | Path, scenario: dict) -> dict:
+    """Judge interleaved scenario results using independently checked fidelity.
+
+    Each arm's results and its per-trial observations must name the same plan,
+    scenario and unique run. The plan carries response and state expectations.
+    """
+    import hashlib
+    import math
+
+    from .fidelity import compare_observations
+    from .recording import _reject_constant, _unique_object
+
+    def read_json(data):
+        return json.loads(data, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+
+    folder = Path(folder)
+    if not isinstance(scenario, dict) or type(scenario.get('version')) is not int or scenario['version'] != 1:
+        raise GateError('unsupported scenario configuration')
+    for field in ('scenario_id', 'baseline', 'variant'):
+        value = scenario.get(field)
+        if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', value):
+            raise GateError(f'invalid scenario {field}')
+    scenario_id, baseline, variant = (scenario[field] for field in ('scenario_id', 'baseline', 'variant'))
+    if baseline == variant:
+        raise GateError('scenario arms must differ')
+    arm_configs = scenario.get('arm_config_sha256')
+    if (not isinstance(arm_configs, dict) or set(arm_configs) != {baseline, variant}
+            or any(not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{64}', value)
+                   for value in arm_configs.values())
+            or arm_configs[baseline] == arm_configs[variant]):
+        raise GateError('scenario needs distinct stand-in configuration digests for both arms')
+    deadline = scenario.get('deadline_us')
+    tolerance = scenario.get('tolerance_ns')
+    if type(deadline) is not int or deadline < 1 or type(tolerance) is not int or not 0 <= tolerance <= 500_000:
+        raise GateError('scenario deadline or fidelity tolerance is invalid')
+    digest = scenario.get('plan_sha256')
+    if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise GateError('invalid plan digest')
+    plan_path = folder / 'plan.json'
+    try:
+        plan_bytes = plan_path.read_bytes()
+        if len(plan_bytes) > 512 * 1024 or hashlib.sha256(plan_bytes).hexdigest() != digest:
+            raise GateError('plan digest does not match scenario')
+        plan = read_json(plan_bytes)
+        operations = plan.get('operations') if isinstance(plan, dict) else None
+        if not isinstance(operations, list) or not operations or any(
+            not isinstance(op, dict) or 'expected_response_hex' not in op or 'expected_state' not in op
+            for op in operations
+        ):
+            raise GateError('plan needs response and state expectations for every operation')
+        compare_observations(plan, [], tolerance_ns=tolerance)
+        target = scenario.get('deadline_operation')
+        fields = ('component', 'pid', 'tid', 'sequence')
+        if (not isinstance(target, dict) or set(target) != set(fields)
+                or not isinstance(target['component'], str)
+                or any(type(target[field]) is not int for field in fields[1:])):
+            raise GateError('invalid deadline operation identity')
+        target_key = tuple(target[field] for field in fields)
+        matching = [op for op in operations if tuple(op[field] for field in fields) == target_key]
+        if len(matching) != 1:
+            raise GateError('deadline operation must occur exactly once in the plan')
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise GateError(f'invalid scenario plan: {exc}') from exc
+
+    order = _read_order(folder)
+    entries = [line.split() for line in (folder / 'order.txt').read_text().splitlines() if line.strip()]
+    required = {'baseline', 'variant', 'smoke', 'blocks', 'per_block', 'solo', 'complete'}
+    if any(entry[0] not in required | {'block'} for entry in entries):
+        raise GateError('order.txt has unknown entries')
+    if any(sum(entry[0] == field for entry in entries) != 1 for field in required):
+        raise GateError('order.txt has missing or duplicate entries')
+    if entries[-1] != ['complete']:
+        raise GateError('order.txt must end with complete')
+    if (order['baseline'], order['variant']) != (baseline, variant):
+        raise GateError('recorded arms differ from scenario')
+    if (order['blocks'] > 100 or max(order['smoke'], order['per_block'], order['solo']) > 1000
+            or order['smoke'] * 2 + order['blocks'] * order['per_block'] * 2 + order['solo'] > 5000):
+        raise GateError('scenario trial or block limit exceeded')
+    blocks = order['blocks_run']
+    for i, (name, first, second) in enumerate(blocks, start=1):
+        if name != f'{i:02d}' or (first, second) != ((baseline, variant) if i % 2 else (variant, baseline)):
+            raise GateError('interleaved block order is incomplete or inconsistent')
+
+    smoke_b = Arm([_load(folder, f'smoke-{baseline}.jsonl', order['smoke'], deadline)])
+    smoke_v = Arm([_load(folder, f'smoke-{variant}.jsonl', order['smoke'], deadline)])
+    full_b, full_v = Arm([]), Arm([])
+    for name, first, second in blocks:
+        for arm in (first, second):
+            run = _load(folder, f'full-{name}-{arm}.jsonl', order['per_block'], deadline)
+            (full_b if arm == baseline else full_v).files.append(run)
+    solo_v = Arm([_load(folder, f'solo-{variant}.jsonl', order['solo'], deadline)])
+    runs = smoke_b.files + smoke_v.files + full_b.files + full_v.files + solo_v.files
+    arms = {run.path: baseline for run in smoke_b.files + full_b.files}
+    arms.update({run.path: variant for run in smoke_v.files + full_v.files + solo_v.files})
+    run_ids = set()
+    for run in runs:
+        run_id = run.meta.get('run_id')
+        expected_arm = arms[run.path]
+        if (not isinstance(run_id, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}', run_id)
+                or run_id in run_ids or run.meta.get('scenario_id') != scenario_id
+                or run.meta.get('arm') != expected_arm or run.meta.get('plan_sha256') != digest
+                or run.meta.get('config_sha256') != arm_configs[expected_arm]
+                or run.meta.get('execution_kind') != 'private-stand-in'):
+            raise GateError(f'{run.path.name}: invalid or inconsistent run identity')
+        run_ids.add(run_id)
+        try:
+            wakeup = folder / f'wakeups-{run.path.name}'
+            with wakeup.open('r', encoding='utf-8') as handle:
+                wakeup_meta = read_json(handle.readline())['meta']
+            if (not isinstance(wakeup_meta, dict) or wakeup_meta.get('run_id') != run_id
+                    or wakeup_meta.get('scenario_id') != scenario_id or wakeup_meta.get('arm') != expected_arm
+                    or wakeup_meta.get('plan_sha256') != digest
+                    or wakeup_meta.get('config_sha256') != arm_configs[expected_arm]
+                    or wakeup_meta.get('execution_kind') != 'private-stand-in'):
+                raise ValueError('wake-up run identity differs')
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise GateError(f'{run.path.name}: invalid wake-up identity: {exc}') from exc
+        try:
+            if run.path.stat().st_size > 128 * 1024 * 1024:
+                raise ValueError('results exceed size limit')
+            raw_rows = [read_json(line) for line in run.path.read_bytes().splitlines() if line.strip()]
+            if (len(raw_rows) != len(run.trials) + 1 or not isinstance(raw_rows[0], dict)
+                    or set(raw_rows[0]) != {'meta'} or raw_rows[0]['meta'] != run.meta):
+                raise ValueError('invalid results metadata')
+            for row in raw_rows[1:]:
+                if (not isinstance(row, dict) or type(row.get('trial')) is not int
+                        or type(row.get('t_signal')) is not int or row['t_signal'] < 0
+                        or type(row.get('t_arrive')) is not int or row['t_arrive'] < row['t_signal']
+                        or type(row.get('miss')) is not bool):
+                    raise ValueError('invalid results row')
+        except (OSError, ValueError, TypeError) as exc:
+            raise GateError(f'{run.path.name}: invalid result data: {exc}') from exc
+        frequency = run.meta.get('cycles_per_sec')
+        if (type(frequency) not in (int, float) or not math.isfinite(frequency) or frequency <= 0
+                or [trial.trial for trial in run.trials] != list(range(1, len(run.trials) + 1))
+                or any(not math.isfinite(t.response_us) or t.response_us < 0 or t.miss != (t.response_us > deadline)
+                       for t in run.trials)):
+            raise GateError(f'{run.path.name}: invalid trial data or miss counts')
+        evidence_path = folder / f'fidelity-{run.path.name}.json'
+        try:
+            raw = evidence_path.read_bytes()
+            if len(raw) > 128 * 1024 * 1024:
+                raise ValueError('fidelity evidence exceeds size limit')
+            evidence = read_json(raw)
+            if (not isinstance(evidence, dict) or type(evidence.get('version')) is not int or evidence['version'] != 1
+                    or evidence.get('scenario_id') != scenario_id or evidence.get('plan_sha256') != digest
+                    or evidence.get('run_id') != run_id or evidence.get('arm') != expected_arm
+                    or evidence.get('config_sha256') != arm_configs[expected_arm]
+                    or evidence.get('execution_kind') != 'private-stand-in'
+                    or not isinstance(evidence.get('trials'), list)
+                    or len(evidence['trials']) != len(run.trials)):
+                raise ValueError('identity or trial count differs')
+            for expected, observed in zip(run.trials, evidence['trials']):
+                if (not isinstance(observed, dict) or type(observed.get('trial')) is not int
+                        or observed['trial'] != expected.trial or not isinstance(observed.get('observations'), list)):
+                    raise ValueError('invalid fidelity trial')
+                rows = observed['observations']
+                target_rows = [row for row in rows if isinstance(row, dict)
+                               and tuple(row.get(field) for field in fields) == target_key]
+                if len(target_rows) != 1 or type(target_rows[0].get('duration_ns')) is not int:
+                    raise ValueError(f'missing deadline observation on trial {expected.trial}')
+                observed_ns = target_rows[0]['duration_ns']
+                measured_ns = expected.response_us * 1000
+                if abs(observed_ns - measured_ns) > 50 + math.ceil(1_000_000_000 / frequency):
+                    raise ValueError(f'deadline observation differs on trial {expected.trial}')
+                trial_operations = [dict(op, duration_ns=observed_ns) if op is matching[0] else op
+                                    for op in operations]
+                comparison = compare_observations(dict(plan, operations=trial_operations), rows, tolerance_ns=tolerance)
+                if comparison.problems or comparison.matched != comparison.expected:
+                    raise ValueError(f'fidelity failed on trial {expected.trial}')
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise GateError(f'{run.path.name}: invalid fidelity evidence: {exc}') from exc
+
+    frequencies = {run.meta['cycles_per_sec'] for run in runs}
+    if len(frequencies) != 1:
+        raise GateError('scenario runs use different clock frequencies')
+    timing, timing_problem = _replay_timing(folder, runs)
+    smoke_pass = smoke_v.misses < smoke_b.misses
+    n_b, n_v = full_b.trials, full_v.trials
+    base_rate = full_b.misses / n_b
+    _, upper = wilson_interval(full_v.misses, n_v)
+    change, low, high = newcombe_diff_interval(full_b.misses, n_b, full_v.misses, n_v)
+    reproduced = n_b >= 1000 and base_rate >= FIDELITY_TARGET
+    full_pass = reproduced and n_v >= 1000 and upper <= FIX_MISS_RATE_UPPER95_MAX and high < 0
+    solo_pass = solo_v.misses <= SOLO_MAX_MISSES
+    sources = sorted({run.source for run in runs if run.source != 'qnx-target'})
+    validity_reason = timing_problem or ('Non-QNX source: ' + ', '.join(sources) if sources
+                                          else 'Private stand-in equivalence to the application is unverified')
+    stages = [
+        _stage('Validity', validity_reason, passed=False),
+        _stage('Smoke', 'Replays per arm', order['smoke'], smoke_b, smoke_v, smoke_pass),
+        _stage('Full', 'Interleaved replays per arm', n_v, full_b, full_v, full_pass,
+               baseline_rate=base_rate, variant_rate_high95=upper, miss_rate_change=change,
+               miss_rate_change_95=[low, high]),
+        _stage('Solo', 'Variant replays alone', order['solo'], None, solo_v, solo_pass),
+    ]
+    verdict, reason = Verdict.UNCONFIRMED, validity_reason
+    gate = {'kind': 'scenario-gate', 'version': 1, 'scenario_id': scenario_id, 'plan_sha256': digest,
+            'deadline_operation': target, 'arm_config_sha256': dict(arm_configs),
+            'execution_kind': 'private-stand-in', 'baseline': baseline, 'variant': variant, 'deadline_us': deadline,
+            'source': sources[0] if sources else 'qnx-target', 'stages': stages,
+            'verdict': verdict.value, 'reason': reason, 'replay_timing': timing,
+            'thresholds': {'baseline_reproduced_min': FIDELITY_TARGET,
+                           'fix_miss_rate_upper95_max': FIX_MISS_RATE_UPPER95_MAX,
+                           'min_trials_per_arm': 1000, 'solo_max_misses': SOLO_MAX_MISSES,
+                           'max_wake_late_us': MAX_WAKE_LATE_US, 'fidelity_tolerance_ns': tolerance}}
+    return {'gate': gate, 'full_baseline': full_b, 'full_variant': full_v, 'variant': variant,
+            'run_ids': sorted(run_ids)}
+
+
+
+def check_scenario(result: dict, gate_file: str | Path) -> list[str]:
+    """Compare a stored scenario gate against a fresh evidence recomputation."""
+    from .recording import _reject_constant, _unique_object
+
+    try:
+        path = Path(gate_file)
+        if path.stat().st_size > 1024 * 1024:
+            raise ValueError('stored scenario gate exceeds size limit')
+        stored = json.loads(path.read_bytes(), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+    except (OSError, ValueError) as exc:
+        raise GateError(f'invalid stored scenario gate: {exc}') from exc
+    actual = result['gate']
+    if not isinstance(stored, dict):
+        return ['stored scenario gate must be an object']
+    return [f'{key} differs from recomputed evidence' for key in sorted(set(stored) | set(actual))
+            if key not in stored or key not in actual or stored[key] != actual[key]]

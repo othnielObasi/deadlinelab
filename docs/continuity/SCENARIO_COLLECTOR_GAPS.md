@@ -1,0 +1,7 @@
+# Scenario collector status
+
+The v2 executor provides target build source, monotonic clock and timer identity, run and arm identifiers, exact plan and configuration digests, per-operation wake offsets, response and state. QNX uses per-sender high-resolution timers. Linux uses clock_nanosleep and labels its source linux-test-build. Unavailable timer permissions cause an error with no emitted evidence.
+
+The collector runs interleaved baseline and variant model configurations. It writes results, wakeups and per-trial fidelity files and appends the completion marker only when all runs succeed. The scenario gate recomputes timing and fidelity, checks input digests and identities, and keeps private stand-in evidence Unconfirmed. Model results do not establish a real application's behavior or confirm a fix.
+
+QNX 8.0 QEMU compiled and ran the v2 target executor with two senders and three operations. The privileged high-resolution run passed, while an unprivileged run returned an error and no evidence. See D:/My_project/deadlinelab-ops/qnx-native-highres-final.log. A five-trial interleaved collector-to-gate smoke run also completed on QNX QEMU and returned Unconfirmed, as expected for a private stand-in. Its output is retained at D:/My_project/deadlinelab-ops/qnx-native-collector-check.log. Larger-scale experiments and application-equivalence evidence remain open. Physical hardware testing is deferred.

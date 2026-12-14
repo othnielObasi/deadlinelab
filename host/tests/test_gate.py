@@ -220,3 +220,128 @@ def test_cli_exit_codes(tmp_path, capsys):
     assert main(["gate", str(make_gate(tmp_path / "b", variant="controller-up", var_late=1.0)), "-o", str(out)]) == 3
     (tmp_path / "c").mkdir()
     assert main(["gate", str(make_gate(tmp_path / "c", complete=False)), "-o", str(out)]) == 2
+
+
+
+@pytest.mark.parametrize('mutation', ['empty', 'missing_signal', 'duplicate', 'missing_rep', 'missing_repeat'])
+def test_invalid_wakeup_evidence_never_confirms_fix(tmp_path, mutation):
+    folder = make_gate(tmp_path)
+    path = folder / 'wakeups-smoke-fixed.jsonl'
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    if mutation == 'empty':
+        rows = rows[:1]
+    elif mutation == 'missing_signal':
+        rows[1].pop('signal_late_us')
+    elif mutation == 'duplicate':
+        rows[2]['rep'] = rows[1]['rep']
+    elif mutation == 'missing_rep':
+        rows[1].pop('rep')
+    else:
+        rows[0]['meta'].pop('repeat')
+    path.write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
+    gate = evaluate(folder)['gate']
+    assert gate['verdict'] == 'Unconfirmed'
+    assert not stage(gate, 'Validity')['pass']
+
+
+
+def make_scenario_gate(tmp_path, source='qnx-target'):
+    import hashlib
+
+    folder = make_gate(tmp_path, source=source)
+    op = dict(component='sender', pid=1, tid=2, sequence=3, destination='svc',
+              offset_ns=0, duration_ns=10, payload_hex='01', expected_status=0,
+              expected_response_hex='02', expected_state=1)
+    plan = dict(kind='offline-named-service-plan', version=1, executable=False, operations=[op])
+    raw = json.dumps(plan).encode()
+    (folder / 'plan.json').write_bytes(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    config = dict(version=1, scenario_id='brake', baseline='fixed', variant='inherit',
+                  deadline_us=5000, tolerance_ns=0, plan_sha256=digest,
+                  deadline_operation=dict(component='sender', pid=1, tid=2, sequence=3),
+                  arm_config_sha256={'fixed': 'a' * 64, 'inherit': 'b' * 64})
+    for path in sorted(folder.glob('*.jsonl')):
+        if path.name.startswith('wakeups-'):
+            continue
+        lines = path.read_text().splitlines()
+        rows = [json.loads(line) for line in lines]
+        run_id = path.stem
+        arm = 'fixed' if run_id.endswith('-fixed') else 'inherit'
+        config_sha = config['arm_config_sha256'][arm]
+        rows[0]['meta'].update(run_id=run_id, scenario_id='brake', plan_sha256=digest, arm=arm,
+                               config_sha256=config_sha, execution_kind='private-stand-in')
+        path.write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
+        wakeup = path.parent / f'wakeups-{path.name}'
+        wakeup_rows = [json.loads(line) for line in wakeup.read_text().splitlines()]
+        wakeup_rows[0]['meta'].update(run_id=run_id, scenario_id='brake', plan_sha256=digest, arm=arm,
+                                      config_sha256=config_sha, execution_kind='private-stand-in')
+        wakeup.write_text('\n'.join(json.dumps(row) for row in wakeup_rows) + '\n')
+        observation = dict(op, status=0, response_hex='02', state=1)
+        evidence = dict(version=1, scenario_id='brake', run_id=run_id, plan_sha256=digest, arm=arm, config_sha256=config_sha, execution_kind='private-stand-in',
+                        trials=[dict(trial=row['trial'], observations=[dict(observation, duration_ns=int(row['response_us'] * 1000))])
+                                for row in rows[1:]])
+        (folder / f'fidelity-{path.name}.json').write_text(json.dumps(evidence))
+    return folder, config
+
+
+def test_scenario_gate_recomputes_fidelity_but_stand_ins_remain_unconfirmed(tmp_path):
+    from dlab.gate import evaluate_scenario
+    folder, config = make_scenario_gate(tmp_path)
+    result = evaluate_scenario(folder, config)
+    assert result['gate']['kind'] == 'scenario-gate'
+    assert result['gate']['verdict'] == 'Unconfirmed'
+    assert 'equivalence' in result['gate']['reason']
+    assert result['gate']['scenario_id'] == 'brake'
+    assert result['gate']['plan_sha256'] == config['plan_sha256']
+
+
+def test_scenario_gate_never_accepts_synthetic_source(tmp_path):
+    from dlab.gate import evaluate_scenario
+    folder, config = make_scenario_gate(tmp_path, source='synthetic-test')
+    assert evaluate_scenario(folder, config)['gate']['verdict'] == 'Unconfirmed'
+
+
+@pytest.mark.parametrize('mutation', ['wrong_state', 'missing_observations', 'wrong_run', 'wrong_plan', 'reused_block', 'wrong_duration', 'duplicate_json', 'wrong_config'])
+def test_scenario_gate_rejects_invalid_or_mixed_evidence(tmp_path, mutation):
+    from dlab.gate import evaluate_scenario
+    folder, config = make_scenario_gate(tmp_path)
+    if mutation == 'wrong_plan':
+        (folder / 'plan.json').write_text('{}')
+    elif mutation == 'reused_block':
+        path = folder / 'order.txt'
+        path.write_text(path.read_text().replace('block 02 inherit fixed', 'block 01 inherit fixed'))
+    else:
+        path = folder / 'fidelity-smoke-fixed.jsonl.json'
+        evidence = json.loads(path.read_text())
+        if mutation == 'wrong_state':
+            evidence['trials'][0]['observations'][0]['state'] = 2
+        elif mutation == 'missing_observations':
+            evidence['trials'][0]['observations'] = []
+        elif mutation == 'wrong_run':
+            evidence['run_id'] = 'different-run'
+        if mutation == 'wrong_duration':
+            evidence['trials'][0]['observations'][0]['duration_ns'] += 1000
+        if mutation == 'wrong_config':
+            evidence['config_sha256'] = config['arm_config_sha256']['inherit']
+        if mutation == 'duplicate_json':
+            path.write_text('{"version": 1, "version": 1}')
+        else:
+            path.write_text(json.dumps(evidence))
+    with pytest.raises(GateError):
+        evaluate_scenario(folder, config)
+
+
+
+def test_scenario_check_compares_complete_recomputed_gate(tmp_path):
+    from dlab.gate import check_scenario, evaluate_scenario
+    folder, config = make_scenario_gate(tmp_path)
+    result = evaluate_scenario(folder, config)
+    path = tmp_path / 'gate.json'
+    path.write_text(json.dumps(result['gate']))
+    assert check_scenario(result, path) == []
+    altered = dict(result['gate'], plan_sha256='a' * 64)
+    path.write_text(json.dumps(altered))
+    assert 'plan_sha256 differs from recomputed evidence' in check_scenario(result, path)
+    path.write_text('{"version": 1, "version": 1}')
+    with pytest.raises(GateError, match='duplicate'):
+        check_scenario(result, path)

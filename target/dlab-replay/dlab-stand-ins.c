@@ -10,6 +10,8 @@
 #include <sys/neutrino.h>
 #include <time.h>
 #include <unistd.h>
+#define DLAB_IPC_NO_REDIRECT
+#include "../include/dlab_common.h"
 
 #define PEERS 8
 #define OPERATIONS 64
@@ -17,13 +19,20 @@
 #define PAYLOAD 1024
 #define SECOND UINT64_C(1000000000)
 #define PROTOCOL "DLAB-STAND-IN-1"
+#define EVIDENCE_PROTOCOL "DLAB-STAND-IN-2"
+
+#ifdef __QNXNTO__
+#define EVIDENCE_TIMER "high-resolution"
+#else
+#define EVIDENCE_TIMER "clock_nanosleep"
+#endif
 
 struct bytes { size_t size; unsigned char data[PAYLOAD]; };
 struct reply { uint32_t state; struct bytes request, response; int valid; };
 struct rule { size_t service; uint32_t state, next; int status; struct bytes request, response; };
 struct operation {
     size_t sender, service;
-    uint64_t offset, actual, duration;
+    uint64_t offset, actual, duration, wake;
     long status;
     struct bytes request;
     struct reply reply;
@@ -41,6 +50,8 @@ static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
 static size_t ready_count;
 static int released, cancelled;
 static uint64_t start;
+static int evidence_mode;
+static char run_id[129], scenario_id[65], arm[65], plan_sha256[65], config_sha256[65];
 
 static int tokens(char *line, size_t capacity, char **fields, size_t count)
 {
@@ -90,14 +101,38 @@ static int same(const struct bytes *a, const struct bytes *b)
     return a->size == b->size && memcmp(a->data, b->data, a->size) == 0;
 }
 
+static int identifier(const char *value, size_t max)
+{
+    size_t length = strlen(value);
+    if (!length || length > max || !strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", value[0]))
+        return -1;
+    return strspn(value, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") == length ? 0 : -1;
+}
+
+static int digest(const char *value)
+{
+    return strlen(value) == 64 && strspn(value, "0123456789abcdef") == 64 ? 0 : -1;
+}
+
 static int read_request(void)
 {
-    char line[4 * PAYLOAD + 128], *field[6];
+    char line[4 * PAYLOAD + 512], *field[10];
     uint64_t a, b, c, d;
-    if (tokens(line, sizeof(line), field, 5) || strcmp(field[0], PROTOCOL) ||
+    if (tokens(line, sizeof(line), field, evidence_mode ? 10 : 5) ||
+        strcmp(field[0], evidence_mode ? EVIDENCE_PROTOCOL : PROTOCOL) ||
         number(field[1], PEERS, &a) || number(field[2], PEERS, &b) ||
         number(field[3], OPERATIONS, &c) || number(field[4], RULES, &d) || !a || !b || !c || !d)
         return -1;
+    if (evidence_mode) {
+        if (identifier(field[5], 128) || identifier(field[6], 64) || identifier(field[7], 64) ||
+            digest(field[8]) || digest(field[9]))
+            return -1;
+        strcpy(run_id, field[5]);
+        strcpy(scenario_id, field[6]);
+        strcpy(arm, field[7]);
+        strcpy(plan_sha256, field[8]);
+        strcpy(config_sha256, field[9]);
+    }
     sender_count = a; service_count = b; operation_count = c; rule_count = d;
     for (size_t i = 0; i < sender_count; ++i) {
         if (tokens(line, sizeof(line), field, 2) || number(field[0], INT_MAX, &a) || number(field[1], INT_MAX, &b))
@@ -189,14 +224,100 @@ static void *serve(void *arg)
     return NULL;
 }
 
-static int send_operation(struct sender *sender, struct operation *op)
+/* A timer and private pulse channel belong to one sender thread. */
+struct waker {
+#ifdef __QNXNTO__
+    int channel, connection, timer_created;
+    timer_t timer;
+#endif
+    int unused;
+};
+
+static int waker_close(struct waker *w)
+{
+#ifdef __QNXNTO__
+    int failed = 0;
+    if (w->timer_created && timer_delete(w->timer) == -1) failed = 1;
+    if (w->connection != -1 && ConnectDetach(w->connection) == -1) failed = 1;
+    if (w->channel != -1 && ChannelDestroy(w->channel) == -1) failed = 1;
+    return failed ? -1 : 0;
+#else
+    (void)w;
+    return 0;
+#endif
+}
+
+static int waker_init(struct waker *w)
+{
+#ifdef __QNXNTO__
+    w->channel = -1;
+    w->connection = -1;
+    w->timer_created = 0;
+    w->channel = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);
+    if (w->channel == -1) return -1;
+    w->connection = ConnectAttach(0, getpid(), w->channel, _NTO_SIDE_CHANNEL, 0);
+    if (w->connection == -1) goto failure;
+    struct sigevent event;
+    SIGEV_PULSE_INIT(&event, w->connection, SIGEV_PULSE_PRIO_INHERIT, _PULSE_CODE_MINAVAIL, 0);
+    if (timer_create(CLOCK_MONOTONIC, &event, &w->timer) == -1) goto failure;
+    w->timer_created = 1;
+    struct itimerspec tolerance = {0};
+    tolerance.it_value.tv_nsec = 1;
+    if (timer_settime(w->timer, TIMER_TOLERANCE, &tolerance, NULL) == -1) goto failure;
+    return 0;
+failure: {
+    int saved_errno = errno;
+    waker_close(w);
+    errno = saved_errno;
+    return -1;
+}
+#else
+    (void)w;
+    return 0;
+#endif
+}
+
+static int waker_wait(struct waker *w, const struct timespec *deadline)
+{
+#ifdef __QNXNTO__
+    struct itimerspec setting = {0};
+    setting.it_value = *deadline;
+    if (timer_settime(w->timer, TIMER_ABSTIME, &setting, NULL) == -1) return -1;
+    struct _pulse pulse;
+    uint64_t limit = 8 * SECOND;
+    int rc;
+    do {
+        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &limit, NULL) == -1) return -1;
+        rc = MsgReceivePulse(w->channel, &pulse, sizeof pulse, NULL);
+    } while (rc == -1 && errno == EINTR);
+    if (rc == -1 || pulse.code != _PULSE_CODE_MINAVAIL) return -1;
+    return 0;
+#else
+    (void)w;
+    int error;
+    do {
+        error = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
+    } while (error == EINTR);
+    return error ? -1 : 0;
+#endif
+}
+
+static int send_operation(struct sender *sender, struct operation *op, struct waker *waker)
 {
     uint64_t target = start + op->offset, before, after, limit = 100 * 1000 * 1000;
     struct timespec deadline = { (time_t)(target / SECOND), (long)(target % SECOND) };
     int error;
-    do {
-        error = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL);
-    } while (error == EINTR);
+    if (evidence_mode) {
+        uint64_t wake;
+        if (waker_wait(waker, &deadline) || time_ns(&wake) || wake < start)
+            return -1;
+        op->wake = wake - start;
+        error = 0;
+    } else {
+        do {
+            error = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL);
+        } while (error == EINTR);
+    }
     if (error || time_ns(&before) || before < start ||
         TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &limit, NULL) == -1)
         return -1;
@@ -216,8 +337,12 @@ static void *send_messages(void *arg)
     struct sched_param configured;
     int bad_schedule = pthread_getschedparam(pthread_self(), &policy, &configured) ||
         policy != sender->policy || configured.sched_priority != sender->priority;
+    struct waker waker = {0};
+    int timer_ok = !evidence_mode || waker_init(&waker) == 0;
+    if (!timer_ok)
+        fprintf(stderr, "dlab-isolated-replay: cannot set up sender high-resolution timer: %s\n", strerror(errno));
     pthread_mutex_lock(&gate);
-    cancelled |= bad_schedule;
+    cancelled |= bad_schedule || !timer_ok;
     ++ready_count;
     pthread_cond_broadcast(&ready);
     while (!released)
@@ -226,10 +351,12 @@ static void *send_messages(void *arg)
     pthread_mutex_unlock(&gate);
     if (!skip)
         for (size_t i = 0; i < operation_count; ++i)
-            if (operations[i].sender == (size_t)(sender - senders) && send_operation(sender, &operations[i])) {
+            if (operations[i].sender == (size_t)(sender - senders) && send_operation(sender, &operations[i], &waker)) {
                 sender->failed = 1;
                 break;
             }
+    if (evidence_mode && timer_ok && waker_close(&waker))
+        sender->failed = 1;
     return NULL;
 }
 
@@ -306,18 +433,27 @@ static int print_bytes(const struct bytes *bytes)
     return 0;
 }
 
-int dlab_run_stand_ins(void)
+int dlab_run_stand_ins(int evidence)
 {
+    evidence_mode = evidence;
     if (read_request() || execute()) {
         fputs("dlab-isolated-replay: invalid stand-in request, unavailable scheduling, or failed transition/IPC\n", stderr);
         return 2;
     }
-    if (puts(PROTOCOL) == EOF)
+    if (evidence_mode) {
+        if (printf("%s %s %s CLOCK_MONOTONIC 1000000000 %s %s %s %s %s\n", EVIDENCE_PROTOCOL,
+                   DLAB_SOURCE, EVIDENCE_TIMER, run_id, scenario_id, arm, plan_sha256, config_sha256) < 0)
+            return 2;
+    } else if (puts(PROTOCOL) == EOF) {
         return 2;
+    }
     for (size_t i = 0; i < operation_count; ++i) {
         const struct operation *op = &operations[i];
-        if (printf("%zu %" PRIu64 " %" PRIu64 " %ld %" PRIu32 " ", i, op->actual, op->duration,
-                   op->status, op->reply.state) < 0 || print_bytes(&op->reply.request) ||
+        if (printf("%zu %" PRIu64 " %" PRIu64 " ", i, op->actual, op->duration) < 0)
+            return 2;
+        if (evidence_mode && printf("%" PRIu64 " ", op->wake) < 0)
+            return 2;
+        if (printf("%ld %" PRIu32 " ", op->status, op->reply.state) < 0 || print_bytes(&op->reply.request) ||
             putchar(' ') == EOF || print_bytes(&op->reply.response) || putchar('\n') == EOF)
             return 2;
     }

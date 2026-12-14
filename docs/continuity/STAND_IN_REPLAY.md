@@ -33,3 +33,52 @@ Use scheduling policy values verified on the target. This example configures a t
 Each service runs on its own process-private channel. A transition matches exact request bytes and current state, updates the state, and returns the configured status and response bytes. Use an empty string for a zero-byte request or response. Duplicate transitions, unmapped services, missing expectations, unavailable sender scheduling, or an unmatched request stop the run. The executor can launch up to eight senders and eight services, with at most 64 operations, 64 transitions, and 1024 bytes per payload.
 
 Senders share a monotonic start time. Calls within an individual sender follow the plan order. Senders can overlap, so requests reaching the same service may interleave and change the resulting model state. The fidelity report checks timing, request bytes, destination, reply status, response bytes, and post-request state. Its observations describe the configured model. Native timing, effective scheduling behavior, and application equivalence require separate evidence.
+
+## Repeatable delay reduction
+
+Create a JSON object mapping each zero-based plan operation index to its prerequisite indexes. For example, `{"0": [], "1": ["0"]}` makes operation 1 depend on operation 0. Specify the operation to measure and a duration deadline:
+
+```sh
+dlab reduce-private plan.json --stand-ins models.json --dependencies dependencies.json \
+  --target 1 --deadline-ns 1000000 --tolerance-ns 2000000 \
+  --executor ./dlab-isolated-replay --authorize-private-stand-ins --repeats 3 --budget 100
+```
+
+The JSON report includes input digests, a run ID, unique trial IDs, selected operations and their observations. A candidate without the measured operation cannot exhibit its delay. Every executed candidate must pass the configured fidelity checks. Missing observations, failed execution, inconsistent repeats, or an exhausted budget leave the reduction incomplete. The result describes the stand-in model and remains Unconfirmed.
+
+## Interleaved scenario evidence
+
+`scenario-collect` runs fresh private stand-ins in alternating baseline and variant blocks. A scenario file identifies the deadline operation and binds the exact plan and both model files using SHA-256 digests:
+
+```json
+{
+  "version": 1,
+  "scenario_id": "example",
+  "baseline": "before",
+  "variant": "after",
+  "deadline_us": 1000,
+  "tolerance_ns": 500000,
+  "deadline_operation": {"component": "planner", "pid": 1, "tid": 2, "sequence": 3},
+  "plan_sha256": "<sha256 of exact plan.json bytes>",
+  "arm_config_sha256": {
+    "before": "<sha256 of exact before.json bytes>",
+    "after": "<sha256 of exact after.json bytes>"
+  }
+}
+```
+
+Add `expected_response_hex` and `expected_state` to each plan operation. These expectations must agree with the independent expectation entries in both model files. Compute digests with `sha256sum plan.json before.json after.json`. The baseline and variant are separate model configurations.
+
+```sh
+dlab scenario-collect plan.json --scenario scenario.json \
+  --baseline-config before.json --variant-config after.json \
+  --executor ./dlab-isolated-replay --authorize-private-stand-ins --out-dir runs/scenario
+dlab scenario-gate runs/scenario --scenario scenario.json --out runs/scenario-gate.json
+dlab scenario-gate runs/scenario --scenario scenario.json --check runs/scenario-gate.json
+```
+
+The output directory must be new. The collector marks `order.txt` complete only after all trial files are written. High-resolution QNX timers require the target ability. The executor returns an error without evidence when timer setup fails. The model-only verdict remains Unconfirmed. These trials exercise model behavior; application equivalence and a genuine fix require additional evidence.
+
+For a scenario accepted by a future application-equivalence gate, `dlab scenario-lock` creates a plan- and configuration-bound lock and `dlab scenario-lock-check` recomputes it from fresh evidence. Its exit codes are 0 for pass, 1 for a detected regression and 2 for inconclusive or invalid evidence.
+
+The self-hosted QNX CI workflow checks JSON locks under `locks/scenarios/`. When locks are present, set `DLAB_SCENARIO_EVIDENCE` to a directory containing a subdirectory named after each lock. The check rejects run IDs from the original gate. The evidence producer must provide fresh runs for subsequent checks. Model-only evidence remains inconclusive.

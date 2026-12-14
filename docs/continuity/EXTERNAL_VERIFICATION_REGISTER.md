@@ -14,3 +14,7 @@ All entries are pending. Physical hardware testing (EXT-08 / DL-018) is deferred
 | EXT-08 / DL-018 | Physical board and test rig | Run controlled hardware timing and HIL scenarios and retain board configuration and measurements. |
 | EXT-09 / DL-019 | Independent industrial assessor | Obtain an independent report against agreed workloads and acceptance criteria. |
 | EXT-10 / DL-020 | Applicable certification authority | Determine applicability and retain the authority's formal assessment or certification decision. |
+
+## QNX QEMU private replay verification at 2ed42b5
+
+On QNX 8.0.0 x86_64 QEMU, qcc 12.2.0 built the isolated executor with -Wall -Wextra -Werror. A synthetic two-sender, two-service, three-operation stand-in scenario returned the configured statuses, response bytes and post-operation states. An unmatched transition returned exit 2 without observations. The executor process was absent after the run. The full host-side output is retained at D:/My_project/deadlinelab-ops/qnx-native-verification-2ed42b5.log. This is QEMU verification of the executor at the stated commit. EXT-01 through EXT-07 remain pending for their broader acceptance criteria.

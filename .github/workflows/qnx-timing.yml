@@ -32,3 +32,5 @@ jobs:
         run: make check
       - name: Replay every lock on the QNX target
         run: bash scripts/ci-qnx-lock.sh
+      - name: Check supplied scenario lock evidence
+        run: bash scripts/ci-scenario-locks.sh

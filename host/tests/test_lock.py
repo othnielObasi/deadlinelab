@@ -100,3 +100,108 @@ def test_cli_exit_codes(tmp_path, lock, capsys):
     assert main(["lock-check", str(make_check(tmp_path / "f", lock, locked_late=1)), "--lock", str(lock_path)]) == 1
     (tmp_path / "i").mkdir()
     assert main(["lock-check", str(make_check(tmp_path / "i", lock, sanity_late=0)), "--lock", str(lock_path)]) == 2
+
+
+
+def test_lock_rejects_modified_plan_even_if_trial_matches(tmp_path, lock):
+    folder = make_check(tmp_path, lock)
+    plan_path = folder / "plan.txt"
+    plan_path.write_text(plan_path.read_text().replace("lead_us 2000", "lead_us 2001"))
+    with pytest.raises(LockError, match="plan.*does not match"):
+        check_lock(lock, folder)
+
+
+
+def test_scenario_lock_rechecks_complete_evidence_and_rejects_tampering(tmp_path):
+    from test_gate import make_scenario_gate
+    from dlab.gate import GateError
+    from dlab.lock import make_scenario_lock, check_scenario_lock, _scenario_digest
+
+    folder, scenario = make_scenario_gate(tmp_path)
+    with pytest.raises(LockError, match='accepted by the recomputed evidence gate'):
+        make_scenario_lock(folder, scenario)
+    lock = {'kind': 'scenario-lock', 'version': 1, 'name': 'brake-inherit', 'scenario': scenario,
+            'scenario_sha256': _scenario_digest(scenario), 'plan_sha256': scenario['plan_sha256'],
+            'original_run_ids': ['original-gate-run']}
+    assert check_scenario_lock(lock, folder)['outcome'] == 'inconclusive'
+    changed = json.loads(json.dumps(lock))
+    changed['scenario']['deadline_us'] += 1
+    with pytest.raises(LockError, match='configuration digest'):
+        check_scenario_lock(changed, folder)
+    plan_path = folder / 'plan.json'
+    original = plan_path.read_bytes()
+    plan_path.write_bytes(original + b' ')
+    with pytest.raises(GateError, match='plan digest'):
+        check_scenario_lock(lock, folder)
+    plan_path.write_bytes(original)
+    evidence_path = folder / 'fidelity-smoke-fixed.jsonl.json'
+    evidence = json.loads(evidence_path.read_text())
+    evidence['run_id'] = 'other-run'
+    evidence_path.write_text(json.dumps(evidence))
+    with pytest.raises(GateError, match='fidelity'):
+        check_scenario_lock(lock, folder)
+
+
+def test_scenario_lock_rejects_incomplete_evidence(tmp_path):
+    from test_gate import make_scenario_gate
+    from dlab.gate import GateError
+    from dlab.lock import check_scenario_lock, _scenario_digest
+
+    folder, scenario = make_scenario_gate(tmp_path)
+    lock = {'kind': 'scenario-lock', 'version': 1, 'name': 'brake-inherit', 'scenario': scenario,
+            'scenario_sha256': _scenario_digest(scenario), 'plan_sha256': scenario['plan_sha256'],
+            'original_run_ids': ['original-gate-run']}
+    (folder / 'fidelity-smoke-fixed.jsonl.json').unlink()
+    with pytest.raises(GateError, match='fidelity'):
+        check_scenario_lock(lock, folder)
+
+
+
+def test_scenario_lock_cannot_confirm_model_only_regression(tmp_path):
+    from test_gate import make_scenario_gate
+    from dlab.lock import check_scenario_lock, _scenario_digest
+
+    folder, scenario = make_scenario_gate(tmp_path)
+    lock = {'kind': 'scenario-lock', 'version': 1, 'name': 'brake-inherit', 'scenario': scenario,
+            'scenario_sha256': _scenario_digest(scenario), 'plan_sha256': scenario['plan_sha256'],
+            'original_run_ids': ['original-gate-run']}
+    path = folder / 'full-01-inherit.jsonl'
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows[1]['response_us'] = 6100
+    rows[1]['t_arrive'] = rows[1]['t_signal'] + 6100000
+    rows[1]['miss'] = True
+    path.write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
+    evidence_path = folder / 'fidelity-full-01-inherit.jsonl.json'
+    evidence = json.loads(evidence_path.read_text())
+    evidence['trials'][0]['observations'][0]['duration_ns'] = 6100000
+    evidence_path.write_text(json.dumps(evidence))
+    assert check_scenario_lock(lock, folder)['outcome'] == 'inconclusive'
+
+
+
+def test_scenario_lock_rejects_original_or_invalid_run_ids(tmp_path, monkeypatch):
+    from test_gate import make_scenario_gate
+    from dlab import gate as gate_module
+    from dlab.lock import make_scenario_lock, check_scenario_lock
+
+    folder, scenario = make_scenario_gate(tmp_path)
+    evaluation = gate_module.evaluate_scenario(folder, scenario)
+    evaluation['gate']['verdict'] = 'Fix accepted'
+    evaluation['gate']['source'] = 'qnx-target'
+    evaluation['run_ids'] = ['original-1', 'original-2']
+    next(stage for stage in evaluation['gate']['stages'] if stage['name'] == 'Validity')['pass'] = True
+    monkeypatch.setattr(gate_module, 'evaluate_scenario', lambda *_: evaluation)
+    lock = make_scenario_lock(folder, scenario)
+    assert lock['original_run_ids'] == ['original-1', 'original-2']
+    with pytest.raises(LockError, match='reuses'):
+        check_scenario_lock(lock, folder)
+    evaluation['run_ids'] = ['new-1', 'new-2']
+    assert check_scenario_lock(lock, folder)['outcome'] == 'pass'
+    for invalid in ([], ['same', 'same'], ['bad id'], None):
+        evaluation['run_ids'] = invalid
+        with pytest.raises(LockError, match='run IDs'):
+            check_scenario_lock(lock, folder)
+    evaluation['run_ids'] = ['new-1']
+    lock['original_run_ids'] = []
+    with pytest.raises(LockError, match='run IDs'):
+        check_scenario_lock(lock, folder)

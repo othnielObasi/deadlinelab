@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .catalogue import BASELINE_VARIANT, CatalogueError, fix_for_variant
 from .gate import _load, _replay_timing
-from .replay import FIDELITY_TARGET, load_plan
+from .replay import FIDELITY_TARGET, load_plan, parse_plan
 from .verdicts import Verdict
 
 LOCK_REPLAYS = 200        # replays of the fix on every check
@@ -129,6 +129,8 @@ def check_lock(lock: dict, folder: str | Path) -> dict:
     plan = load_plan(folder / "plan.txt")
     if plan.trial != lock["trial"]:
         raise LockError(f"{folder}/plan.txt replays trial {plan.trial}, the lock trial {lock['trial']}")
+    if plan != parse_plan(lock["plan"]):
+        raise LockError(f"{folder}/plan.txt does not match the locked replay plan")
     d = lock["deadline_us"]
     sanity = _load(folder, f"sanity-{lock['sanity']['variant']}.jsonl", lock["sanity"]["replays"], d)
     locked = _load(folder, f"locked-{lock['variant']}.jsonl", lock["replays"], d)
@@ -164,3 +166,72 @@ def check_lock(lock: dict, folder: str | Path) -> dict:
 
 
 EXIT = {"pass": 0, "fail": 1, "inconclusive": 2}
+
+
+
+def _scenario_digest(scenario: dict) -> str:
+    try:
+        payload = json.dumps(scenario, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise LockError(f"invalid scenario configuration: {exc}") from exc
+    return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
+def _scenario_run_ids(value, label):
+    if (not isinstance(value, list) or not value
+            or any(not isinstance(item, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", item)
+                   for item in value)
+            or len(value) != len(set(value))):
+        raise LockError(f"{label} must contain unique verified run IDs")
+    return set(value)
+
+
+def make_scenario_lock(folder: str | Path, scenario: dict) -> dict:
+    """Recompute a scenario gate and bind its plan and configuration to a lock."""
+    from .gate import evaluate_scenario
+
+    digest = _scenario_digest(scenario)
+    evaluation = evaluate_scenario(folder, scenario)
+    gate = evaluation["gate"]
+    if gate["verdict"] != Verdict.FIX_ACCEPTED.value or gate["source"] != "qnx-target":
+        raise LockError("only a QNX scenario accepted by the recomputed evidence gate can be locked")
+    return {
+        "kind": "scenario-lock",
+        "version": 1,
+        "name": f"{scenario['scenario_id']}-{scenario['variant']}",
+        "scenario": json.loads(json.dumps(scenario, allow_nan=False)),
+        "scenario_sha256": digest,
+        "plan_sha256": gate["plan_sha256"],
+        "original_run_ids": sorted(_scenario_run_ids(evaluation.get("run_ids"), "gate evidence")),
+    }
+
+
+def check_scenario_lock(lock: dict, folder: str | Path) -> dict:
+    """Re-evaluate the locked scenario from its complete fresh trial evidence."""
+    from .gate import evaluate_scenario
+
+    if not isinstance(lock, dict) or lock.get("kind") != "scenario-lock" or type(lock.get("version")) is not int or lock["version"] != 1:
+        raise LockError("unsupported scenario lock")
+    scenario = lock.get("scenario")
+    if not isinstance(scenario, dict) or lock.get("scenario_sha256") != _scenario_digest(scenario):
+        raise LockError("scenario configuration digest does not match the lock")
+    if lock.get("plan_sha256") != scenario.get("plan_sha256"):
+        raise LockError("scenario plan digest does not match the lock")
+    original_runs = _scenario_run_ids(lock.get("original_run_ids"), "lock evidence")
+    evaluation = evaluate_scenario(folder, scenario)
+    gate = evaluation["gate"]
+    current_runs = _scenario_run_ids(evaluation.get("run_ids"), "check evidence")
+    if original_runs & current_runs:
+        raise LockError("scenario lock check reuses the original gate run IDs")
+    stages = {stage["name"]: stage for stage in gate["stages"]}
+    if not stages["Validity"]["pass"]:
+        outcome = "inconclusive"
+    elif (evaluation["full_baseline"].trials < 1000 or evaluation["full_variant"].trials < 1000
+          or stages["Full"]["baseline_rate"] < FIDELITY_TARGET):
+        outcome = "inconclusive"
+    elif gate["verdict"] == Verdict.FIX_ACCEPTED.value:
+        outcome = "pass"
+    else:
+        outcome = "fail"
+    return {"kind": "scenario-lock-check", "lock": lock["name"], "outcome": outcome,
+            "reason": gate["reason"], "gate": gate}

@@ -158,13 +158,15 @@ static int run(int connection, size_t count)
     return fflush(stdout);
 }
 
-int dlab_run_stand_ins(void);
+int dlab_run_stand_ins(int evidence);
 
 int main(int argc, char **argv)
 {
     setvbuf(stderr, NULL, _IOLBF, 0);
     if (argc == 2 && strcmp(argv[1], "--private-stand-ins") == 0)
-        return dlab_run_stand_ins();
+        return dlab_run_stand_ins(0);
+    if (argc == 2 && strcmp(argv[1], "--private-stand-ins-evidence") == 0)
+        return dlab_run_stand_ins(1);
     uint64_t count, requested_policy, requested_priority;
     if (argc != 2 || strcmp(argv[1], "--private-echo") ||
         read_request(&count, &requested_policy, &requested_priority)) {
