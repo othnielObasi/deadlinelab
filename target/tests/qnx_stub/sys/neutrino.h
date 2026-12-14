@@ -24,6 +24,7 @@ struct _msg_info { uint32_t nd; uint32_t srcnd; pid_t pid; int32_t tid; int32_t 
 struct _pulse { uint16_t type; uint16_t subtype; int8_t code; uint8_t zero[3]; union sigval value; int32_t scoid; };
 uint64_t ClockCycles(void);
 int ChannelCreate(unsigned flags);
+int ConnectDetach(int coid);
 int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
 long MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
 long MsgSendv(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts);

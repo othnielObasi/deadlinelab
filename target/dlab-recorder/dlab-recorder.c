@@ -71,6 +71,9 @@ static const char *kind_name(uint16_t kind)
     case DLAB_EV_REPLY:     return "reply";
     case DLAB_EV_PULSE:     return "pulse";
     case DLAB_EV_MARK:      return "mark";
+    case DLAB_EV_NAME_OPEN: return "name_open";
+    case DLAB_EV_ATTACH: return "attach";
+    case DLAB_EV_DETACH: return "detach";
     case DLAB_EV_OPEN:      return "open";
     default:                return "unknown";
     }
@@ -79,8 +82,8 @@ static const char *kind_name(uint16_t kind)
 static void write_event(FILE *out, const source_t *src, const dlab_event_t *ev)
 {
     static const char hex[] = "0123456789abcdef";
-    char payload[DLAB_PAYLOAD_MAX * 2 + 1];
-    uint16_t len = ev->len > DLAB_PAYLOAD_MAX ? DLAB_PAYLOAD_MAX : ev->len;
+    char payload[DLAB_CAPTURE_MAX * 2 + 1];
+    uint16_t len = ev->len > DLAB_CAPTURE_MAX ? DLAB_CAPTURE_MAX : ev->len;
     for (uint16_t i = 0; i < len; i++) {
         payload[2 * i] = hex[ev->payload[i] >> 4];
         payload[2 * i + 1] = hex[ev->payload[i] & 0xF];
@@ -90,9 +93,9 @@ static void write_event(FILE *out, const source_t *src, const dlab_event_t *ev)
     dlab_json_str(out, src->name);
     fprintf(out,
             ",\"seq\":%" PRIu64 ",\"t\":%" PRIu64 ",\"pid\":%u,\"tid\":%u,\"k\":\"%s\","
-            "\"id\":%" PRId64 ",\"st\":%" PRId64 ",\"len\":%u,\"full\":%u,\"p\":\"%s\"}\n",
+            "\"id\":%" PRId64 ",\"st\":%" PRId64 ",\"len\":%u,\"full\":%u,\"p\":\"%s\",\"priority\":%d,\"policy\":%d}\n",
             ev->seq, ev->t, ev->pid, ev->tid, kind_name(ev->kind),
-            ev->id, ev->status, (unsigned)len, ev->full_len, payload);
+            ev->id, ev->status, (unsigned)len, ev->full_len, payload, ev->sender_priority, ev->sender_policy);
 }
 
 static int drain(FILE *out, source_t *src)
@@ -223,10 +226,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "dlab-recorder: cannot write %s: %s\n", outpath, strerror(errno));
         return EXIT_FAILURE;
     }
-    fputs("{\"meta\":{\"kind\":\"recording\",\"version\":1,\"label\":", out);
+    fputs("{\"meta\":{\"kind\":\"recording\",\"version\":2,\"label\":", out);
     dlab_json_str(out, label);
     fprintf(out, ",\"cycles_per_sec\":%" PRIu64 ",\"payload_max\":%d,\"source\":\"" DLAB_SOURCE "\",\"components\":[",
-            dlab_cycles_per_sec(), DLAB_PAYLOAD_MAX);
+            dlab_cycles_per_sec(), DLAB_CAPTURE_MAX);
     for (int i = 0; i < nsrc; i++) {
         if (i) fputc(',', out);
         dlab_json_str(out, src[i].name);

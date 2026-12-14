@@ -215,6 +215,26 @@ def cmd_fidelity(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_offline_plan(args: argparse.Namespace) -> int:
+    from .recording import load_recording
+    from .replay_plan import build_plan
+    try:
+        plan = build_plan(load_recording(args.recording), set(args.allow_name), set(args.allow_policy))
+    except ValueError as exc:
+        print(f"Plan rejected: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(plan, indent=2))
+    return 0
+
+
+def cmd_replay_preflight(args: argparse.Namespace) -> int:
+    from .recording import load_recording
+    from .eligibility import assess
+    result = assess(load_recording(args.recording), set(args.allow_name))
+    print(json.dumps(result.to_dict(), indent=2))
+    return 0 if result.eligible else 1
+
+
 def cmd_inspect_recording(args: argparse.Namespace) -> int:
     from .recording import inspect, load_recording
 
@@ -642,6 +662,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plan", help="the plan that was replayed")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_fidelity)
+
+    p = sub.add_parser("offline-plan", help="generate a non-executable named-service workload plan")
+    p.add_argument("recording")
+    p.add_argument("--allow-name", action="append", required=True)
+    p.add_argument("--allow-policy", action="append", type=int, required=True)
+    p.set_defaults(func=cmd_offline_plan)
+
+    p = sub.add_parser("replay-preflight", help="check named-service replay prerequisites without executing IPC")
+    p.add_argument("recording")
+    p.add_argument("--allow-name", action="append", required=True)
+    p.set_defaults(func=cmd_replay_preflight)
 
     p = sub.add_parser("inspect-recording", help="check a recording for drops and gaps")
     p.add_argument("recording", help="recording-<mode>.dlr from the target")

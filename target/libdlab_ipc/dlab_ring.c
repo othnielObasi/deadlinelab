@@ -16,9 +16,33 @@
 /* The ring is shared between processes, so its atomics must not use locks. */
 _Static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "64-bit atomics must be lock-free for a shared-memory ring");
 
+static size_t stride(uint32_t capture)
+{
+    size_t n = offsetof(dlab_slot_t, ev) + offsetof(dlab_event_t, payload) + capture;
+    size_t align = _Alignof(dlab_slot_t);
+    return (n + align - 1) / align * align;
+}
+
+size_t dlab_ring_bytes_capture(uint32_t capacity, uint32_t capture)
+{
+    if (capture < DLAB_PAYLOAD_MAX || capture > DLAB_CAPTURE_MAX || capacity < 2 ||
+        capacity > (1u << 20) || (capacity & (capacity - 1))) return 0;
+    return sizeof(dlab_ring_t) + (size_t)capacity * stride(capture);
+}
+
 size_t dlab_ring_bytes(uint32_t capacity)
 {
-    return sizeof(dlab_ring_t) + (size_t)capacity * sizeof(dlab_slot_t);
+    return dlab_ring_bytes_capture(capacity, DLAB_PAYLOAD_MAX);
+}
+
+static unsigned char *slot_at(dlab_ring_t *r, uint64_t seq)
+{
+    return r->slots + (seq & (r->capacity - 1)) * r->slot_size;
+}
+
+static _Atomic uint64_t *ready_at(unsigned char *slot)
+{
+    return (_Atomic uint64_t *)(void *)slot;
 }
 
 uint32_t dlab_ring_capacity(uint32_t requested)
@@ -30,15 +54,16 @@ uint32_t dlab_ring_capacity(uint32_t requested)
     return cap;
 }
 
-int dlab_ring_init(dlab_ring_t *r, uint32_t capacity, const char *component, uint64_t cycles_per_sec)
+int dlab_ring_init_capture(dlab_ring_t *r, uint32_t capacity, const char *component, uint64_t cycles_per_sec, uint32_t capture)
 {
-    if (r == NULL || capacity < 2 || (capacity & (capacity - 1)) != 0) {
+    if (r == NULL || !dlab_ring_bytes_capture(capacity, capture)) {
         return -1;
     }
     atomic_store_explicit(&r->magic, 0, memory_order_relaxed);
     r->version = DLAB_RING_VERSION;
     r->capacity = capacity;
-    r->slot_size = (uint32_t)sizeof(dlab_slot_t);
+    r->payload_capacity = capture;
+    r->slot_size = (uint32_t)stride(capture);
     r->cycles_per_sec = cycles_per_sec;
     memset(r->component, 0, sizeof r->component);
     if (component != NULL) {
@@ -49,14 +74,23 @@ int dlab_ring_init(dlab_ring_t *r, uint32_t capacity, const char *component, uin
     atomic_store_explicit(&r->dropped, 0, memory_order_relaxed);
     for (uint32_t i = 0; i < capacity; i++) {
         /* ready = seq + 1 of the last write; slot i first holds seq i, so start below any valid value. */
-        atomic_store_explicit(&r->slots[i].ready, 0, memory_order_relaxed);
+        atomic_store_explicit(ready_at(slot_at(r, i)), 0, memory_order_relaxed);
     }
     atomic_store_explicit(&r->magic, DLAB_RING_MAGIC, memory_order_release);
     return 0;
 }
 
+int dlab_ring_init(dlab_ring_t *r, uint32_t capacity, const char *component, uint64_t cycles_per_sec)
+{
+    return dlab_ring_init_capture(r, capacity, component, cycles_per_sec, DLAB_PAYLOAD_MAX);
+}
+
 int dlab_ring_push(dlab_ring_t *r, const dlab_event_t *ev)
 {
+    if (ev->len > r->payload_capacity || ev->len > ev->full_len) {
+        atomic_fetch_add_explicit(&r->dropped, 1, memory_order_relaxed);
+        return -1;
+    }
     const uint64_t cap = r->capacity;
     uint64_t seq = atomic_load_explicit(&r->head, memory_order_relaxed);
     for (;;) {
@@ -78,10 +112,11 @@ int dlab_ring_push(dlab_ring_t *r, const dlab_event_t *ev)
             break;
         }
     }
-    dlab_slot_t *slot = &r->slots[seq & (cap - 1)];
-    slot->ev = *ev;
-    slot->ev.seq = seq;
-    atomic_store_explicit(&slot->ready, seq + 1, memory_order_release);
+    unsigned char *slot = slot_at(r, seq);
+    unsigned char *data = slot + offsetof(dlab_slot_t, ev);
+    memcpy(data, ev, offsetof(dlab_event_t, payload) + ev->len);
+    memcpy(data + offsetof(dlab_event_t, seq), &seq, sizeof seq);
+    atomic_store_explicit(ready_at(slot), seq + 1, memory_order_release);
     return 0;
 }
 
@@ -92,11 +127,18 @@ int dlab_ring_pop(dlab_ring_t *r, dlab_event_t *out)
     if (tail == head) {
         return 0;
     }
-    dlab_slot_t *slot = &r->slots[tail & (r->capacity - 1)];
-    if (atomic_load_explicit(&slot->ready, memory_order_acquire) != tail + 1) {
+    unsigned char *slot = slot_at(r, tail);
+    if (atomic_load_explicit(ready_at(slot), memory_order_acquire) != tail + 1) {
         return 0;   /* claimed by a producer but not yet written: try again later */
     }
-    *out = slot->ev;
+    memset(out, 0, sizeof *out);
+    memcpy(out, slot + offsetof(dlab_slot_t, ev), offsetof(dlab_event_t, payload));
+    if (out->len > r->payload_capacity || out->len > out->full_len) {
+        atomic_fetch_add_explicit(&r->dropped, 1, memory_order_relaxed);
+        atomic_store_explicit(&r->tail, tail + 1, memory_order_release);
+        return 0;
+    }
+    memcpy(out->payload, slot + offsetof(dlab_slot_t, ev) + offsetof(dlab_event_t, payload), out->len);
     atomic_store_explicit(&r->tail, tail + 1, memory_order_release);
     return 1;
 }
@@ -106,9 +148,10 @@ void dlab_ring_name(char *buf, size_t len, const char *component)
     snprintf(buf, len, "/dlab-%s", component);
 }
 
-dlab_ring_t *dlab_ring_create_shm(const char *name, uint32_t capacity, const char *component, uint64_t cycles_per_sec)
+dlab_ring_t *dlab_ring_create_shm_capture(const char *name, uint32_t capacity, const char *component, uint64_t cycles_per_sec, uint32_t capture)
 {
-    size_t bytes = dlab_ring_bytes(capacity);
+    size_t bytes = dlab_ring_bytes_capture(capacity, capture);
+    if (!bytes) { errno = EINVAL; return NULL; }
     shm_unlink(name);   /* a stale ring from an earlier run must not be reused */
     int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
     if (fd == -1) {
@@ -128,13 +171,18 @@ dlab_ring_t *dlab_ring_create_shm(const char *name, uint32_t capacity, const cha
         return NULL;
     }
     dlab_ring_t *r = mem;
-    if (dlab_ring_init(r, capacity, component, cycles_per_sec) != 0) {
+    if (dlab_ring_init_capture(r, capacity, component, cycles_per_sec, capture) != 0) {
         munmap(mem, bytes);
         shm_unlink(name);
         errno = EINVAL;
         return NULL;
     }
     return r;
+}
+
+dlab_ring_t *dlab_ring_create_shm(const char *name, uint32_t capacity, const char *component, uint64_t cycles_per_sec)
+{
+    return dlab_ring_create_shm_capture(name, capacity, component, cycles_per_sec, DLAB_PAYLOAD_MAX);
 }
 
 dlab_ring_t *dlab_ring_open_shm(const char *name)
@@ -157,9 +205,10 @@ dlab_ring_t *dlab_ring_open_shm(const char *name)
     dlab_ring_t *r = mem;
     if (atomic_load_explicit(&r->magic, memory_order_acquire) != DLAB_RING_MAGIC
         || r->version != DLAB_RING_VERSION
-        || r->slot_size != sizeof(dlab_slot_t)
+        || !dlab_ring_bytes_capture(r->capacity, r->payload_capacity)
+        || r->slot_size != stride(r->payload_capacity)
         || r->capacity < 2 || (r->capacity & (r->capacity - 1)) != 0
-        || dlab_ring_bytes(r->capacity) > bytes) {
+        || dlab_ring_bytes_capture(r->capacity, r->payload_capacity) != bytes) {
         munmap(mem, bytes);
         return NULL;   /* not ready yet, or built by an incompatible version */
     }
@@ -169,7 +218,7 @@ dlab_ring_t *dlab_ring_open_shm(const char *name)
 void dlab_ring_close(dlab_ring_t *r)
 {
     if (r != NULL) {
-        munmap(r, dlab_ring_bytes(r->capacity));
+        munmap(r, dlab_ring_bytes_capture(r->capacity, r->payload_capacity));
     }
 }
 

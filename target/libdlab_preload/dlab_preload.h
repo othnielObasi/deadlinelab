@@ -9,6 +9,10 @@
 #include <sys/neutrino.h>
 
 typedef struct {
+    int (*name_open)(const char *, int);
+    int (*name_close)(int);
+    int (*attach)(uint32_t, pid_t, int, unsigned, int);
+    int (*detach)(int);
     long    (*send)(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
     long    (*sendv)(int coid, const struct iovec *siov, size_t sparts, const struct iovec *riov, size_t rparts);
     long    (*sendvs)(int coid, const struct iovec *siov, size_t sparts, void *rmsg, size_t rbytes);

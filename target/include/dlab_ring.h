@@ -23,8 +23,9 @@
 #include <stdint.h>
 
 #define DLAB_RING_MAGIC    0x444c4142u   /* "DLAB" */
-#define DLAB_RING_VERSION  1u
+#define DLAB_RING_VERSION  4u
 #define DLAB_PAYLOAD_MAX   48            /* bytes of each message kept; full length is recorded too */
+#define DLAB_CAPTURE_MAX 1024
 #define DLAB_COMPONENT_MAX 32
 
 enum dlab_ev_kind {
@@ -34,6 +35,9 @@ enum dlab_ev_kind {
     DLAB_EV_REPLY     = 4,   /* MsgReply called */
     DLAB_EV_PULSE     = 5,   /* MsgSendPulse called */
     DLAB_EV_MARK      = 6,   /* application marker */
+    DLAB_EV_NAME_OPEN = 8,
+    DLAB_EV_ATTACH = 9,
+    DLAB_EV_DETACH = 10,
     DLAB_EV_OPEN      = 7    /* open() returned a descriptor: its path (preload library) */
 };
 
@@ -47,7 +51,9 @@ typedef struct {
     uint32_t full_len;   /* message length before truncation */
     int64_t  id;         /* coid (send, pulse), chid (receive), rcvid (reply), code (mark) */
     int64_t  status;     /* return value, reply status, pulse priority or mark value */
-    uint8_t  payload[DLAB_PAYLOAD_MAX];
+    int32_t sender_priority; /* -1 unavailable; only captured on opted-in sends */
+    int32_t sender_policy; /* -1 unavailable; native scheduling policy */
+    uint8_t  payload[DLAB_CAPTURE_MAX];
 } dlab_event_t;
 
 typedef struct {
@@ -59,17 +65,21 @@ typedef struct {
     _Atomic uint32_t magic;      /* set last, so a half-initialised ring is never used */
     uint32_t version;
     uint32_t capacity;           /* number of slots, a power of two */
+    uint32_t payload_capacity;
     uint32_t slot_size;
     uint64_t cycles_per_sec;
     char     component[DLAB_COMPONENT_MAX];
     _Atomic uint64_t head;       /* next sequence number to claim */
     _Atomic uint64_t tail;       /* next sequence number to read */
     _Atomic uint64_t dropped;    /* events lost because the ring was full */
-    dlab_slot_t slots[];
+    _Alignas(dlab_slot_t) unsigned char slots[];
 } dlab_ring_t;
 
 /* Bytes needed for a ring of `capacity` slots. */
 size_t dlab_ring_bytes(uint32_t capacity);
+size_t dlab_ring_bytes_capture(uint32_t capacity, uint32_t capture);
+int dlab_ring_init_capture(dlab_ring_t *r, uint32_t capacity, const char *component, uint64_t cycles_per_sec, uint32_t capture);
+dlab_ring_t *dlab_ring_create_shm_capture(const char *name, uint32_t capacity, const char *component, uint64_t cycles_per_sec, uint32_t capture);
 
 /* Round up to a power of two between 16 and 2^20. */
 uint32_t dlab_ring_capacity(uint32_t requested);

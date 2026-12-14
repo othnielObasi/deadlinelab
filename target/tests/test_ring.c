@@ -186,8 +186,37 @@ static void test_shared_memory_round_trip(void)
     CHECK(dlab_ring_open_shm(name) == NULL);   /* gone after unlink */
 }
 
+static void test_variable_slots(void)
+{
+    CHECK(dlab_ring_bytes(64) < dlab_ring_bytes_capture(64, 1024));
+    CHECK(dlab_ring_bytes_capture(64, 47) == 0);
+    CHECK(dlab_ring_bytes_capture(64, 1025) == 0);
+    const char *name = "/dlab-unit-variable-ring";
+    dlab_ring_t *w = dlab_ring_create_shm_capture(name, 16, "variable", 123, 257);
+    CHECK(w != NULL);
+    dlab_ring_t *r = dlab_ring_open_shm(name);
+    CHECK(r != NULL);
+    dlab_event_t ev = ev_with(42), out;
+    ev.len = ev.full_len = 257;
+    memset(ev.payload, 0xa5, ev.len);
+    for (int i = 0; i < 100; ++i) {
+        CHECK(dlab_ring_push(w, &ev) == 0);
+        CHECK(dlab_ring_pop(r, &out) == 1);
+        CHECK(out.len == 257 && out.seq == (uint64_t)i);
+        CHECK(memcmp(out.payload, ev.payload, 257) == 0);
+        CHECK(out.payload[257] == 0);
+    }
+    ev.len = ev.full_len = 258;
+    CHECK(dlab_ring_push(w, &ev) == -1);
+    CHECK(atomic_load(&w->dropped) == 1);
+    dlab_ring_close(r);
+    dlab_ring_close(w);
+    CHECK(dlab_ring_unlink(name) == 0);
+}
+
 int main(void)
 {
+    RUN(test_variable_slots);
     RUN(test_capacity_rounding);
     RUN(test_order_and_empty);
     RUN(test_full_ring_drops_and_never_overwrites);

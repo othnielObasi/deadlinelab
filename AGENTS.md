@@ -177,3 +177,31 @@ Still open:
 - Timing under QEMU is not hardware timing. Say which one every result came from; hardware results need a board such as a Raspberry Pi 5.
 - The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH (`PermitRootLogin no`): copy files as `qnxuser` and run the scripts with `sudo`.
 - Ordinary timers (`clock_nanosleep`) expire on the clock tick, 1 ms by default, and QNX 8.0's `ClockPeriod()` can no longer change it (it returns "Not supported"). Anything that must wake at a sub-tick offset uses a high-resolution timer (`timer_create`, `timer_settime(TIMER_TOLERANCE)` below one tick; root has `PROCMGR_AID_HIGH_RESOLUTION_TIMER`). Under QEMU these still wake up to about 300 µs late; a thread's measured start delay also includes waiting for the CPU behind higher-priority threads.
+
+## R0 continuity checkpoint (2026-12-13)
+Read `docs/continuity/IMPLEMENTATION_STATUS.md`, `PENDING_IMPLEMENTATIONS.md` and `MERGE_INSTRUCTIONS.md` before new work. This checkpoint is documentation only; R0 is partial and R1 has not started. Preserve all prior instructions above. Complete baseline gates before extending recording. Native verification must use the licensed QNX environment; Linux stub results are not native evidence.
+
+## R1 checkpoint integration (2026-12-13)
+Read docs/continuity/R1.md before merging. Apply the accompanying patch against R0 on an isolated branch; do not overwrite newer work. Rebuild all target binaries and preload libraries together: ring ABI 2 is incompatible with ABI 1. Preserve old JSONL recordings. Run make test, make check and make check-release, then QNX native tests and overhead measurements. Do not mark R1 complete: connection identity, dynamic slot sizing, native scheduling semantics and verification remain open. Do not replay hardware I/O or incomplete payloads. Never publish opted-in payloads without review.
+
+## R1b integration checkpoint
+Shared-memory ABI is now 3 (recording file format remains 2). Rebuild and deploy all producers and recorder together; stop old processes and remove stale rings first. Variable slots are sized by DLAB_CAPTURE (48..1024), and oversized events are counted as dropped. Do not claim native overhead improvement without QNX benchmarks. See docs/continuity/R1b.md. DL-002 destination lifecycle remains open; do not advance to replay stand-ins.
+
+## R1c integration checkpoint
+Base is the complete R1b archive. Read docs/continuity/R1c.md before merging. Rebuild recorder, linked wrappers and preload together. New lifecycle kinds extend JSONL v2; old readers cannot read new kinds. Verify QNX SDK signatures and native name_open/ConnectAttach interposition, including nested libc calls, concurrent reuse, fork/dup/close and failures. Do not use raw recorded IDs or observed names as replay authorization. DL-002 remains partial; do not advance to R2. Earlier unresolved gates remain mandatory.
+
+## R1d continuity
+Read docs/continuity/R1d.md before integration. Merge from R1c cumulatively; preserve historical evidence. Run focused tests and full make check, then native verification. `dlab replay-preflight` is an offline prerequisite check only, not permission to send IPC; do not connect it to a native executor until lifecycle races, scheduling semantics and isolation are resolved. Retain all prior pending items.
+
+## R1e continuity
+Read docs/continuity/R1e.md. Preserve R1d and all earlier functionality. Preflight is intentionally restricted to observed same-thread ownership, not native replay authorization. Complete locally implementable R0/R1 work before R2; intermediate checkpoints do not require separate user approval. Do not count historical or stub evidence as native verification.
+
+## R1f continuity
+Read docs/continuity/R1f.md and all earlier pending entries. ABI 4 requires coordinated native rebuild. Verify policy semantics on QNX; do not equate pthread_getschedparam with effective inherited priority. Offline-plan output is explicitly non-executable; do not feed it to a native executor without validated isolation, destination mapping and execution authorization. Continue independent locally implementable tasks sequentially without requesting approval at intermediate checkpoints; retain all unresolved dependencies and evidence gates.
+
+## Offline experiment increment
+Preserve R1f and its unresolved register. New experiment and fidelity modules are offline library components only; never treat a synthetic oracle or observation comparison as native evidence. Integrate on an isolated branch after checking the R1f baseline. Run host/tests/test_experiment.py and host/tests/test_fidelity.py, then all existing gates. No authorization to execute recorded IPC is introduced.
+
+## Cumulative takeover instructions
+
+Read `DeadlineLab-AGENT-HANDOVER.md` and `docs/continuity/MERGE_INSTRUCTIONS.md` before integration. Continue independent implementation without intermediate approval; preserve all safety and evidence gates. The handover snapshot hash identifies the original R2-offline archive, not this repackaged handover bundle.

@@ -56,6 +56,8 @@
 
 static dlab_ring_t *g_ring;
 static int g_on;
+static size_t g_capture = DLAB_PAYLOAD_MAX;
+static int g_extended;
 static uint32_t g_pid;
 static char g_name[64];
 
@@ -74,6 +76,20 @@ int dlab_rec_init(const char *component)
     const char *flag = getenv("DLAB_RECORD");
     if (flag == NULL || strcmp(flag, "1") != 0 || component == NULL) {
         return 0;
+    }
+    g_capture = DLAB_PAYLOAD_MAX;
+    g_extended = 0;
+    const char *capture = getenv("DLAB_CAPTURE");
+    if (capture != NULL) {
+        char *end;
+        errno = 0;
+        unsigned long value = strtoul(capture, &end, 10);
+        if (errno || end == capture || *end || value < DLAB_PAYLOAD_MAX || value > DLAB_CAPTURE_MAX) {
+            fprintf(stderr, "dlab: DLAB_CAPTURE must be 48..1024 bytes\n");
+            return -1;
+        }
+        g_capture = (size_t)value;
+        g_extended = 1;
     }
     uint32_t slots = DLAB_DEFAULT_SLOTS;
     const char *env_slots = getenv("DLAB_RING_SLOTS");
@@ -100,7 +116,7 @@ int dlab_rec_init(const char *component)
         dlab_ring_name(g_name, sizeof g_name, name);
         fprintf(stderr, "dlab: another %s is already recording; this copy records as %s\n", component, name);
     }
-    g_ring = dlab_ring_create_shm(g_name, slots, name, SYSPAGE_ENTRY(qtime)->cycles_per_sec);
+    g_ring = dlab_ring_create_shm_capture(g_name, slots, name, SYSPAGE_ENTRY(qtime)->cycles_per_sec, (uint32_t)g_capture);
     if (g_ring == NULL) {
         fprintf(stderr, "dlab: cannot create recording ring %s: %s\n", g_name, strerror(errno));
         return -1;
@@ -129,7 +145,18 @@ void dlab_rec_close(void)
 static inline void rec_parts(uint16_t kind, int64_t id, int64_t status, const void *data, size_t n, size_t full)
 {
     int saved_errno = errno;            /* recording must never change what the caller sees */
-    dlab_event_t ev;
+    dlab_event_t ev = {0};
+    ev.sender_priority = -1;
+    ev.sender_policy = -1;
+    size_t limit = kind == DLAB_EV_SEND ? g_capture : DLAB_PAYLOAD_MAX;
+    if (kind == DLAB_EV_SEND && g_extended) {
+        int policy;
+        struct sched_param param;
+        if (pthread_getschedparam(pthread_self(), &policy, &param) == 0) {
+            ev.sender_priority = param.sched_priority;
+            ev.sender_policy = policy;
+        }
+    }
     ev.t = ClockCycles();
     ev.seq = 0;
     ev.pid = g_pid;
@@ -138,7 +165,7 @@ static inline void rec_parts(uint16_t kind, int64_t id, int64_t status, const vo
     ev.id = id;
     ev.status = status;
     ev.full_len = full > UINT32_MAX ? UINT32_MAX : (uint32_t)full;
-    ev.len = (uint16_t)(n > DLAB_PAYLOAD_MAX ? DLAB_PAYLOAD_MAX : n);
+    ev.len = (uint16_t)(n > limit ? limit : n);
     if (data != NULL && ev.len > 0) {
         memcpy(ev.payload, data, ev.len);
     } else {
@@ -257,8 +284,8 @@ long dlab_MsgSendv(int coid, const struct iovec *siov, size_t sparts, const stru
     if (!g_on) {
         return REAL_MsgSendv(coid, siov, sparts, riov, rparts);
     }
-    unsigned char buf[DLAB_PAYLOAD_MAX];
-    size_t n, total = gather(siov, sparts, buf, sizeof buf, &n);
+    unsigned char buf[DLAB_CAPTURE_MAX];
+    size_t n, total = gather(siov, sparts, buf, g_capture, &n);
     rec_parts(DLAB_EV_SEND, coid, 0, buf, n, total);
     long status = REAL_MsgSendv(coid, siov, sparts, riov, rparts);
     int saved_errno = errno;
@@ -272,8 +299,8 @@ long dlab_MsgSendvs(int coid, const struct iovec *siov, size_t sparts, void *rms
     if (!g_on) {
         return REAL_MsgSendvs(coid, siov, sparts, rmsg, rbytes);
     }
-    unsigned char buf[DLAB_PAYLOAD_MAX];
-    size_t n, total = gather(siov, sparts, buf, sizeof buf, &n);
+    unsigned char buf[DLAB_CAPTURE_MAX];
+    size_t n, total = gather(siov, sparts, buf, g_capture, &n);
     rec_parts(DLAB_EV_SEND, coid, 0, buf, n, total);
     long status = REAL_MsgSendvs(coid, siov, sparts, rmsg, rbytes);
     int saved_errno = errno;
@@ -367,4 +394,52 @@ int dlab_MsgSendPulse(int coid, int priority, int code, long value)
         rec(DLAB_EV_PULSE, coid, priority, &pulse, sizeof pulse);
     }
     return REAL_MsgSendPulse(coid, priority, code, value);
+}
+
+/* Lifecycle events record successful operations only; raw target IDs are diagnostic,
+ * not portable replay addresses. Preserve the application's errno. */
+#ifdef DLAB_PRELOAD
+#define REAL_NAME_OPEN dlab_real.name_open
+#define REAL_NAME_CLOSE dlab_real.name_close
+#define REAL_ATTACH dlab_real.attach
+#define REAL_DETACH dlab_real.detach
+#else
+#define REAL_NAME_OPEN name_open
+#define REAL_NAME_CLOSE name_close
+#define REAL_ATTACH ConnectAttach
+#define REAL_DETACH ConnectDetach
+#endif
+int dlab_name_open(const char *name, int flags)
+{
+    int coid = REAL_NAME_OPEN(name, flags), saved = errno;
+    if (g_on && coid >= 0 && name) rec(DLAB_EV_NAME_OPEN, coid, flags, name, strlen(name));
+    errno = saved;
+    return coid;
+}
+int dlab_name_close(int coid)
+{
+    int rc = REAL_NAME_CLOSE(coid), saved = errno;
+    if (g_on && rc == 0) rec(DLAB_EV_DETACH, coid, 0, NULL, 0);
+    errno = saved;
+    return rc;
+}
+int dlab_ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags)
+{
+    int coid = REAL_ATTACH(nd,pid,chid,index,flags), saved = errno;
+    if (g_on && coid >= 0) {
+        /* Explicit little-endian encoding, independent of struct padding. */
+        uint32_t fields[] = {nd, (uint32_t)pid, (uint32_t)chid, index, (uint32_t)flags};
+        unsigned char data[20];
+        for (size_t i=0;i<5;i++) for (size_t j=0;j<4;j++) data[4*i+j]=(unsigned char)(fields[i]>>(8*j));
+        rec(DLAB_EV_ATTACH, coid, 0, data, sizeof data);
+    }
+    errno = saved;
+    return coid;
+}
+int dlab_ConnectDetach(int coid)
+{
+    int rc = REAL_DETACH(coid), saved = errno;
+    if (g_on && rc == 0) rec(DLAB_EV_DETACH, coid, 0, NULL, 0);
+    errno = saved;
+    return rc;
 }

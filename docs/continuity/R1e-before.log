@@ -1,0 +1,64 @@
+F..FFF                                                                   [100%]
+=================================== FAILURES ===================================
+__ test_ambiguous_json[{"meta":{"kind":"recording","version":1,"version":2}}] __
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_ambiguous_json___meta____0')
+line = '{"meta":{"kind":"recording","version":1,"version":2}}'
+
+    @pytest.mark.parametrize('line', ['{"meta":{"kind":"recording","version":1,"version":2}}', '{"meta":{"kind":"recording","cycles_per_sec":NaN}}'])
+    def test_ambiguous_json(tmp_path,line):
+        p=tmp_path/'bad.dlr'; p.write_text(line+'\n')
+>       with pytest.raises(ResultFormatError): load_recording(p)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'dlab.results.ResultFormatError'>
+
+tests/test_recording_hardening.py:11: Failed
+____________________________ test_oversize_payload _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_oversize_payload0')
+
+    def test_oversize_payload(tmp_path):
+        data=rows(); data[2].update(p='00'*1025,len=1025,full=1025)
+>       with pytest.raises(ResultFormatError): load(tmp_path,data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'dlab.results.ResultFormatError'>
+
+tests/test_recording_hardening.py:19: Failed
+_________________________ test_missing_loss_accounting _________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0')
+
+    def test_missing_loss_accounting(tmp_path):
+        data=rows(); del data[-1]['summary']['client']['dropped']
+>       assert not assess(load(tmp_path,data),{'service'}).eligible
+E       AssertionError: assert not True
+E        +  where True = Eligibility(eligible=True, problems=(), sends=1).eligible
+E        +    where Eligibility(eligible=True, problems=(), sends=1) = assess(Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0/test.dlr'), meta={'kind': 'record...'name_open', 'service'), connection_generation=1)], summary={'client': {'events': 3, 'opened': True}}, truncated=False), {'service'})
+E        +      where Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0/test.dlr'), meta={'kind': 'record...'name_open', 'service'), connection_generation=1)], summary={'client': {'events': 3, 'opened': True}}, truncated=False) = load(PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0'), [{'meta': {'components': ['client'], 'kind': 'recording', 'version': 2}}, {'c': 'client', 'full': 7, 'id': 4, 'k': 'na....}, {'c': 'client', 'full': 0, 'id': 4, 'k': 'send_done', ...}, {'summary': {'client': {'events': 3, 'opened': True}}}])
+
+tests/test_recording_hardening.py:23: AssertionError
+__________________________ test_concurrent_lifecycle ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0')
+
+    def test_concurrent_lifecycle(tmp_path):
+        data=rows(); data[2]['tid']=2; data[3]['tid']=2
+>       assert not assess(load(tmp_path,data),{'service'}).eligible
+E       AssertionError: assert not True
+E        +  where True = Eligibility(eligible=True, problems=(), sends=1).eligible
+E        +    where Eligibility(eligible=True, problems=(), sends=1) = assess(Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0/test.dlr'), meta={'kind': 'recording...service'), connection_generation=1)], summary={'client': {'events': 3, 'dropped': 0, 'opened': True}}, truncated=False), {'service'})
+E        +      where Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0/test.dlr'), meta={'kind': 'recording...service'), connection_generation=1)], summary={'client': {'events': 3, 'dropped': 0, 'opened': True}}, truncated=False) = load(PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0'), [{'meta': {'components': ['client'], 'kind': 'recording', 'version': 2}}, {'c': 'client', 'full': 7, 'id': 4, 'k': 'na...ent', 'full': 0, 'id': 4, 'k': 'send_done', ...}, {'summary': {'client': {'dropped': 0, 'events': 3, 'opened': True}}}])
+
+tests/test_recording_hardening.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_recording_hardening.py::test_ambiguous_json[{"meta":{"kind":"recording","version":1,"version":2}}] - Failed: DID NOT RAISE <class 'dlab.results.ResultFormatError'>
+FAILED tests/test_recording_hardening.py::test_oversize_payload - Failed: DID NOT RAISE <class 'dlab.results.ResultFormatError'>
+FAILED tests/test_recording_hardening.py::test_missing_loss_accounting - AssertionError: assert not True
+ +  where True = Eligibility(eligible=True, problems=(), sends=1).eligible
+ +    where Eligibility(eligible=True, problems=(), sends=1) = assess(Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0/test.dlr'), meta={'kind': 'record...'name_open', 'service'), connection_generation=1)], summary={'client': {'events': 3, 'opened': True}}, truncated=False), {'service'})
+ +      where Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0/test.dlr'), meta={'kind': 'record...'name_open', 'service'), connection_generation=1)], summary={'client': {'events': 3, 'opened': True}}, truncated=False) = load(PosixPath('/tmp/pytest-of-root/pytest-9/test_missing_loss_accounting0'), [{'meta': {'components': ['client'], 'kind': 'recording', 'version': 2}}, {'c': 'client', 'full': 7, 'id': 4, 'k': 'na....}, {'c': 'client', 'full': 0, 'id': 4, 'k': 'send_done', ...}, {'summary': {'client': {'events': 3, 'opened': True}}}])
+FAILED tests/test_recording_hardening.py::test_concurrent_lifecycle - AssertionError: assert not True
+ +  where True = Eligibility(eligible=True, problems=(), sends=1).eligible
+ +    where Eligibility(eligible=True, problems=(), sends=1) = assess(Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0/test.dlr'), meta={'kind': 'recording...service'), connection_generation=1)], summary={'client': {'events': 3, 'dropped': 0, 'opened': True}}, truncated=False), {'service'})
+ +      where Recording(path=PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0/test.dlr'), meta={'kind': 'recording...service'), connection_generation=1)], summary={'client': {'events': 3, 'dropped': 0, 'opened': True}}, truncated=False) = load(PosixPath('/tmp/pytest-of-root/pytest-9/test_concurrent_lifecycle0'), [{'meta': {'components': ['client'], 'kind': 'recording', 'version': 2}}, {'c': 'client', 'full': 7, 'id': 4, 'k': 'na...ent', 'full': 0, 'id': 4, 'k': 'send_done', ...}, {'summary': {'client': {'dropped': 0, 'events': 3, 'opened': True}}}])
+4 failed, 2 passed in 0.10s

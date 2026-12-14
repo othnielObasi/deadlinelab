@@ -1,0 +1,5 @@
+# R1d — host recording validation and preflight
+Parent: R1c archive, verified against its SHA-256 manifest before changes.
+Strict metadata ordering, supported versions (legacy missing version treated as v1), integer event fields, clock and summary checks. Inspection now checks declared components and summary counts. New `dlab replay-preflight RECORDING --allow-name SERVICE` returns JSON and nonzero for rejected inputs. This is diagnostic only, not authorization or native replay. Existing e-stop replay unchanged.
+52 focused Python tests passed; see R1d-python.log. No native tests, full suite, release gates or regression-before-fix executed in this increment.
+Remaining: native connection races, inherited/duplicated descriptors, relative paths, complete names, actual scheduling policy/effective priority, duplicate JSON keys and resource bounds, native schema parity and integration of preflight into future generic executor. Preflight cannot establish absence of unobserved lifecycle races. Direct attaches, pulses and file I/O deliberately unsupported. R0 and R1 remain partial; do not advance to R2 before closing implementable R1 gaps.

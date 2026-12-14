@@ -23,6 +23,11 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/neutrino.h>
+#include <sys/dispatch.h>
+int dlab_name_open(const char *name, int flags);
+int dlab_name_close(int coid);
+int dlab_ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
+int dlab_ConnectDetach(int coid);
 
 /* Start recording for this process if DLAB_RECORD=1. Creates shared
    memory "/dlab-<component>". Returns 1 if recording, 0 if disabled,
@@ -57,6 +62,10 @@ int     dlab_MsgError(rcvid_t rcvid, int err);
 int     dlab_MsgSendPulse(int coid, int priority, int code, long value);   /* QNX 8.0: value is long */
 
 #ifndef DLAB_IPC_NO_REDIRECT
+#define name_open dlab_name_open
+#define name_close dlab_name_close
+#define ConnectAttach dlab_ConnectAttach
+#define ConnectDetach dlab_ConnectDetach
 #define MsgSend         dlab_MsgSend
 #define MsgSendv        dlab_MsgSendv
 #define MsgSendvs       dlab_MsgSendvs

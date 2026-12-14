@@ -1,0 +1,38 @@
+make: Entering directory '/tmp/r1next/deadlinelab/target'
+cc -std=gnu11 -O2 -g -Wall -Wextra -Werror -Iinclude -Itests/qnx_stub -Itests -pthread -o build/host/test_ring tests/test_ring.c libdlab_ipc/dlab_ring.c -pthread -lrt
+build/host/test_ring
+ok   test_variable_slots
+ok   test_capacity_rounding
+ok   test_order_and_empty
+ok   test_full_ring_drops_and_never_overwrites
+ok   test_wraps_around_many_times
+  concurrent: 355656 events delivered, 444344 dropped (ring of 1024 under load)
+ok   test_concurrent_producers
+ok   test_no_drops_when_ring_has_room
+ok   test_shared_memory_round_trip
+49115863 checks, 0 failed
+build/host/test_ipc
+dlab: DLAB_CAPTURE must be 48..1024 bytes
+ok   test_disabled_records_nothing
+ok   test_send_is_recorded_and_passed_through
+ok   test_failed_send_keeps_errno
+ok   test_long_message_is_truncated_but_length_kept
+ok   test_open_is_recorded_with_its_path
+ok   test_receive_reply_pulse_and_mark
+ok   test_receive_records_message_length_not_buffer_size
+ok   test_pulse_into_small_buffer_is_not_overread
+ok   test_multipart_calls_are_recorded_as_one_message
+ok   test_close_stops_recording
+ok   test_extended_capture
+85 checks, 0 failed
+build/host/test_plan
+ok   test_parses_a_good_plan
+ok   test_schedule_offsets
+ok   test_early_burst_pushes_first_signal_later
+ok   test_overlapping_bursts_are_merged
+ok   test_rejects_bad_plans
+ok   test_rejects_numbers_that_would_wrap_or_overflow
+ok   test_recorded_response_is_read
+ok   test_plan_file_at_the_size_limit_loads
+35 checks, 0 failed
+make: Leaving directory '/tmp/r1next/deadlinelab/target'

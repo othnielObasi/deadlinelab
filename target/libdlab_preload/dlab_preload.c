@@ -57,6 +57,10 @@ static void resolve(void)
     void *p;
 #define DLAB_RESOLVE(field, name) \
     do { if ((p = dlsym(RTLD_NEXT, name)) == NULL) die(name); memcpy(&dlab_real.field, &p, sizeof p); } while (0)
+    DLAB_RESOLVE(name_open, "name_open");
+    DLAB_RESOLVE(name_close, "name_close");
+    DLAB_RESOLVE(attach, "ConnectAttach");
+    DLAB_RESOLVE(detach, "ConnectDetach");
     DLAB_RESOLVE(sendv, "MsgSendv");
     DLAB_RESOLVE(sendvs, "MsgSendvs");
     DLAB_RESOLVE(sendsv, "MsgSendsv");
@@ -244,3 +248,8 @@ int openat(int dirfd, const char *path, int oflag, ...)
     dlab_rec_open(fd, path);
     return fd;
 }
+
+int name_open(const char *name, int flags) { resolve(); return dlab_name_open(name, flags); }
+int name_close(int coid) { resolve(); return dlab_name_close(coid); }
+int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags) { resolve(); return dlab_ConnectAttach(nd,pid,chid,index,flags); }
+int ConnectDetach(int coid) { resolve(); return dlab_ConnectDetach(coid); }

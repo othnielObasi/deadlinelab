@@ -1,0 +1,6 @@
+# R1f / offline planner increment
+Parent: DeadlineLab-R1e.zip (manifest verified). Native ring ABI 4 adds raw scheduling policy alongside priority from pthread_getschedparam. JSONL v2 gains optional policy; older recordings remain readable. This is configured policy/priority, not proof of effective QNX inherited priority. Rebuild all native libraries and recorder together. Native compile and performance remain pending.
+
+DL-006: `dlab offline-plan recording.dlr --allow-name service --allow-policy 1` generates a non-executable plan for observed synchronous named-service sends, with exact rational clock conversion, thread identity, destination generation, payload, configured policy/priority, expected status and duration. Policy number is illustrative; use target-verified values. Existing preflight restrictions remain; no native executor, state capture, dependency selection, or fidelity claim. This independent offline component does not close R1 or authorize R2 native execution.
+
+Host C suites and 78 focused Python tests executed; logs adjacent. No full release gates or native tests executed. Remaining R0/R1 requirements, concurrent lifecycle races, inherited/duplicated descriptors, native effective priority, complete destination capture and replay enforcement remain open. Do not advance dependent native execution until resolved. No GitHub changes.

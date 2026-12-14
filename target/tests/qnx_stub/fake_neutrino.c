@@ -106,3 +106,7 @@ int ClockPeriod(clockid_t id, const struct _clockperiod *new_period, struct _clo
     if (old_period != NULL) { old_period->nsec = 1000000u; old_period->fract = 0; }
     return 0;
 }
+
+int ConnectDetach(int coid) { return coid < 0 ? -1 : 0; }
+int name_open(const char *name, int flags) { (void)flags; return name ? 4 : -1; }
+int name_close(int coid) { return ConnectDetach(coid); }

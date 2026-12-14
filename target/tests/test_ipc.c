@@ -246,6 +246,47 @@ static void test_close_stops_recording(void)
     dlab_ring_unlink(name);
 }
 
+static void test_extended_capture(void)
+{
+    setenv("DLAB_CAPTURE", "256", 1);
+    CHECK(dlab_rec_init("unit-ipc") == 1);
+    dlab_ring_t *r = reader();
+    unsigned char msg[300];
+    memset(msg, 0x5a, sizeof msg);
+    dlab_event_t ev;
+    MsgSend(2, msg, 200, NULL, 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.len == 200 && ev.full_len == 200);
+    CHECK(memcmp(ev.payload, msg, 200) == 0 && ev.sender_priority >= 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1);
+    MsgSend(2, msg, sizeof msg, NULL, 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.len == 256 && ev.full_len == 300);
+    dlab_ring_close(r);
+    test_close_stops_recording();
+    setenv("DLAB_CAPTURE", "1025", 1);
+    CHECK(dlab_rec_init("unit-ipc") == -1);
+    unsetenv("DLAB_CAPTURE");
+}
+
+static void test_connection_lifecycle(void)
+{
+    CHECK(dlab_rec_init("unit-ipc") == 1);
+    dlab_ring_t *r = reader();
+    dlab_event_t ev;
+    CHECK(name_open("service", 0) == 4);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_NAME_OPEN && ev.id == 4 && ev.len == 7);
+    CHECK(memcmp(ev.payload, "service", 7) == 0);
+    CHECK(name_close(4) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_DETACH && ev.id == 4);
+    CHECK(ConnectAttach(1,2,3,4,5) == 3);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_ATTACH && ev.len == 20 && ev.payload[8] == 3);
+    CHECK(ConnectDetach(3) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_DETACH);
+    CHECK(ConnectDetach(-1) == -1);
+    CHECK(dlab_ring_pop(r, &ev) == 0);
+    dlab_ring_close(r);
+    test_close_stops_recording();
+}
+
 int main(void)
 {
     RUN(test_disabled_records_nothing);
@@ -258,5 +299,7 @@ int main(void)
     RUN(test_pulse_into_small_buffer_is_not_overread);
     RUN(test_multipart_calls_are_recorded_as_one_message);
     RUN(test_close_stops_recording);
+    RUN(test_extended_capture);
+    RUN(test_connection_lifecycle);
     return report();
 }
