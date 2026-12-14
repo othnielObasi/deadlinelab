@@ -1,0 +1,1 @@
+{"query_sender_cpu": 0, "query_sender_priority": 50, "query_service_ns": 200000, "state_mode": "active_workers", "tile_sender_cpu": 1, "tile_sender_priority": 10, "tile_service_ns": 15000000, "worker_cpu": 1, "worker_policy": 1, "worker_priority": 20, "workers": 1}

@@ -1,0 +1,41 @@
+{
+  "kind": "offline-named-service-plan",
+  "version": 1,
+  "executable": false,
+  "operations": [
+    {
+      "destination": "adas/map",
+      "generation": 3,
+      "expected_status": 0,
+      "expected_state": 0,
+      "component": "hmi",
+      "pid": 131846179,
+      "tid": 1,
+      "sequence": 96,
+      "offset_ns": 0,
+      "duration_ns": 15222308,
+      "payload_hex": "020300002d0000008ccedaf36ed70800",
+      "priority": 10,
+      "policy": 1,
+      "cpu": 1,
+      "expected_response_hex": ""
+    },
+    {
+      "destination": "adas/map",
+      "generation": 3,
+      "expected_status": 0,
+      "expected_state": 0,
+      "component": "planner",
+      "pid": 131833889,
+      "tid": 1,
+      "sequence": 1759,
+      "offset_ns": 48223,
+      "duration_ns": 15215495,
+      "payload_hex": "0103000023010000010d46f36ed70800",
+      "priority": 50,
+      "policy": 1,
+      "cpu": 0,
+      "expected_response_hex": "500000000200000078000000"
+    }
+  ]
+}

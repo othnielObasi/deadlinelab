@@ -1,0 +1,17 @@
+baseline baseline
+variant variant
+smoke 10
+blocks 10
+per_block 100
+solo 200
+block 01 baseline variant
+block 02 variant baseline
+block 03 baseline variant
+block 04 variant baseline
+block 05 baseline variant
+block 06 variant baseline
+block 07 baseline variant
+block 08 variant baseline
+block 09 baseline variant
+block 10 variant baseline
+complete

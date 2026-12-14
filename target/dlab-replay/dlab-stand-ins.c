@@ -29,7 +29,7 @@
 
 struct bytes { size_t size; unsigned char data[PAYLOAD]; };
 struct reply { uint32_t state; struct bytes request, response; int valid; };
-struct rule { size_t service; uint32_t state, next; int status; struct bytes request, response; };
+struct rule { size_t service; uint32_t state, next; int status; uint64_t service_ns; struct bytes request, response; };
 struct operation {
     size_t sender, service;
     uint64_t offset, actual, duration, wake;
@@ -37,8 +37,14 @@ struct operation {
     struct bytes request;
     struct reply reply;
 };
-struct sender { int policy, priority, coids[PEERS], failed; pthread_t thread; };
-struct service { uint32_t state; int channel, failed; size_t count, index; pthread_t thread; };
+struct sender { int policy, priority, cpu, coids[PEERS], failed; pthread_t thread; };
+struct service {
+    uint32_t state;
+    int channel, failed, policy, priority, cpu, state_mode;
+    size_t count, index, workers, created, received, completed, active;
+    pthread_t threads[PEERS];
+    pthread_mutex_t mutex;
+};
 
 static struct sender senders[PEERS];
 static struct service services[PEERS];
@@ -47,7 +53,7 @@ static struct operation operations[OPERATIONS];
 static size_t sender_count, service_count, operation_count, rule_count;
 static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
-static size_t ready_count;
+static size_t ready_count, server_ready_count;
 static int released, cancelled;
 static uint64_t start;
 static int evidence_mode;
@@ -66,6 +72,19 @@ static int tokens(char *line, size_t capacity, char **fields, size_t count)
         word = strtok_r(NULL, " \n", &cursor);
     }
     return word ? -1 : 0;
+}
+
+static int optional_tokens(char *line, size_t capacity, char **fields, size_t min, size_t max)
+{
+    char *cursor;
+    if (!fgets(line, capacity, stdin) || !strchr(line, '\n')) return -1;
+    char *word = strtok_r(line, " \n", &cursor);
+    size_t count = 0;
+    while (word && count < max) {
+        fields[count++] = word;
+        word = strtok_r(NULL, " \n", &cursor);
+    }
+    return word || count < min ? -1 : (int)count;
 }
 
 static int number(const char *word, uint64_t max, uint64_t *value)
@@ -135,25 +154,45 @@ static int read_request(void)
     }
     sender_count = a; service_count = b; operation_count = c; rule_count = d;
     for (size_t i = 0; i < sender_count; ++i) {
-        if (tokens(line, sizeof(line), field, 2) || number(field[0], INT_MAX, &a) || number(field[1], INT_MAX, &b))
+        int n = optional_tokens(line, sizeof(line), field, 2, 3);
+        uint64_t cpu;
+        if (n < 0 || number(field[0], INT_MAX, &a) || number(field[1], INT_MAX, &b) ||
+            (n == 3 && number(field[2], 31, &cpu)))
             return -1;
         senders[i].policy = (int)a;
         senders[i].priority = (int)b;
+        senders[i].cpu = n == 3 ? (int)cpu : -1;
         for (size_t j = 0; j < service_count; ++j)
             senders[i].coids[j] = -1;
     }
     for (size_t i = 0; i < service_count; ++i) {
-        if (tokens(line, sizeof(line), field, 1) || number(field[0], INT_MAX, &a))
-            return -1;
+        int n = optional_tokens(line, sizeof(line), field, 1, 6);
+        uint64_t policy, priority, cpu, mode = 0;
+        if ((n != 1 && n != 2 && n != 3 && n != 5 && n != 6) || number(field[0], INT_MAX, &a)) return -1;
+        if ((n == 3 && number(field[2], 1, &mode)) || (n == 6 && number(field[5], 1, &mode))) return -1;
+        services[i].state_mode = (int)mode;
+        b = 1;
+        if (n >= 2 && (number(field[1], PEERS, &b) || !b)) return -1;
+        services[i].policy = -1;
+        if (n == 5 || n == 6) {
+            if (number(field[2], INT_MAX, &policy) || number(field[3], 255, &priority) ||
+                !priority || number(field[4], 31, &cpu)) return -1;
+            services[i].policy = (int)policy;
+            services[i].priority = (int)priority;
+            services[i].cpu = (int)cpu;
+        }
+        services[i].workers = b;
         services[i].index = i;
         services[i].state = (uint32_t)a;
         services[i].channel = -1;
     }
     for (size_t i = 0; i < rule_count; ++i) {
         struct rule *rule = &rules[i];
-        if (tokens(line, sizeof(line), field, 6) || number(field[0], service_count - 1, &a) ||
+        int n = optional_tokens(line, sizeof(line), field, 6, 7);
+        if (n < 0 || number(field[0], service_count - 1, &a) ||
             number(field[1], INT_MAX, &b) || number(field[2], INT_MAX, &c) || number(field[3], INT_MAX, &d) ||
-            hex(field[4], &rule->request) || hex(field[5], &rule->response))
+            hex(field[4], &rule->request) || hex(field[5], &rule->response) ||
+            (n == 7 && number(field[6], 50 * 1000 * 1000, &rule->service_ns)))
             return -1;
         rule->service = a; rule->state = (uint32_t)b; rule->next = (uint32_t)c; rule->status = (int)d;
         for (size_t j = 0; j < i; ++j)
@@ -199,28 +238,70 @@ static const struct rule *transition(const struct service *service, const struct
 static void *serve(void *arg)
 {
     struct service *service = arg;
-    for (size_t i = 0; i < service->count; ++i) {
+    int setup_failed = 0;
+    if (service->policy >= 0) {
+        struct sched_param priority = { .sched_priority = service->priority };
+        setup_failed = pthread_setschedparam(pthread_self(), service->policy, &priority) != 0;
+#ifdef __QNXNTO__
+        unsigned mask = 1u << service->cpu;
+        if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)mask) == -1) setup_failed = 1;
+#else
+        setup_failed = 1;
+#endif
+    }
+    pthread_mutex_lock(&gate);
+    cancelled |= setup_failed;
+    ++server_ready_count;
+    pthread_cond_broadcast(&ready);
+    while (!released) pthread_cond_wait(&ready, &gate);
+    int skip = cancelled;
+    pthread_mutex_unlock(&gate);
+    if (skip) return NULL;
+    for (;;) {
         struct bytes request;
         struct _msg_info info;
         uint64_t limit = 8 * SECOND;
-        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &limit, NULL) == -1)
-            break;
+        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &limit, NULL) == -1) break;
         rcvid_t rcvid = MsgReceive(service->channel, &request, sizeof(request), &info);
-        if (rcvid <= 0 || info.pid != getpid() || (size_t)info.msglen != sizeof(request) || request.size > PAYLOAD)
+        if (rcvid == -1) {
+            pthread_mutex_lock(&service->mutex);
+            int finished = service->received == service->count;
+            pthread_mutex_unlock(&service->mutex);
+            if (finished) return NULL;
             break;
+        }
+        if (rcvid <= 0 || info.pid != getpid() || (size_t)info.msglen != sizeof(request) || request.size > PAYLOAD) break;
+        pthread_mutex_lock(&service->mutex);
         const struct rule *rule = transition(service, &request);
-        if (!rule) {
+        if (!rule || service->received >= service->count) {
+            pthread_mutex_unlock(&service->mutex);
             MsgError(rcvid, EINVAL);
             break;
         }
+        ++service->received;
+        ++service->active;
         service->state = rule->next;
-        struct reply reply = { .state = service->state, .request = request, .response = rule->response, .valid = 1 };
-        if (MsgReply(rcvid, rule->status, &reply, sizeof(reply)) == -1)
-            break;
-        if (i + 1 == service->count)
-            return NULL;
+        uint32_t observed_state = service->state_mode ? (uint32_t)service->active : service->state;
+        struct reply reply = { .state = observed_state, .request = request, .response = rule->response, .valid = 1 };
+        pthread_mutex_unlock(&service->mutex);
+        uint64_t begin, now;
+        if (time_ns(&begin)) break;
+        do {
+            if (time_ns(&now) || now < begin) goto failure;
+        } while (now - begin < rule->service_ns);
+        pthread_mutex_lock(&service->mutex);
+        --service->active;
+        pthread_mutex_unlock(&service->mutex);
+        if (MsgReply(rcvid, rule->status, &reply, sizeof(reply)) == -1) break;
+        pthread_mutex_lock(&service->mutex);
+        int finished = ++service->completed == service->count;
+        pthread_mutex_unlock(&service->mutex);
+        if (finished) return NULL;
     }
+failure:
+    pthread_mutex_lock(&service->mutex);
     service->failed = 1;
+    pthread_mutex_unlock(&service->mutex);
     return NULL;
 }
 
@@ -337,6 +418,14 @@ static void *send_messages(void *arg)
     struct sched_param configured;
     int bad_schedule = pthread_getschedparam(pthread_self(), &policy, &configured) ||
         policy != sender->policy || configured.sched_priority != sender->priority;
+    if (sender->cpu >= 0) {
+#ifdef __QNXNTO__
+        unsigned mask = 1u << sender->cpu;
+        if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)mask) == -1) bad_schedule = 1;
+#else
+        bad_schedule = 1;
+#endif
+    }
     struct waker waker = {0};
     int timer_ok = !evidence_mode || waker_init(&waker) == 0;
     if (!timer_ok)
@@ -375,9 +464,11 @@ static int start_sender(struct sender *sender)
 
 static int execute(void)
 {
-    size_t service_threads = 0, sender_threads = 0;
+    size_t service_threads = 0, sender_threads = 0, service_mutexes = 0;
     int failed = 0;
     for (size_t i = 0; i < service_count; ++i) {
+        if (pthread_mutex_init(&services[i].mutex, NULL)) goto cleanup;
+        ++service_mutexes;
         services[i].channel = ChannelCreate(_NTO_CHF_PRIVATE);
         if (services[i].channel == -1)
             goto cleanup;
@@ -391,16 +482,19 @@ static int execute(void)
                 goto cleanup;
         }
     }
-    while (service_threads < service_count && !pthread_create(&services[service_threads].thread, NULL, serve, &services[service_threads]))
-        ++service_threads;
-    if (service_threads != service_count)
-        goto cleanup;
+    for (size_t i = 0; i < service_count; ++i) {
+        while (services[i].created < services[i].workers) {
+            if (pthread_create(&services[i].threads[services[i].created], NULL, serve, &services[i])) goto cleanup;
+            ++services[i].created;
+            ++service_threads;
+        }
+    }
     while (sender_threads < sender_count && !start_sender(&senders[sender_threads]))
         ++sender_threads;
 
 cleanup:
     pthread_mutex_lock(&gate);
-    while (ready_count < sender_threads)
+    while (ready_count < sender_threads || server_ready_count < service_threads)
         pthread_cond_wait(&ready, &gate);
     if (sender_threads != sender_count || time_ns(&start))
         cancelled = 1;
@@ -418,8 +512,13 @@ cleanup:
     for (size_t i = 0; i < service_count; ++i)
         if (services[i].channel != -1)
             failed |= ChannelDestroy(services[i].channel) == -1;
-    for (size_t i = 0; i < service_threads; ++i)
-        failed |= pthread_join(services[i].thread, NULL) || services[i].failed;
+    for (size_t i = 0; i < service_count; ++i) {
+        for (size_t j = 0; j < services[i].created; ++j)
+            failed |= pthread_join(services[i].threads[j], NULL) != 0;
+        failed |= services[i].failed;
+    }
+    for (size_t i = 0; i < service_mutexes; ++i)
+        failed |= pthread_mutex_destroy(&services[i].mutex) != 0;
     return failed ? -1 : 0;
 }
 

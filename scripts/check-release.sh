@@ -284,6 +284,15 @@ EOF
     fi
 fi
 
+# Recompute the new QNX ADAS application and private stand-in evaluation.
+if [ ! -d evidence/adas-replay ]; then
+    pend "evidence/adas-replay/: application and private stand-in evaluation" "see docs/continuity/STAND_IN_REPLAY.md"
+elif quiet "$PY" scripts/check-adas-replay.py; then
+    pass "ADAS QNX application and stand-in evaluation recomputes from captured evidence"
+else
+    fail "ADAS QNX application and stand-in evaluation"; last_lines 8
+fi
+
 # POSIX I/O to real drivers, on a program we did not write: QNX's own dd (examples/posix-io).
 # Recomputed by the evidence ledger: its results from the recording, and dd's own clock.
 if [ ! -f evidence/io/io.dlr ]; then

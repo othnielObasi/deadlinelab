@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "scenario_id": "adas-map-query",
+  "baseline": "baseline",
+  "variant": "variant",
+  "deadline_us": 1000,
+  "tolerance_ns": 500000,
+  "plan_sha256": "2debc7629bf50611118188034142ccc5183af1dfa15d7323da4f5c62f6bcb19f",
+  "arm_config_sha256": {
+    "baseline": "648e1044909ab6f2f06974571b6cf577ed0d696a17179318e8a0db1c82b2b47c",
+    "variant": "28c0c4fb0bb16ab87f7869c746ffa60a46207074f341c6aef98b53fb92297c62"
+  },
+  "deadline_operation": {
+    "component": "planner",
+    "pid": 131833889,
+    "tid": 1,
+    "sequence": 1759
+  }
+}

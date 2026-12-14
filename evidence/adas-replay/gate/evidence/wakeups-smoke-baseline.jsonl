@@ -1,0 +1,11 @@
+{"meta":{"run_id":"b3b404a4d0ec49289c4b6973eed3c59a","scenario_id":"adas-map-query","arm":"baseline","plan_sha256":"2debc7629bf50611118188034142ccc5183af1dfa15d7323da4f5c62f6bcb19f","config_sha256":"648e1044909ab6f2f06974571b6cf577ed0d696a17179318e8a0db1c82b2b47c","execution_kind":"private-stand-in","source":"qnx-target","timer":"high-resolution","repeat":10,"clock":"CLOCK_MONOTONIC"}}
+{"rep":1,"signal_late_us":54,"burst_late_us":55}
+{"rep":2,"signal_late_us":57,"burst_late_us":58}
+{"rep":3,"signal_late_us":55,"burst_late_us":55}
+{"rep":4,"signal_late_us":67,"burst_late_us":67}
+{"rep":5,"signal_late_us":58,"burst_late_us":59}
+{"rep":6,"signal_late_us":33,"burst_late_us":33}
+{"rep":7,"signal_late_us":63,"burst_late_us":63}
+{"rep":8,"signal_late_us":61,"burst_late_us":61}
+{"rep":9,"signal_late_us":85,"burst_late_us":86}
+{"rep":10,"signal_late_us":82,"burst_late_us":83}

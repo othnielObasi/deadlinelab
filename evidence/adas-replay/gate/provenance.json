@@ -1,0 +1,18 @@
+{
+  "recording_sha256": "b82e92af5b88c07b99d48ef1a7afc494894723f27a4d7a5812e6ca7d188e27da",
+  "case_id": "bug-map-query-frame-291",
+  "query_offset_ns": 48223,
+  "hmi_service_ns": 15000565,
+  "query_service_ns": 200344,
+  "server_receive_reply_seqs": {
+    "tile": [
+      669,
+      670
+    ],
+    "query": [
+      671,
+      672
+    ]
+  },
+  "state_note": "state 0 is an explicit stand-in logical state; observed active-worker counts are compared separately"
+}

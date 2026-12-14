@@ -1,0 +1,206 @@
+{
+  "spec": {
+    "kind": "application-equivalence-spec",
+    "version": 1,
+    "scenario_id": "adas-same-input-2",
+    "timing_tolerance_ns": 500000,
+    "cases": [
+      {
+        "case_id": "same-hmi-tile",
+        "request_hex": "020300002d0000008ccedaf36ed70800",
+        "state_fields": {
+          "active_handlers": {
+            "application": "recording-derived",
+            "stand_in": "instrumentation"
+          }
+        }
+      },
+      {
+        "case_id": "same-map-query",
+        "request_hex": "0103000023010000010d46f36ed70800",
+        "state_fields": {
+          "speed_limit_kph": "response-derived",
+          "lanes": "response-derived",
+          "curvature": "response-derived",
+          "active_handlers": {
+            "application": "recording-derived",
+            "stand_in": "instrumentation"
+          }
+        }
+      }
+    ],
+    "timing_pairs": [
+      {
+        "earlier": "same-hmi-tile",
+        "later": "same-map-query",
+        "tolerance_ns": 500000
+      }
+    ]
+  },
+  "application": {
+    "kind": "application-observations",
+    "version": 1,
+    "source": "qnx-target",
+    "scenario_id": "adas-same-input-2",
+    "run_id": "actual-d73e722bff870896e4ff5ad9",
+    "clock": "ClockCycles",
+    "ticks_per_second": 3292390017,
+    "observations": [
+      {
+        "case_id": "same-hmi-tile",
+        "request_hex": "020300002d0000008ccedaf36ed70800",
+        "response_hex": "",
+        "status": 0,
+        "start_tick": 2489257718766753,
+        "end_tick": 2489257768170366,
+        "state": {
+          "active_handlers": {
+            "origin": "recording-derived",
+            "value": 1
+          }
+        }
+      },
+      {
+        "case_id": "same-map-query",
+        "request_hex": "0103000023010000010d46f36ed70800",
+        "response_hex": "500000000200000078000000",
+        "status": 0,
+        "start_tick": 2489257718872635,
+        "end_tick": 2489257719737598,
+        "state": {
+          "speed_limit_kph": {
+            "origin": "response-derived",
+            "value": 80
+          },
+          "lanes": {
+            "origin": "response-derived",
+            "value": 2
+          },
+          "curvature": {
+            "origin": "response-derived",
+            "value": 120
+          },
+          "active_handlers": {
+            "origin": "recording-derived",
+            "value": 2
+          }
+        }
+      }
+    ]
+  },
+  "stand_in": {
+    "kind": "stand-in-observations",
+    "version": 1,
+    "source": "qnx-target",
+    "scenario_id": "adas-same-input-2",
+    "run_id": "fe016c2d020d4c1ca2fcb096cf950c5d",
+    "clock": "CLOCK_MONOTONIC",
+    "ticks_per_second": 1000000000,
+    "observations": [
+      {
+        "case_id": "same-hmi-tile",
+        "request_hex": "020300002d0000008ccedaf36ed70800",
+        "response_hex": "",
+        "status": 0,
+        "start_tick": 16697,
+        "end_tick": 15086235,
+        "state": {
+          "active_handlers": {
+            "origin": "instrumentation",
+            "value": 1
+          }
+        }
+      },
+      {
+        "case_id": "same-map-query",
+        "request_hex": "0103000023010000010d46f36ed70800",
+        "response_hex": "500000000200000078000000",
+        "status": 0,
+        "start_tick": 88496,
+        "end_tick": 356203,
+        "state": {
+          "speed_limit_kph": {
+            "origin": "response-derived",
+            "value": 80
+          },
+          "lanes": {
+            "origin": "response-derived",
+            "value": 2
+          },
+          "curvature": {
+            "origin": "response-derived",
+            "value": 120
+          },
+          "active_handlers": {
+            "origin": "instrumentation",
+            "value": 2
+          }
+        }
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "application-equivalence-comparison",
+    "version": 1,
+    "scenario_id": "adas-same-input-2",
+    "application_run_id": "actual-d73e722bff870896e4ff5ad9",
+    "stand_in_run_id": "fe016c2d020d4c1ca2fcb096cf950c5d",
+    "spec_sha256": "f99722834345986175032f78f7913c22945d1c03d9c786193aedecc636ac4555",
+    "application_sha256": "e19613be9c99bd4252d792079d98e20fbbe55f7feccef3c5dbb660ea0db71c6f",
+    "stand_in_sha256": "e33578c919f617165772996ce60345b0b33cede6c4a5a4e945a9f38d38f4b051",
+    "cases": 2,
+    "matched": 2,
+    "matched_all_cases": true,
+    "verdict": "Unconfirmed",
+    "reason": "The comparison covers only the supplied observations and declared state fields.",
+    "problems": [],
+    "observations": [
+      {
+        "case_id": "same-hmi-tile",
+        "application_duration_ns": 15005395,
+        "stand_in_duration_ns": 15069538,
+        "problems": []
+      },
+      {
+        "case_id": "same-map-query",
+        "application_duration_ns": 262715,
+        "stand_in_duration_ns": 267707,
+        "problems": []
+      }
+    ],
+    "input_intervals": [
+      {
+        "earlier": "same-hmi-tile",
+        "later": "same-map-query",
+        "application_ns": 32159,
+        "stand_in_ns": 71799,
+        "tolerance_ns": 500000
+      }
+    ]
+  },
+  "raw_recording_sha256": "d73e722bff870896e4ff5ad9568dd37a08999f69cf434870aaf2f0304cbcd70c",
+  "raw_executor_output_sha256": "5b3810f7c4d4e06a9fdff6dd87fa01577fb2bd1a814fb80cae66ad48ae50553b",
+  "tile_request_hex": "020300002d0000008ccedaf36ed70800",
+  "actual_query_after_tile_ns": 32159,
+  "model_query_after_tile_ns": 71799,
+  "model_plan": {
+    "case_id": "bug-map-query-frame-291",
+    "query_offset_ns": 48223,
+    "query_request_hex": "0103000023010000010d46f36ed70800",
+    "source_recording_sha256": "b82e92af5b88c07b99d48ef1a7afc494894723f27a4d7a5812e6ca7d188e27da",
+    "tile_request_hex": "020300002d0000008ccedaf36ed70800"
+  },
+  "model_configuration": {
+    "query_sender_cpu": 0,
+    "query_sender_priority": 50,
+    "query_service_ns": 200344,
+    "state_mode": "active_workers",
+    "tile_sender_cpu": 1,
+    "tile_sender_priority": 10,
+    "tile_service_ns": 15000565,
+    "worker_cpu": 1,
+    "worker_policy": 1,
+    "worker_priority": 20,
+    "workers": 2
+  }
+}

@@ -1,0 +1,11 @@
+{"meta":{"run_id":"09a0fce64f2f4c2ba601ebf8bedc36bb","scenario_id":"adas-map-query","arm":"variant","plan_sha256":"2debc7629bf50611118188034142ccc5183af1dfa15d7323da4f5c62f6bcb19f","config_sha256":"28c0c4fb0bb16ab87f7869c746ffa60a46207074f341c6aef98b53fb92297c62","execution_kind":"private-stand-in","source":"qnx-target","deadline_us":1000,"cycles_per_sec":1000000000,"clock":"CLOCK_MONOTONIC"}}
+{"trial":1,"t_signal":117524,"t_arrive":415540,"response_us":298.016,"miss":false}
+{"trial":2,"t_signal":118442,"t_arrive":385653,"response_us":267.211,"miss":false}
+{"trial":3,"t_signal":113744,"t_arrive":402876,"response_us":289.132,"miss":false}
+{"trial":4,"t_signal":109714,"t_arrive":401832,"response_us":292.118,"miss":false}
+{"trial":5,"t_signal":115900,"t_arrive":419499,"response_us":303.599,"miss":false}
+{"trial":6,"t_signal":110875,"t_arrive":405683,"response_us":294.808,"miss":false}
+{"trial":7,"t_signal":94624,"t_arrive":362886,"response_us":268.262,"miss":false}
+{"trial":8,"t_signal":93823,"t_arrive":362615,"response_us":268.792,"miss":false}
+{"trial":9,"t_signal":89779,"t_arrive":380531,"response_us":290.752,"miss":false}
+{"trial":10,"t_signal":111988,"t_arrive":388663,"response_us":276.675,"miss":false}

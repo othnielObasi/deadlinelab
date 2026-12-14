@@ -318,6 +318,26 @@ def _read_scenario_json(path):
     return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
 
 
+def cmd_application_equivalence(args: argparse.Namespace) -> int:
+    from .application_equivalence import compare_application_equivalence
+    from .recording import _reject_constant, _unique_object
+
+    def read_evidence(path):
+        with Path(path).open("rb") as stream:
+            data = stream.read(16 * 1024 * 1024 + 1)
+        if len(data) > 16 * 1024 * 1024:
+            raise ValueError("equivalence evidence exceeds 16 MiB")
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+
+    result = compare_application_equivalence(read_evidence(args.spec), read_evidence(args.application),
+                                             read_evidence(args.stand_in))
+    output = json.dumps(result, indent=2) + "\n"
+    if args.out:
+        Path(args.out).write_text(output, encoding="utf-8")
+    print(output, end="")
+    return 0 if result["matched_all_cases"] else 1
+
+
 def cmd_scenario_collect(args: argparse.Namespace) -> int:
     from .scenario_collect import collect_scenario_experiment
 
@@ -855,6 +875,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--budget", type=int, default=100)
     p.add_argument("--authorize-private-stand-ins", action="store_true")
     p.set_defaults(func=cmd_reduce_private)
+
+    p = sub.add_parser("application-equivalence", help="compare observed application and stand-in cases")
+    p.add_argument("--spec", required=True, help="case specification JSON")
+    p.add_argument("--application", required=True, help="application observation JSON")
+    p.add_argument("--stand-in", required=True, help="independent stand-in observation JSON")
+    p.add_argument("--out", help="write the comparison report JSON")
+    p.set_defaults(func=cmd_application_equivalence)
 
     p = sub.add_parser("scenario-collect", help="collect interleaved private stand-in trial evidence")
     p.add_argument("plan", help="scenario plan JSON")

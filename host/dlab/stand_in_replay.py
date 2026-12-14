@@ -38,7 +38,28 @@ def _compile_services(services):
     indices, initial_states, rules = {}, [], []
     for index, (name, model) in enumerate(services.items()):
         indices[name] = index
-        initial_states.append(str(_integer(model.get('initial_state'), 'initial state')))
+        initial = _integer(model.get('initial_state'), 'initial state')
+        workers = _integer(model.get('workers', 1), 'workers')
+        if not 1 <= workers <= MAX_PEERS:
+            raise ValueError('workers must be between 1 and 8')
+        state_mode = model.get('state_mode', 'model')
+        if state_mode not in ('model', 'active_workers'):
+            raise ValueError('state mode must be model or active_workers')
+        scheduler = ('worker_policy', 'worker_priority', 'worker_cpu')
+        configured = [field in model for field in scheduler]
+        if any(configured) and not all(configured):
+            raise ValueError('worker policy, priority and CPU must be configured together')
+        if all(configured):
+            policy, priority, cpu = (_integer(model[field], field) for field in scheduler)
+            if not 1 <= priority <= 255 or cpu > 31:
+                raise ValueError('invalid worker priority or CPU')
+            initial_states.append(f'{initial} {workers} {policy} {priority} {cpu}')
+        elif 'workers' in model or state_mode == 'active_workers':
+            initial_states.append(f'{initial} {workers}')
+        else:
+            initial_states.append(str(initial))
+        if state_mode == 'active_workers':
+            initial_states[-1] += ' 1'
         seen = set()
         for rule in _rows(model.get('transitions'), MAX_RULES, 'transitions'):
             state = _integer(rule.get('state'), 'transition state')
@@ -50,7 +71,13 @@ def _compile_services(services):
             next_state = _integer(rule.get('next_state'), 'transition next state')
             status = _integer(rule.get('status'), 'transition status')
             response = _hex(rule.get('response_hex'), 'transition response')
-            rules.append(f'{index} {state} {next_state} {status} {request} {response}')
+            service_ns = _integer(rule.get('service_ns', 0), 'service time')
+            if service_ns > 50_000_000:
+                raise ValueError('service time exceeds 50 ms')
+            line = f'{index} {state} {next_state} {status} {request} {response}'
+            if 'service_ns' in rule:
+                line += f' {service_ns}'
+            rules.append(line)
     if len(rules) > MAX_RULES:
         raise ValueError(f'stand-ins support at most {MAX_RULES} transitions in total')
     return indices, initial_states, rules
@@ -75,7 +102,12 @@ def _compile_operations(operations, services, expectations):
     for op in operations:
         key = tuple(op[field] for field in IDENTITY)
         sender = key[:3]
-        scheduling = (_integer(op.get('policy'), 'policy'), _integer(op.get('priority'), 'priority'))
+        policy = _integer(op.get('policy'), 'policy')
+        priority = _integer(op.get('priority'), 'priority')
+        cpu = op.get('cpu')
+        if cpu is not None and _integer(cpu, 'sender CPU') > 31:
+            raise ValueError('sender CPU must be between 0 and 31')
+        scheduling = (policy, priority, cpu)
         generation = _integer(op.get('generation'), 'connection generation')
         _integer(op.get('expected_status'), 'expected status')
         if sender not in senders:
@@ -100,7 +132,12 @@ def _compile_operations(operations, services, expectations):
         fidelity_ops.append(dict(op, expected_response_hex=response, expected_state=state))
     if expectations or used_services != services.keys() or len(senders) > MAX_PEERS:
         raise ValueError('stand-ins and expectations must exactly cover the plan, with at most eight senders')
-    schedules = [f'{policy} {priority}' for _, (policy, priority), _ in senders.values()]
+    schedules = []
+    for _, (policy, priority, cpu), _ in senders.values():
+        schedule = f'{policy} {priority}'
+        if cpu is not None:
+            schedule += f' {cpu}'
+        schedules.append(schedule)
     return schedules, requests, fidelity_ops
 
 

@@ -1,0 +1,75 @@
+{
+  "kind": "scenario-gate",
+  "version": 1,
+  "scenario_id": "adas-map-query",
+  "plan_sha256": "2debc7629bf50611118188034142ccc5183af1dfa15d7323da4f5c62f6bcb19f",
+  "deadline_operation": {
+    "component": "planner",
+    "pid": 131833889,
+    "tid": 1,
+    "sequence": 1759
+  },
+  "arm_config_sha256": {
+    "baseline": "648e1044909ab6f2f06974571b6cf577ed0d696a17179318e8a0db1c82b2b47c",
+    "variant": "28c0c4fb0bb16ab87f7869c746ffa60a46207074f341c6aef98b53fb92297c62"
+  },
+  "execution_kind": "private-stand-in",
+  "baseline": "baseline",
+  "variant": "variant",
+  "deadline_us": 1000,
+  "source": "qnx-target",
+  "stages": [
+    {
+      "name": "Validity",
+      "detail": "Private stand-in equivalence to the application is unverified",
+      "pass": false
+    },
+    {
+      "name": "Smoke",
+      "detail": "Replays per arm",
+      "trials": 10,
+      "baseline_misses": 10,
+      "variant_misses": 0,
+      "pass": true
+    },
+    {
+      "name": "Full",
+      "detail": "Interleaved replays per arm",
+      "trials": 1000,
+      "baseline_misses": 997,
+      "variant_misses": 0,
+      "pass": true,
+      "baseline_rate": 0.997,
+      "variant_rate_high95": 0.0038267584855551234,
+      "miss_rate_change": -0.997,
+      "miss_rate_change_95": [
+        -0.9989792161188614,
+        -0.9900654969861004
+      ]
+    },
+    {
+      "name": "Solo",
+      "detail": "Variant replays alone",
+      "trials": 200,
+      "variant_misses": 0,
+      "pass": true
+    }
+  ],
+  "verdict": "Unconfirmed",
+  "reason": "Private stand-in equivalence to the application is unverified",
+  "replay_timing": {
+    "timer": "high-resolution",
+    "worst_signal_late_us": 330,
+    "worst_burst_start_us": 330,
+    "limit_us": 500,
+    "runs": 23
+  },
+  "thresholds": {
+    "baseline_reproduced_min": 0.95,
+    "fix_miss_rate_upper95_max": 0.005,
+    "min_trials_per_arm": 1000,
+    "solo_max_misses": 0,
+    "max_wake_late_us": 500,
+    "fidelity_tolerance_ns": 500000
+  }
+}

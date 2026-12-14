@@ -82,3 +82,17 @@ The output directory must be new. The collector marks `order.txt` complete only 
 For a scenario accepted by a future application-equivalence gate, `dlab scenario-lock` creates a plan- and configuration-bound lock and `dlab scenario-lock-check` recomputes it from fresh evidence. Its exit codes are 0 for pass, 1 for a detected regression and 2 for inconclusive or invalid evidence.
 
 The self-hosted QNX CI workflow checks JSON locks under `locks/scenarios/`. When locks are present, set `DLAB_SCENARIO_EVIDENCE` to a directory containing a subdirectory named after each lock. The check rejects run IDs from the original gate. The evidence producer must provide fresh runs for subsequent checks. Model-only evidence remains inconclusive.
+
+## Application observations and worker models
+
+A service model may specify `workers`, per-transition `service_ns`, and `state_mode: "active_workers"`. The state returned at request admission is the measured number of active stand-in handlers. Optional `worker_policy`, `worker_priority` and `worker_cpu` must be supplied together. A plan operation may specify `cpu` for sender affinity. Unsupported affinity or scheduling fails the run. Request duration and CPU placement need to be justified by application evidence.
+
+The `application-equivalence` command compares separate QNX application and stand-in observation files against an explicit case specification:
+
+```sh
+dlab application-equivalence --spec cases.json --application app.json --stand-in standin.json --out comparison.json
+```
+
+Each case requires exact request and response bytes, status, timestamps and specified state observations. Optional timing pairs compare the relative arrival of separate inputs. Missing, duplicate or mismatched observations prevent a match. A match describes the supplied cases and remains Unconfirmed until broader application equivalence is independently established.
+
+For an application capture, the active-handler observation can be derived from matched server receive and reply events. This count covers the interval from receive completion to the recorded reply invocation. It does not establish queue occupancy or the later in-kernel reply completion. Compare it with stand-in instrumentation only at the same observation point.

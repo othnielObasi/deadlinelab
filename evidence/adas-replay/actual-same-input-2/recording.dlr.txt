@@ -1,0 +1,74 @@
+A readable view of evidence/adas-replay/actual-same-input-2/recording.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/adas-replay/actual-same-input-2/recording.dlr --events 80
+  dlab deadlines --suggest evidence/adas-replay/actual-same-input-2/recording.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+
+
+Recording actual-adas-map-same-input-2: 39 events, 0 trials marked
+  adas-real-client         32 events  dropped 0  gaps 0  over 516 ms  (attach 6, detach 8, name_open 2, receive 2, send 7, send_done 7)
+  map-server                7 events  dropped 0  gaps 0  over 515 ms  (attach 1, detach 1, receive 3, reply 2)
+Complete: no drops, no gaps.
+
+First 39 of 39 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  map-server            1  attach         -     20  mark 1073741825
+       0.114  adas-real-client      2  send      0x0100     65  connect fd 0x40000000
+       0.129  adas-real-client      2  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.130  adas-real-client      2  attach         -     20  mark 1073741825
+       0.140  adas-real-client      2  send      0x0100     64  connect fd 0x40000001
+       0.145  adas-real-client      2  send_done      -   1556  reply on connection 0x40000001, status 0x80100000
+       0.146  adas-real-client      2  detach         -      0  mark 1073741825
+       0.147  adas-real-client      2  attach         -     20  mark 1073741825
+       0.147  adas-real-client      2  name_open      -      8  mark 1073741825
+       0.149  adas-real-client      2  attach         -     20  mark 1073741826
+       0.180  adas-real-client      3  send      0x0100     65  connect fd 0x40000000
+       0.185  adas-real-client      3  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.186  adas-real-client      3  attach         -     20  mark 1073741827
+       0.186  adas-real-client      3  send      0x0100     64  connect fd 0x40000003
+       0.189  adas-real-client      3  send_done      -   1556  reply on connection 0x40000003, status 0x80100000
+       0.189  adas-real-client      3  detach         -      0  mark 1073741827
+       0.190  adas-real-client      3  attach         -     20  mark 1073741827
+       0.190  adas-real-client      3  name_open      -      8  mark 1073741827
+       0.191  adas-real-client      3  attach         -     20  mark 1073741828
+     500.318  adas-real-client      2  receive   0x0000     24  message received, rcvid 1
+     500.321  adas-real-client      2  send      0x0302     16  message on connection 0x40000001
+     500.323  map-server            2  receive   0x0302     16  message received, rcvid 1
+     500.351  adas-real-client      3  receive   0x0000     24  message received, rcvid 2
+     500.353  adas-real-client      3  send      0x0301     16  message on connection 0x40000003
+     500.372  map-server            1  receive   0x0301     16  message received, rcvid 1
+     500.572  map-server            1  reply          -     12  replied, rcvid 0x4001000100020001
+     500.616  adas-real-client      3  send_done      -     12  reply on connection 0x40000003, status 0
+     500.629  adas-real-client      3  detach         -      0  mark 1073741828
+     500.630  adas-real-client      3  detach         -      0  mark 1073741827
+     500.630  adas-real-client      3  detach         -      0  mark 1073741827
+     515.324  map-server            2  reply          -      0  replied, rcvid 0x4000000100010001
+     515.327  adas-real-client      2  send_done      -      0  reply on connection 0x40000001, status 0
+     515.328  adas-real-client      2  detach         -      0  mark 1073741826
+     515.330  adas-real-client      2  detach         -      0  mark 1073741825
+     515.330  adas-real-client      2  detach         -      0  mark 1073741825
+     515.343  map-server            2  receive   0x0000     24  message received, rcvid 1
+     515.343  map-server            2  detach         -      0  mark 65537
+     515.377  adas-real-client      1  send      0x0102    163  write fd 1
+     515.732  adas-real-client      1  send_done      -      0  reply on connection 1, status 147
+
+Message flows in recording.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  adas-real-client         detach          -        8      0
+  adas-real-client         attach     0x0000        6     20
+  adas-real-client         send       0x0100        4     48  connect
+  adas-real-client         name_open   0x6461        2      8
+  adas-real-client         receive    0x0000        2     24
+  adas-real-client         send       0x0302        1     16
+  adas-real-client         send       0x0301        1     16
+  adas-real-client         send       0x0102        1     48  write fd 1
+  map-server               attach     0x0000        1     20
+  map-server               detach          -        1      0
+  map-server               receive    0x0302        1     16
+  map-server               receive    0x0301        1     16
+  map-server               receive    0x0000        1     24
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING
