@@ -16,21 +16,42 @@ class Fidelity:
 def compare_observations(plan: Mapping, observations: Sequence[Mapping], *, tolerance_ns: int) -> Fidelity:
     if type(tolerance_ns) is not int or tolerance_ns < 0:
         raise ValueError('nonnegative integer tolerance required')
-    if plan.get('kind') != 'offline-named-service-plan' or plan.get('version') != 1 or plan.get('executable') is not False:
+    if (not isinstance(plan, Mapping) or plan.get('kind') != 'offline-named-service-plan'
+            or type(plan.get('version')) is not int or plan['version'] != 1 or plan.get('executable') is not False):
         raise ValueError('unsupported offline plan')
+    operations = plan.get('operations')
+    if not isinstance(operations, list) or not operations:
+        raise ValueError('offline plan must contain a nonempty operations array')
+
     def key(row):
-        return tuple(row[k] for k in ('component', 'pid', 'tid', 'sequence'))
+        if not isinstance(row, Mapping):
+            return None
+        component = row.get('component')
+        identity = tuple(row.get(field) for field in ('pid', 'tid', 'sequence'))
+        if not isinstance(component, str) or not component or any(type(value) is not int for value in identity):
+            return None
+        return (component, *identity)
+
     expected = {}
-    for op in plan['operations']:
+    for op in operations:
         k = key(op)
+        if k is None:
+            raise ValueError('invalid planned operation identity')
         if k in expected:
             raise ValueError('duplicate planned operation')
+        if (any(type(op.get(field)) is not int or op[field] < 0 for field in ('offset_ns', 'duration_ns'))
+                or type(op.get('expected_status')) is not int
+                or any(not isinstance(op.get(field), str) for field in ('payload_hex', 'destination'))):
+            raise ValueError(f'{k}: invalid planned operation')
         expected[k] = op
     seen = set()
     matched = set()
     problems = []
-    for row in observations:
+    for index, row in enumerate(observations, start=1):
         k = key(row)
+        if k is None:
+            problems.append(f'observation {index}: invalid observation identity')
+            continue
         if k in seen:
             matched.discard(k)
             problems.append(f'{k}: duplicate observation')

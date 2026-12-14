@@ -38,3 +38,44 @@ R1e: DL-004 hardened parser and DL-002 conservative thread ownership checks host
 R1f: DL-003 raw configured scheduling policy captured in ABI 4; host parser and C suites tested, effective native scheduling unresolved. DL-006 restricted offline planner implemented and host tested; dependency selection, execution and fidelity remain open. All R0/R1 lifecycle and release gates remain open. Native-only verification is deferred, not waived.
 
 Offline experiment increment: DL-007 offline observation comparison and DL-009 dependency-closed oracle reduction added and unit tested. Native oracle, experiment integration, repeated statistical reproduction, CLI integration and all prior unresolved requirements remain open. R0/R1 not closed.
+
+## Expanded integration and release requirements
+
+DL-021 through DL-032 track the work needed to turn the existing components into an integrated product. All remain open. Preserve the original IDs and acceptance criteria above. Record the source, tests and evidence for each requirement as implementation progresses.
+
+| ID | Area | Acceptance evidence |
+|---|---|---|
+| DL-021 | Unified workflow | An end-to-end run connects Record, Replay, Shrink, Diagnose, Propose, Prove, Lock and Attest and preserves run identity and provenance at each stage. |
+| DL-022 | CLI integration | Each capability has a documented command, consistent error reporting and integration coverage. |
+| DL-023 | Dashboard integration | Replay, causal analysis, diagnosis, verification and evidence views show provenance and incomplete results. Validate keyboard use, desktop and mobile layouts, and offline operation. |
+| DL-024 | Scenario configuration | A worked example outside emergency-stop and ADAS runs from configuration without application-specific code changes to the workflow. Invalid configuration fails with a clear error. |
+| DL-025 | Safety and security | Isolation, explicit authorization, allowed destinations, resource bounds and fail-closed behavior are covered by negative tests. |
+| DL-026 | Operational reliability | Failure, timeout, cancellation, recovery and cleanup scenarios have tests and leave incomplete results visibly incomplete. |
+| DL-027 | Automated testing | Unit, integration, concurrency, negative, security and regression tests cover applicable acceptance criteria. Record skips and external dependencies. |
+| DL-028 | Build and deployment | Documented builds reproduce release artifacts, and QNX deployment automation validates compatibility and supports rollback. CI records the checks it ran. |
+| DL-029 | Requirements documentation | Product, business and technical requirements documents cover the agreed scope and identify external dependencies. |
+| DL-030 | Traceability | Each requirement maps to source, tests, acceptance criteria, evidence and verification status. |
+| DL-031 | Developer documentation | Installation, configuration and integration guides include worked examples validated in their stated environments. |
+| DL-032 | Release engineering | Release version, manifest, merge and rollback procedures and agent handover identify the source revision and verification status. |
+
+Completion requires an integrated CLI and dashboard workflow, passing applicable host checks, traceable evidence, and verified documentation and deployment automation. Report external verification separately and retain pending status for any unverified native or certification claim.
+
+## Local host baseline
+
+On Windows, the integration branch passed 203 host tests with 29 skips after correcting shrink runner argument quoting. The revised regression exercised an output path containing spaces and an ampersand and failed before the fix. Linux C tests, make check, and native QNX verification remain pending.
+
+## Offline fidelity command
+
+DL-007 and DL-022 remain partial. Compare a JSON observation array against an offline plan with:
+
+```sh
+dlab offline-fidelity plan.json observations.json --tolerance-ns 1000
+```
+
+Each observation supplies component, pid, tid, sequence, status, payload_hex, destination, offset_ns and duration_ns. The program returns 0 for a complete comparison, 1 for discrepancies, and 2 for invalid input files. The JSON report describes the supplied data only. Native execution, provenance, required state observations and target verification remain open. See [the external verification register](EXTERNAL_VERIFICATION_REGISTER.md).
+
+## Repeated offline causal experiments
+
+DL-009 remains partial. The dependency-preserving reducer can now repeat each candidate within a shared trial budget. It reports an inconclusive result if trial outcomes disagree or the budget cannot cover the next group. An inconsistent baseline is rejected. These tests exercise the offline oracle contract; native experiments and statistical reproduction evidence remain outstanding.
+
+The full Windows host suite passed with 209 tests and 29 skips. Ubuntu WSL reported passing make test (Linux C and Python) and AddressSanitizer plus UndefinedBehaviorSanitizer. The WSL release invocation ended before the ThreadSanitizer result and final summary; a stand-alone retry also exited without a result. The release gate remains open.

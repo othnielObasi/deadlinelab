@@ -227,6 +227,29 @@ def cmd_offline_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_offline_fidelity(args: argparse.Namespace) -> int:
+    from .fidelity import compare_observations
+    from .recording import _reject_constant, _unique_object
+
+    def read_json(path):
+        return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_unique_object,
+                          parse_constant=_reject_constant)
+
+    observations = read_json(args.observations)
+    if not isinstance(observations, list):
+        raise ValueError("observations must be a JSON array")
+    comparison = compare_observations(read_json(args.plan), observations, tolerance_ns=args.tolerance_ns)
+    complete = comparison.matched == comparison.expected and not comparison.problems
+    print(json.dumps({
+        "kind": "offline-fidelity",
+        "complete": complete,
+        "expected": comparison.expected,
+        "matched": comparison.matched,
+        "problems": comparison.problems,
+    }, indent=2))
+    return 0 if complete else 1
+
+
 def cmd_replay_preflight(args: argparse.Namespace) -> int:
     from .recording import load_recording
     from .eligibility import assess
@@ -683,6 +706,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--allow-name", action="append", required=True)
     p.add_argument("--allow-policy", action="append", type=int, required=True)
     p.set_defaults(func=cmd_offline_plan)
+
+    p = sub.add_parser("offline-fidelity", help="compare supplied observations against an offline plan")
+    p.add_argument("plan", help="JSON plan from offline-plan")
+    p.add_argument("observations", help="JSON array of observation objects")
+    p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
+    p.set_defaults(func=cmd_offline_fidelity)
 
     p = sub.add_parser("replay-preflight", help="check named-service replay prerequisites without executing IPC")
     p.add_argument("recording")
