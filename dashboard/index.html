@@ -572,6 +572,14 @@ details.runs > summary, footer details > summary { cursor: pointer; width: max-c
 details.runs > summary { font-weight: 560; margin-bottom: 10px; }
 details.runs[open] > summary { margin-bottom: 12px; }
 .field select { max-width: 230px; text-overflow: ellipsis; }
+.gh { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 10px; font-size: 13px; font-weight: 600;
+  color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-s); }
+.gh:hover { border-color: var(--ink-3); }
+.gh[hidden] { display: none; }
+.gh svg { fill: currentColor; flex: none; }
+@media (max-width: 1280px) { .gh { padding: 0 7px; } .gh-text { display: none; } }
+body[data-view="lab"] .gh { padding: 0 7px; }
+body[data-view="lab"] .gh-text { display: none; }   /* the lab's bar also holds the run selectors */
 @media (max-width: 1180px) and (min-width: 761px) { .bar { gap: 8px 12px; } .field select { max-width: 150px; } }
 #compare-panel th { white-space: normal; vertical-align: bottom; }
 
@@ -633,6 +641,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
   <span class="source" id="source-status" aria-live="polite"><span class="dot"></span><span>Starting</span></span>
   <button type="button" id="load-files">Load files</button>
   <input type="file" id="file-input" multiple accept=".jsonl,.json" hidden>
+  <a class="gh" id="gh-link" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub" hidden><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
   <button type="button" id="theme-toggle" aria-label="Switch colour theme">Dark</button>
 </header>
 
@@ -2791,10 +2800,15 @@ function renderFooter() {
 /* =====================================================================
    Theme, events, boot
    ===================================================================== */
+function initRepoLink() {
+  const a = $("#gh-link");
+  if (LINKS.repo) { a.href = LINKS.repo; a.hidden = false; }
+}
 function initTheme() {
   const saved = safeStore("dlab-theme");
   if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
   syncThemeButton();
+  initRepoLink();
 }
 function effectiveTheme() {
   const t = document.documentElement.dataset.theme;
