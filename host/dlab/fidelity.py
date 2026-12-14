@@ -43,6 +43,10 @@ def compare_observations(plan: Mapping, observations: Sequence[Mapping], *, tole
                 or type(op.get('expected_status')) is not int
                 or any(not isinstance(op.get(field), str) for field in ('payload_hex', 'destination'))):
             raise ValueError(f'{k}: invalid planned operation')
+        if 'expected_response_hex' in op and not isinstance(op['expected_response_hex'], str):
+            raise ValueError(f'{k}: invalid response expectation')
+        if 'expected_state' in op and (type(op['expected_state']) is not int or op['expected_state'] < 0):
+            raise ValueError(f'{k}: invalid state expectation')
         expected[k] = op
     seen = set()
     matched = set()
@@ -66,7 +70,13 @@ def compare_observations(plan: Mapping, observations: Sequence[Mapping], *, tole
         elif (row['status'] != op['expected_status'] or row.get('payload_hex') != op['payload_hex'] or row.get('destination') != op['destination'] or abs(row['offset_ns']-op['offset_ns']) > tolerance_ns or abs(row['duration_ns']-op['duration_ns']) > tolerance_ns):
             problems.append(f'{k}: mismatch')
         else:
-            matched.add(k)
+            previous_count = len(problems)
+            if 'expected_response_hex' in op and row.get('response_hex') != op['expected_response_hex']:
+                problems.append(f'{k}: response mismatch')
+            if 'expected_state' in op and (type(row.get('state')) is not int or row['state'] != op['expected_state']):
+                problems.append(f'{k}: state mismatch')
+            if len(problems) == previous_count:
+                matched.add(k)
     for k in expected.keys() - seen:
         problems.append(f'{k}: missing observation')
     return Fidelity(len(expected), len(matched), tuple(sorted(problems)))

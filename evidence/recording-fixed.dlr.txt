@@ -6,9 +6,9 @@ The recording itself holds every event, with the first bytes of each message.
 Message types (target/include/dlab_common.h): 0x1001 stop signal, estop-sensor -> estop-controller; 0x1002 log call, estop-controller -> log-server; 0x1003 stop command, estop-controller -> estop-actuator. 0x0101 and 0x0116 are QNX's own _IO_READ and _IO_CLOSE (sys/iomsg.h).
 
 Recording estop-fixed: 130012 events, 10000 trials marked
-  estop-sensor          30002 events  dropped 0  gaps 0  over 99991 ms  (mark 10000, send 10001, send_done 10001)
-  estop-controller      60006 events  dropped 0  gaps 0  over 99991 ms  (receive 10001, reply 10001, send 20002, send_done 20002)
   estop-actuator        20002 events  dropped 0  gaps 0  over 99990 ms  (receive 10001, reply 10001)
+  estop-controller      60006 events  dropped 0  gaps 0  over 99991 ms  (receive 10001, reply 10001, send 20002, send_done 20002)
+  estop-sensor          30002 events  dropped 0  gaps 0  over 99991 ms  (mark 10000, send 10001, send_done 10001)
   log-server            20002 events  dropped 0  gaps 0  over 99991 ms  (receive 10001, reply 10001)
 Complete: no drops, no gaps.
 

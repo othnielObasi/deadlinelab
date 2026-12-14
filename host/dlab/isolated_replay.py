@@ -11,6 +11,18 @@ MAX_OFFSET_NS = 5_000_000_000
 TIMEOUT_SECONDS = 15
 
 
+def _run_executor(executor, mode, lines):
+    try:
+        result = subprocess.run([str(Path(executor).resolve(strict=True)), mode],
+                                input=('\n'.join(lines) + '\n').encode('ascii'),
+                                stdout=subprocess.PIPE, timeout=TIMEOUT_SECONDS, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError('isolated replay executor timed out') from exc
+    if result.returncode:
+        raise ValueError(f'isolated replay executor failed (exit {result.returncode})')
+    return result.stdout
+
+
 def run_isolated_replay(plan, *, destination, executor, tolerance_ns):
     """Validate an explicitly mapped plan, run the echo transport, and compare it."""
     operations = plan.get('operations') if isinstance(plan, dict) else None
@@ -42,15 +54,7 @@ def run_isolated_replay(plan, *, destination, executor, tolerance_ns):
             raise ValueError('invalid echo payload')
         lines.append(f'{offset} {payload or "-"}')
 
-    try:
-        result = subprocess.run([str(Path(executor).resolve(strict=True)), '--private-echo'],
-                                input=('\n'.join(lines) + '\n').encode('ascii'),
-                                stdout=subprocess.PIPE, timeout=TIMEOUT_SECONDS, check=False)
-    except subprocess.TimeoutExpired as exc:
-        raise ValueError('isolated replay executor timed out') from exc
-    if result.returncode:
-        raise ValueError(f'isolated replay executor failed (exit {result.returncode})')
-    rows = result.stdout.splitlines()
+    rows = _run_executor(executor, '--private-echo', lines).splitlines()
     if not rows or rows[0] != b'DLAB-ECHO-1' or len(rows) != len(operations) + 1:
         raise ValueError('incomplete echo executor output')
     observations = []

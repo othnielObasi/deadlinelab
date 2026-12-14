@@ -60,8 +60,8 @@ $(BIN)/dlab-replay: dlab-replay/dlab-replay.c $(LIB_SRC) $(HEADERS) | $(BIN)
 # Opt-in QNX private echo executor for general replay experiments.
 isolated-replay: $(BIN)/dlab-isolated-replay
 
-$(BIN)/dlab-isolated-replay: dlab-replay/dlab-isolated-replay.c | $(BIN)
-	$(CC) $(CFLAGS) -o $@ $<
+$(BIN)/dlab-isolated-replay: dlab-replay/dlab-isolated-replay.c dlab-replay/dlab-stand-ins.c | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $^
 
 .PHONY: isolated-replay
 

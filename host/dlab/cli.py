@@ -253,16 +253,31 @@ def cmd_offline_fidelity(args: argparse.Namespace) -> int:
 def cmd_isolated_replay(args: argparse.Namespace) -> int:
     from .isolated_replay import run_isolated_replay
     from .recording import _reject_constant, _unique_object
+    from .stand_in_replay import run_stand_in_replay
 
-    if not args.authorize_private_echo:
-        raise ValueError("isolated replay requires --authorize-private-echo")
-    plan = json.loads(Path(args.plan).read_text(encoding="utf-8"), object_pairs_hook=_unique_object,
-                      parse_constant=_reject_constant)
-    comparison, observations = run_isolated_replay(plan, destination=args.echo_destination,
-                                                   executor=args.executor, tolerance_ns=args.tolerance_ns)
+    def read_json(path):
+        limit = 512 * 1024
+        with Path(path).open("rb") as stream:
+            data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("isolated replay input exceeds 512 KiB")
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+
+    if args.stand_ins is not None:
+        if not args.authorize_private_stand_ins:
+            raise ValueError("configured replay requires --authorize-private-stand-ins")
+        comparison, observations = run_stand_in_replay(read_json(args.plan), config=read_json(args.stand_ins),
+                                                       executor=args.executor, tolerance_ns=args.tolerance_ns)
+        kind = "private-stand-in-fidelity"
+    else:
+        if not args.authorize_private_echo:
+            raise ValueError("isolated replay requires --authorize-private-echo")
+        comparison, observations = run_isolated_replay(read_json(args.plan), destination=args.echo_destination,
+                                                       executor=args.executor, tolerance_ns=args.tolerance_ns)
+        kind = "private-echo-fidelity"
     complete = comparison.matched == comparison.expected and not comparison.problems
     print(json.dumps({
-        "kind": "private-echo-fidelity",
+        "kind": kind,
         "complete": complete,
         "expected": comparison.expected,
         "matched": comparison.matched,
@@ -735,11 +750,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
     p.set_defaults(func=cmd_offline_fidelity)
 
-    p = sub.add_parser("isolated-replay", help="run an offline plan against a private QNX echo channel")
+    p = sub.add_parser("isolated-replay", help="run an offline plan against private QNX stand-ins")
     p.add_argument("plan", help="JSON plan from offline-plan")
     p.add_argument("--executor", required=True, help="path to the local dlab-isolated-replay binary")
-    p.add_argument("--echo-destination", required=True, help="recorded service mapped to the built-in private echo channel")
-    p.add_argument("--authorize-private-echo", action="store_true", help="authorize this local private IPC run")
+    mapping = p.add_mutually_exclusive_group(required=True)
+    mapping.add_argument("--echo-destination", help="recorded service mapped to the built-in private echo channel")
+    mapping.add_argument("--stand-ins", help="JSON service transitions and independent response/state expectations")
+    authorization = p.add_mutually_exclusive_group()
+    authorization.add_argument("--authorize-private-echo", action="store_true", help="authorize the private echo run")
+    authorization.add_argument("--authorize-private-stand-ins", action="store_true", help="authorize the configured private stand-ins")
     p.add_argument("--tolerance-ns", type=int, required=True, help="maximum timing deviation in nanoseconds")
     p.set_defaults(func=cmd_isolated_replay)
 

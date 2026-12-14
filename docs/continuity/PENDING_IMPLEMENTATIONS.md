@@ -93,3 +93,9 @@ The recorded service name is an explicit logical mapping to an in-process privat
 
 Focused verification: 39 Python tests passed, including explicit authorization, rejected mappings, bounded inputs, missing output and timing mismatch. A Linux build against temporary QNX API stubs passed with warnings treated as errors, rejected six requests before IPC, and completed a two-operation echo round trip. The QNX make rule passed a dry run. A licensed SDK build and QNX runtime check remain pending.
 Full Windows verification passed with 217 tests and 29 skips. A subsequent focused run passed 11 tests, including a new test that feeds an actual planner-generated recording plan into the executor integration.
+
+## Multi-sender application stand-ins
+
+DL-005, DL-006, and DL-007 remain partial. The isolated executor supports separate sender threads and process-private, stateful service models. Response and post-request state observations are checked against independent per-operation expectations. See [configuration and usage](STAND_IN_REPLAY.md). Native QNX SDK and runtime verification remain open. Physical hardware verification is deferred.
+The Windows host suite passed with 224 tests and 29 skips. Linux IPC-stub tests built the C sources with warnings treated as errors and exercised two senders, two services, response and state fidelity through the Python adapter, failed transitions, scheduler rejection, and the legacy echo path. The stub checks also passed under AddressSanitizer and UndefinedBehaviorSanitizer. The QNX build target passed a dry run.
+Ubuntu WSL make check finished with 38 passed, 0 failed and 3 pending manual checks after refreshing the component order in the generated recording view. The underlying recording is byte-for-byte unchanged.
