@@ -22,6 +22,8 @@ const h = (tag, attrs, ...children) => ({tag, children});
 const verdictChip = () => ({});
 const renderGate = () => {};
 const renderTail = () => {};
+const renderProof = () => {};
+const renderLedger = () => {};
 let expire;
 const setTimeout = (fn, delay) => { assert.equal(delay, 30000); expire = fn; };
 const gate = {baseline: 'before', variant: 'after', trial: 7};

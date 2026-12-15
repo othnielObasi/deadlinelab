@@ -725,6 +725,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
       <a class="button" href="#lab">Open the lab</a>
     </div>
     <ul class="proof" id="proof" aria-label="Results measured on QNX 8.0" hidden></ul>
+    <p class="note" id="proof-check" hidden><button type="button" id="verify-overview">Check gate evidence</button> <span id="proof-check-status" aria-live="polite"></span> <a href="#advanced-evidence">Evidence details</a></p>
     <figure class="panel home-replay" aria-labelledby="home-figure-title">
       <p class="figure-title" id="home-figure-title">A recorded stop visualized at 1/400 speed; the animation does not run a target replay</p>
       <div class="chart" id="home-track"></div>
@@ -756,7 +757,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="how" aria-labelledby="h-how">
     <div class="section-head"><h2 id="h-how">How it works</h2></div>
-    <p class="lede" style="margin-bottom:18px">Six steps, each run on a QNX 8.0 target.</p>
+    <p class="lede" style="margin-bottom:18px">Six steps across the QNX target and host tools. The complete workflow has been evaluated for the e-stop scenario.</p>
     <ol class="pipeline" id="pipeline"></ol>
     <p class="note" id="pipeline-note"></p>
   </section>
@@ -766,29 +767,27 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <p class="lede" style="margin-bottom:16px">A tool you run beside your QNX system, not a service or a library to build against. Three parts, joined by plain files and exit codes.</p>
     <ol class="parts">
       <li><div class="part-where">On the QNX 8.0 target</div><h3>Recorder</h3>
-        <p>Records supported message and driver calls. Preload supports dynamically linked programs; other programs require wrappers.</p>
-        <pre class="cmd"><code>sh dlab-record.sh -o run.dlr -- ./start.sh</code></pre></li>
+        <p>Records supported message and driver calls. Preload supports dynamically linked programs; other programs require wrappers.</p></li>
       <li><div class="part-where">On your computer or in CI</div><h3>The <code>dlab</code> command</h3>
-        <p>Measures configured responses against their budgets; supports replay and locks for selected scenarios.</p>
-        <pre class="cmd"><code>dlab deadlines deadlines.toml run.dlr</code></pre></li>
+        <p>Measures configured responses against their budgets; supports replay and locks for selected scenarios.</p></li>
       <li><div class="part-where">In a browser</div><h3>Dashboard and report</h3>
-        <p>This dashboard, live, or one HTML file to share, with no network requests.</p>
-        <pre class="cmd"><code>dlab report runs/*.jsonl -o report.html</code></pre></li>
+        <p>Explore results in the dashboard or export a self-contained HTML report for offline review.</p></li>
     </ol>
+    <p class="note"><a href="#start">See the setup steps</a> to record and inspect your own system.</p>
     <p class="note" id="use-codelab"></p>
     <h3 class="uses-title">Use cases</h3>
     <ul class="uses">
-      <li><h4>Find the rare late response</h4><p>Record your usual soak test. Every response over its budget, with its time.</p><span class="avail">Supported QNX 8.0 applications</span></li>
+      <li><h4>Find the rare late response</h4><p>Record a soak test and inspect configured responses that exceed their budgets.</p><span class="avail">Supported QNX 8.0 applications</span></li>
       <li><h4>Fail CI on a timing regression</h4><p><code>dlab deadlines</code> exits with 3 when a response is late, so any CI job can stop on it.</p><span class="avail">Supported QNX 8.0 applications</span></li>
       <li><h4>Time your drivers</h4><p>Supported <code>read</code>, <code>write</code> and <code>devctl</code> calls, timed and named by device where observed.</p><span class="avail">Supported QNX 8.0 applications</span></li>
-      <li><h4>Prove a fix before it ships</h4><p>Replay the failure with and without the fix; accept it only when the replays agree, then lock it into CI.</p><span class="avail next">E-stop scenario today</span></li>
+      <li><h4>Prove a fix before it ships</h4><p>For the e-stop scenario, evaluate a change with controlled replays and lock an accepted fix into CI.</p><span class="avail next">E-stop scenario today</span></li>
       <li><h4>Evidence for review</h4><p>Inspect source files and verify the evidence for a result. Export an offline report for review.</p><span class="avail">Supported QNX 8.0 applications</span></li>
     </ul>
   </section>
 
   <section id="evidence" aria-labelledby="h-evidence">
     <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
-    <p class="lede">File-reported evidence summaries. Verdicts are Unconfirmed until independently verified from the underlying files.</p>
+    <p class="lede">Results from supplied QNX evidence. Check a gate against its replay files to verify its verdict; the check does not authenticate their origin.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
   </section>
@@ -840,7 +839,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="why" aria-labelledby="h-why">
     <div class="section-head"><h2 id="h-why">Why it matters</h2></div>
-    <p class="lede">For teams shipping robots, vehicles, medical devices and controllers on QNX, where a response must arrive in time, not only be correct. Timing failures are rare and gone when you look; DeadlineLab makes them bugs you can reproduce, fix and keep fixed.</p>
+    <p class="lede">For teams shipping robots, vehicles, medical devices and controllers on QNX, where a response must arrive in time, not only be correct. Timing failures can be rare and difficult to investigate. DeadlineLab records supported calls and helps reproduce and evaluate fixes for selected scenarios.</p>
     <p class="note">General application replay and physical hardware timing remain unverified. Private stand-in replay is available for restricted scenarios.</p>
   </section>
 
@@ -870,12 +869,12 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <div class="section-head"><h2 id="h-check">Check the claims yourself</h2></div>
     <div class="check-grid">
       <div class="panel">
-        <h3>On any computer, no QNX needed</h3>
+        <h3>On a Linux development host</h3>
         <pre class="cmd"><code>make check</code></pre>
-        <p>Checks committed repository evidence and tests. A displayed file is not verified until checked against its own underlying evidence.</p>
+        <p>Runs the repository checks and evaluates committed evidence. A QNX target is not required for this command; see the README for host prerequisites and check results.</p>
       </div>
       <div class="panel">
-        <h3>On a QNX 8.0 target, in about 20 seconds</h3>
+        <h3>On a QNX 8.0 target</h3>
         <pre class="cmd"><code>cd /tmp/dlab-bin
 sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
         <p>Replays the recorded failure with and without the fix<span id="check-expected"></span>. Copy <code>target/bin/x86_64/*</code>, the scripts and <code>locks/*.plan.txt</code> there first.</p>
@@ -885,16 +884,23 @@ sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
 
   <section id="start" aria-labelledby="h-start">
     <div class="section-head"><h2 id="h-start">Run it on your own system</h2></div>
-    <p class="lede" style="margin-bottom:14px">No code changes and no rebuild. Needs QNX SDP 8.0 and a QNX 8.0 target, such as QEMU.</p>
+    <p class="lede" style="margin-bottom:14px">You need QNX SDP 8.0, a QNX 8.0 target such as QEMU, and a host with Python 3.11+ and SSH. Preload recording supports dynamically linked programs without rebuilding them.</p>
     <ol class="steps">
-      <li>Install it on the target over SSH. It ends with a self-test.
-        <pre class="cmd"><code>make target
+      <li>On the host, configure the SDK, build and install the tools. Replace the example SDK path, SSH key and target address.
+        <pre class="cmd"><code>source ~/qnx800/qnxsdp-env.sh
+make target
+python3 -m venv .venv
+. .venv/bin/activate
+make host
 scripts/target-install.sh -i ~/.ssh/my-key qnxuser@my-target</code></pre></li>
-      <li>Record your program, or the script that starts your system.
+      <li>On the target, record your dynamically linked program or the script that starts it.
         <pre class="cmd"><code>sh /tmp/dlab-bin/dlab-record.sh -o /tmp/run.dlr -- ./your-program</code></pre></li>
-      <li>On your computer: see what talks to what, then time every response.
-        <pre class="cmd"><code>dlab deadlines --suggest run.dlr
-dlab deadlines deadlines.toml run.dlr -o runs
+      <li>On the host, copy the recording, inspect it for completeness and explore observed message flows.
+        <pre class="cmd"><code>scp -i ~/.ssh/my-key qnxuser@my-target:/tmp/run.dlr ./run.dlr
+dlab inspect-recording run.dlr
+dlab deadlines --suggest run.dlr</code></pre></li>
+      <li>Define the response pairs and budgets in <code>deadlines.toml</code>, then evaluate them and open the dashboard.
+        <pre class="cmd"><code>dlab deadlines deadlines.toml run.dlr -o runs
 dlab serve --dir runs</code></pre></li>
     </ol>
     <p class="note" id="start-guide">Full guide: <code>docs/YOUR-SYSTEM.md</code>. A deadline file is a few lines: where a response starts, where it ends, and its budget.</p>
@@ -1387,6 +1393,7 @@ const state = {
   problems: [],
   ledger: null,              // the evidence ledger, from dlab ledger
   verifiedEvidence: null,     // snapshot recomputed by the local server on request
+  evidenceChecking: false,
   evidenceRevision: 0,
 };
 
@@ -2187,8 +2194,11 @@ function verifiedGate(gate) {
 async function verifyEvidence() {
   const box = $("#advanced-evidence-results");
   state.verifiedEvidence = null;
-  renderGate(); renderTail();
+  state.evidenceChecking = true;
+  renderGate(); renderTail(); renderProof(); renderLedger();
   if (state.mode !== "live") {
+    state.evidenceChecking = false;
+    renderProof(); renderLedger();
     box.replaceChildren(h("p", {class: "note"}, "Open this dashboard with dlab serve to verify files on the local server."));
     return;
   }
@@ -2197,10 +2207,13 @@ async function verifyEvidence() {
     const revision = state.evidenceRevision;
     const result = await fetchJson(state.live.base + "api/evidence", 60000);
     if (state.mode !== "live" || state.evidenceRevision !== revision) {
+      state.evidenceChecking = false;
       box.replaceChildren(h("p", {class: "note"}, "Run files changed during verification. Please verify again."));
+      renderProof(); renderLedger();
       return;
     }
     state.verifiedEvidence = result;
+    state.evidenceChecking = false;
     const checkedAt = new Date().toLocaleTimeString();
     // The server checks a snapshot. It does not watch nested evidence folders.
     // Expire the result even when the polled top-level run files did not change.
@@ -2208,7 +2221,7 @@ async function verifyEvidence() {
       if (state.verifiedEvidence !== result) return;
       state.verifiedEvidence = null;
       box.replaceChildren(h("p", {class: "note"}, "Verification snapshot expired. Verify again to check the current files."));
-      renderGate(); renderTail();
+      renderGate(); renderTail(); renderProof(); renderLedger();
     }, 30000);
     const cards = [];
     cards.push(h("p", {class: "note"}, `Evidence snapshot checked at ${checkedAt}; recheck after changes. It expires in 30 seconds.`));
@@ -2256,9 +2269,11 @@ async function verifyEvidence() {
     for (const p of result.problems || []) cards.push(h("p", {class: "note"}, p));
     if (!cards.length) cards.push(h("p", {class: "note"}, "No supported evidence bundles were found in the served directory."));
     box.replaceChildren(...cards);
-    renderGate(); renderTail();
+    renderGate(); renderTail(); renderProof(); renderLedger();
   } catch (e) {
+    state.evidenceChecking = false;
     box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Verdicts remain Unconfirmed.`));
+    renderProof(); renderLedger();
   }
 }
 
@@ -3173,10 +3188,10 @@ const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", 
 /* Update as phases land. built | in-progress | planned */
 const PIPELINE = [
   { name: "Record", status: "built", text: "Capture supported calls and their timing." },
-  { name: "Replay", status: "built", text: "Make a rare failure happen on demand." },
-  { name: "Shrink", status: "built", text: "Cut it down to the events that cause it." },
+  { name: "Replay", status: "built", text: "Replay a selected recorded failure." },
+  { name: "Shrink", status: "built", text: "Reduce a supported scenario to contributing events." },
   { name: "Propose", status: "built", text: "Optional: an AI ranks fixes from a fixed catalogue." },
-  { name: "Prove", status: "built", text: "Accept a fix only if replays prove it." },
+  { name: "Prove", status: "built", text: "Evaluate a fix with controlled replays." },
   { name: "Lock", status: "built", text: "Turn the failure into a regression test." },
 ];
 const STATUS_TEXT = { built: "Built", "in-progress": "In progress", planned: "Planned" };
@@ -3211,10 +3226,25 @@ function stepLabHref(s) {
   if (s.id === "shrink" && s.numbers && s.numbers.trial) params.trial = s.numbers.trial;
   return labHref(params, s.id === "shrink" ? "cause" : "");
 }
+// The overview's numbers must describe the very gate independently checked by the server.
+function overviewStepGate(s) {
+  if (!s || !["prove", "reject"].includes(s.id) || !s.numbers) return null;
+  const run = state.runs.get(s.run), fileGate = run && run.gate;
+  if (!fileGate || fileGate.variant !== s.run) return null;
+  const gate = verifiedGate(fileGate);
+  if (!gate || gate.source !== "qnx-target" || gate.variant !== s.run || gate.verdict !== s.verdict ||
+      !isMeasured(state.runs.get(gate.baseline)) || !isMeasured(state.runs.get(gate.variant))) return null;
+  const full = Array.isArray(gate.stages) && gate.stages.find((st) => st.name === "Full");
+  const n = s.numbers;
+  if (!full || n.trials !== full.trials || n.before !== full.baseline_misses || n.after !== full.variant_misses) return null;
+  return gate;
+}
 function stepTag(s) {
-  if (s.verdict) return verdictChip(s.verdict);
-  if (s.outcome === "holds") return h("span", { class: "verdict unconfirmed" }, "Unverified");
-  if (s.outcome) return h("span", { class: "verdict unconfirmed" }, "Unverified");
+  if (s.verdict) {
+    const gate = overviewStepGate(s);
+    return gate ? verdictChip(gate.verdict, true) : h("span", { class: "verdict unconfirmed" }, "Verification needed");
+  }
+  if (s.outcome) return h("span", { class: "verdict unconfirmed" }, "Verification needed");
   return h("span", { class: "verdict measured" }, "Measured");
 }
 function noLedger(what) {
@@ -3235,13 +3265,20 @@ function renderProof() {
   const step = (id) => L && L.steps.find((s) => s.id === id);
   const items = [];
   const rp = step("replay"), sh = step("shrink"), pr = step("prove"), sy = L && L.second_system && L.second_system.bug;
-  if (rp) items.push([`${fmtInt(rp.numbers.late)} of ${fmtInt(rp.numbers.replays)}`, "replays brought the recorded late stop back", rp.verdict]);
-  if (sh) items.push([`${fmtInt(sh.numbers.causes)} of ${fmtInt(sh.numbers.recorded_events)}`, "reported contributing events", sh.verdict]);
-  if (pr) items.push([`${fmtInt(pr.numbers.before)} → ${fmtInt(pr.numbers.after)}`, "late replays, before and after the fix", pr.verdict]);
+  if (rp) items.push([`${fmtInt(rp.numbers.late)} of ${fmtInt(rp.numbers.replays)}`, "replays brought the recorded late stop back", rp]);
+  if (sh) items.push([`${fmtInt(sh.numbers.causes)} of ${fmtInt(sh.numbers.recorded_events)}`, "reported contributing events", sh]);
+  if (pr) items.push([`${fmtInt(pr.numbers.before)} → ${fmtInt(pr.numbers.after)}`, "late replays, before and after the fix", pr]);
   if (sy) items.push([`${fmtInt(sy.late)} = ${fmtInt(sy.ecu_late)}`, "late frames on a second system: from outside, and by its own count", null]);
   box.hidden = !items.length;
-  box.replaceChildren(...items.map(([num, what, verdict]) => h("li", {}, h("a", { href: "#evidence" },
-    h("div", { class: "num" }, num), h("div", { class: "what" }, what), verdict ? verdictChip(verdict) : null))));
+  $("#proof-check").hidden = !pr;
+  $("#verify-overview").hidden = state.mode !== "live";
+  $("#verify-overview").disabled = state.evidenceChecking;
+  $("#verify-evidence").disabled = state.evidenceChecking;
+  $("#proof-check-status").textContent = state.evidenceChecking ? "Checking supplied evidence…" :
+    state.verifiedEvidence ? "Evidence check complete; results reflect the supplied files and expire after 30 seconds." :
+    state.mode === "live" ? "Check the supplied replay files to verify a matching gate." : "Open with dlab serve to check gate evidence.";
+  box.replaceChildren(...items.map(([num, what, step]) => h("li", {}, h("a", { href: "#evidence" },
+    h("div", { class: "num" }, num), h("div", { class: "what" }, what), step ? stepTag(step) : null))));
 }
 
 /* One evidence row as a card: the number, one line, the verdict; the rest on demand. */
@@ -3426,7 +3463,7 @@ function renderHome() {
   // Pipeline
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
     h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
-  $("#pipeline-note").textContent = "Replay for any recorded system comes next.";
+  $("#pipeline-note").textContent = "Private stand-in replay supports restricted scenarios; general application replay remains in development.";
 
   // Every measured run, folded away: the evidence above is the summary.
   const measured = [...state.runs.values()].filter(isMeasured).sort((a, b) => a.label.localeCompare(b.label));
@@ -3514,6 +3551,7 @@ function effectiveTheme() {
 function syncThemeButton() { $("#theme-toggle").textContent = effectiveTheme() === "dark" ? "Light" : "Dark"; }
 
 $("#verify-evidence").addEventListener("click", verifyEvidence);
+$("#verify-overview").addEventListener("click", verifyEvidence);
 $("#theme-toggle").addEventListener("click", () => {
   const next = effectiveTheme() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next; safeStore("dlab-theme", next); syncThemeButton();
