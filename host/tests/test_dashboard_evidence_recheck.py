@@ -80,3 +80,31 @@ const due = (pick) => timers.filter(pick);
 '''
     run = subprocess.run([node, '-e', harness], capture_output=True, text=True, timeout=10)
     assert run.returncode == 0, run.stderr
+
+
+def test_a_button_click_is_a_full_check_not_a_quiet_recheck():
+    """The buttons pass a click event; only an explicit recheck may skip the checking state."""
+    node = shutil.which('node')
+    if node is None:
+        pytest.skip('node is needed for the browser logic test')
+    dashboard = Path(os.environ.get('DLAB_DASHBOARD', Path(__file__).resolve().parents[2] / 'dashboard' / 'index.html'))
+    html = dashboard.read_text(encoding='utf-8')
+    code = 'function verifiedGate(gate) {' + html.split('function verifiedGate(gate) {', 1)[1].split('function selectTrial(', 1)[0]
+    harness = r'''
+const assert = require('assert');
+const state = {mode: 'live', live: {base: ''}, evidenceRevision: 1, verifiedEvidence: {gates: []}};
+const box = {children: [], replaceChildren(...children) { this.children = children; }};
+const $ = () => box;
+const h = (tag, attrs, ...children) => ({tag, children});
+const verdictChip = () => ({});
+const renderGate = () => {}, renderTail = () => {}, renderProof = () => {}, renderLedger = () => {};
+const setTimeout = () => {};
+const fetchJson = () => new Promise(() => {});      // never answers: look at the state while checking
+''' + code + r'''
+verifyEvidence({type: 'click'});
+assert.equal(state.evidenceChecking, true, 'a click must show the checking state');
+assert.equal(state.verifiedEvidence, null, 'a click must drop the previous result first');
+assert.match(JSON.stringify(box.children), /Checking the supplied evidence/);
+'''
+    run = subprocess.run([node, '-e', harness], capture_output=True, text=True, timeout=10)
+    assert run.returncode == 0, run.stderr

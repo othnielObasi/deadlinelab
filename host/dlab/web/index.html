@@ -301,7 +301,10 @@ thead th { color: var(--ink-3); font-weight: 500; font-size: 13px; }
 /* ---------- minimal cause ---------- */
 .reduction { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .reduction .big { font-size: 34px; font-weight: 700; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1; }
-.reduction .from { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+#proof-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#proof-check[hidden] { display: none; }
+#proof-check a { white-space: nowrap; }
+#advanced-evidence-more > summary { cursor: pointer; font-weight: 600; margin: 4px 0 12px; }
 .causes { list-style: none; margin: 0; padding: 0; counter-reset: cause; }
 .causes li {
   counter-increment: cause; display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 12px;
@@ -834,13 +837,15 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
 
   <section id="advanced-evidence" aria-labelledby="h-advanced-evidence">
-    <div class="section-head"><h2 id="h-advanced-evidence">Recording and private replay evidence</h2></div>
-    <p class="lede">Check recordings and private replay evidence. Comparisons cover only the supplied cases; application equivalence remains Unconfirmed.</p>
+    <div class="section-head"><h2 id="h-advanced-evidence">Recheck the fix verdicts</h2></div>
+    <p class="lede">The server recomputes each fix verdict from the replay files it holds. Comparisons cover only the supplied cases; they do not show that two applications behave the same.</p>
+    <details id="advanced-evidence-more"><summary>Recordings and replay evidence on this server</summary>
     <details><summary>Replay evidence setup</summary>
       <p class="note">For the ADAS evaluation, run <code>dlab serve --dir evidence/adas-replay</code> from the repository. To check a private replay, put its <code>plan.json</code>, CLI output as <code>replay.json</code>, and <code>fidelity-config.json</code> containing <code>{"tolerance_ns": 500000}</code> together in a subdirectory. Source labels identify the supplied files; they are not independently authenticated.</p>
     </details>
     <button type="button" id="verify-evidence">Verify available evidence</button>
     <div id="advanced-evidence-results" aria-live="polite"><p class="note">Verification is read-only and runs on the local server. Standalone files cannot be verified here.</p></div>
+    </details>
   </section>
 
   <section id="why" aria-labelledby="h-why">
@@ -2145,7 +2150,13 @@ function renderHero() {
   } else {
     hl.replaceChildren(`${fmtInt(s.trials)} ${words(run).full} arrived on time.`, accessibleScope);
   }
+  // The Overview counts late stops in a run without the recorder; the Lab opens on the
+  // recorded run, which replay and cause analysis need. Say so, so the two counts agree.
+  const L = state.ledger, measure = L && Array.isArray(L.steps) ? L.steps.find((st) => st.id === "measure") : null;
+  const plain = measure && measure.run !== run.id && L.lab && L.lab.run === run.id ? state.runs.get(measure.run) : null;
   lede.replaceChildren(`Run ${run.label}, deadline ${fmtMs(run.deadlineUs, 1)}.`,
+    plain ? h("span", { class: "hero-accounting" },
+      `Recorded for replay. The Overview's ${fmtInt(plain.summary.misses)} of ${fmtInt(plain.summary.trials)} comes from a separate run without the recorder.`) : null,
     pending ? h("span", { class: `hero-accounting${run.unanswered > 0 || run.unansweredStatus === "invalid" ? " warning" : ""}` },
       `Completed ${words(run).many} only. ${pending}`) : null);
   const rows = [
@@ -2215,7 +2226,8 @@ function verifiedGate(gate) {
 // after 20 seconds, so a fresh result replaces it before it expires and the
 // checked verdict stays on screen. A slow or failed recheck still expires it.
 const EVIDENCE_TTL_MS = 30000, EVIDENCE_RECHECK_MS = 20000;
-async function verifyEvidence(recheck = false) {
+async function verifyEvidence(mode) {
+  const recheck = mode === true;    // only the timer rechecks quietly; a button passes its click event
   const box = $("#advanced-evidence-results");
   state.evidenceExpired = false;
   if (!recheck) {
@@ -2354,7 +2366,8 @@ function renderCase() {
   const pos = lates.findIndex((x) => x.n === t.n);
   const prev = [...lates].reverse().find((x) => x.n < t.n), next = lates.find((x) => x.n > t.n);
   const gate = gateFor(run);
-  const ev = (on, href, label) => h("a", { class: "ev" + (on ? " on" : ""), href }, h("span", { "aria-hidden": "true" }, on ? "✓" : "–"), " ", label, h("span", { class: "visually-hidden" }, on ? " available" : " not recorded for this stop"));
+  // A dot, not a check mark: it says the analysis exists for this stop, not that it was verified.
+  const ev = (on, href, label) => h("a", { class: "ev" + (on ? " on" : ""), href }, h("span", { "aria-hidden": "true" }, on ? "●" : "○"), " ", label, h("span", { class: "visually-hidden" }, on ? " available" : " not recorded for this stop"));
   const btn = (label, target, disabled, aria) => {
     const b = h("button", { type: "button", disabled: disabled || null, "aria-label": aria || null }, label);
     if (!disabled) b.addEventListener("click", () => selectTrial(target));
@@ -2380,8 +2393,8 @@ function renderCase() {
       h("span", { class: late ? "late" : "ok" }, late ? `${fmtGap(t.r - run.deadlineUs)} late` : `${fmtGap(run.deadlineUs - t.r)} to spare`)),
     h("div", { class: "case-evidence" },
       [...state.runs.values()].some((r) => r.traces.length) ? ev(run.traces.some((x) => x.trial === t.n), "#lab/timeline", "Thread trace") : null,
-      ev(!!(run.minimal && run.minimal.trial === t.n), "#lab/cause", "Minimal cause"),
-      ev(!!(gate && gate.trial === t.n), "#lab/gate", "Evidence gate")),
+      ev(!!(run.minimal && run.minimal.trial === t.n), "#lab/cause", "Cause analysis"),
+      ev(!!(gate && gate.trial === t.n), "#lab/gate", "Fix verdict")),
     h("div", { class: "case-nav" },
       btn("Previous", prev, !prev, `Previous late ${words(run).one}`),
       h("span", { class: "case-label" }, pos >= 0 ? `late ${words(run).one} ${fmtInt(pos + 1)} of ${fmtInt(lates.length)}` : `${fmtInt(lates.length)} late ${words(run).many}`),
@@ -3074,15 +3087,15 @@ function renderCause() {
     return;
   }
   const n = mc.causing_events.length;
-  // Show the file's verdict only if it is a known label and the file was measured on QNX;
-  // otherwise it is Unconfirmed, whatever the file claims.
-  const mcVerdict = "Unconfirmed";  // Raw experiment evidence has not been independently checked in this view.
+  // The same label as the Overview: the ledger's verdict for this run, marked as reported.
+  // Without a ledger step for this run the file's own claim is not shown: Unconfirmed.
+  const L = state.ledger;
+  const step = L && Array.isArray(L.steps) ? L.steps.find((s) => s.id === "shrink" && s.run === run.id) : null;
   body.replaceChildren(h("div", { class: "panel" },
     h("div", { class: "reduction" },
-      h("span", { class: "big" }, `${n} event${n === 1 ? "" : "s"}`),
-      h("span", {}, "candidate events, out of"),
-      h("span", { class: "from" }, `${fmtInt(mc.recorded_events)} recorded`),
-      h("span", { style: "margin-left:auto" }, verdictChip(mcVerdict))),
+      h("span", { class: "big" }, `${fmtInt(n)} of ${fmtInt(mc.recorded_events)}`),
+      h("span", {}, "recorded events, reported as contributing"),
+      h("span", { style: "margin-left:auto" }, step ? stepTag(step) : verdictChip("Unconfirmed"))),
     h("ol", { class: "causes" }, mc.causing_events.map((ev) => h("li", {},
       h("span", { class: "what" }, ev.what),
       h("span", { class: "when" }, ev.t_us === 0 ? "at the stop signal" : `${fmtMs(Math.abs(ev.t_us))} ${ev.t_us < 0 ? "before" : "after"} the signal`),
@@ -3325,10 +3338,10 @@ function renderProof() {
   $("#verify-overview").hidden = state.mode !== "live" || !pr;
   $("#verify-overview").disabled = state.evidenceChecking;
   $("#verify-evidence").disabled = state.evidenceChecking;
-  $("#proof-check-status").textContent = !pr ? "Verdicts reported by the ledger." :
-    state.evidenceChecking ? "Reported by ledger · checking fix…" :
-    state.verifiedEvidence ? (overviewStepGate(pr) ? "Reported by ledger · fix checked, and rechecked while this page is open." : "Reported by ledger · fix not verified.") :
-    state.mode === "live" ? "Reported by ledger · fix not checked." : "Reported by ledger · serve to check fix.";
+  $("#proof-check-status").textContent = !pr ? "Results from the run ledger." :
+    state.evidenceChecking ? "Checking the fix against its replay files…" :
+    state.verifiedEvidence ? (overviewStepGate(pr) ? "Fix verdict checked against its replay files." : "Fix verdict not confirmed by its replay files.") :
+    state.mode === "live" ? "Fix verdict not checked yet." : "Run dlab serve to check the fix verdict.";
   box.replaceChildren(...items.map(([num, what, step]) => h("li", {}, h("a", { href: "#evidence" },
     h("div", { class: "num" }, num), h("div", { class: "what" }, what), step ? stepTag(step, true) : null))));
 }
@@ -3602,8 +3615,12 @@ function effectiveTheme() {
 }
 function syncThemeButton() { $("#theme-toggle").textContent = effectiveTheme() === "dark" ? "Light" : "Dark"; }
 
-$("#verify-evidence").addEventListener("click", verifyEvidence);
-$("#verify-overview").addEventListener("click", verifyEvidence);
+$("#verify-evidence").addEventListener("click", () => verifyEvidence());
+$("#verify-overview").addEventListener("click", () => verifyEvidence());
+// Links to the folded evidence section open it.
+document.querySelectorAll('a[href="#advanced-evidence"]').forEach((a) =>
+  a.addEventListener("click", () => { $("#advanced-evidence-more").open = true; }));
+if (location.hash === "#advanced-evidence") $("#advanced-evidence-more").open = true;
 $("#theme-toggle").addEventListener("click", () => {
   const next = effectiveTheme() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next; safeStore("dlab-theme", next); syncThemeButton();
