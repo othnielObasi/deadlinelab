@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # check-release.sh - is DeadlineLab ready for production?
 #
-# Runs every production gate in AGENTS.md that a machine can check, on a
-# Linux host. Gates that need evidence from a real QNX 8.0 target show as
-# PENDING until that evidence is in evidence/.
+# Runs automated code and evidence checks on a Linux host. Checks that
+# need QNX 8.0 target evidence show as PENDING until evidence is available.
+# See docs/VERIFICATION.md for scope and manual review.
 #
 #   scripts/check-release.sh            PENDING is allowed (day-to-day use)
 #   scripts/check-release.sh --release  PENDING counts as a failure (before submitting)
@@ -124,7 +124,7 @@ else
 fi
 kill "$SERVER_PID" 2>/dev/null; wait "$SERVER_PID" 2>/dev/null; SERVER_PID=""
 pend "app checked by eye in a browser: desktop and 375 px, light and dark, no console errors, no NaN" \
-     "manual: see AGENTS.md gate 2"
+     "manual: see docs/VERIFICATION.md (dashboard review)"
 
 # ---------------------------------------------------------------- Gate 3
 gate "Gate 3: repository"
@@ -418,7 +418,7 @@ gate "Gate 8: submission"
 links=$(grep -m1 '^const LINKS' dashboard/index.html)
 if echo "$links" | grep -q 'repo: ""'; then pend "LINKS.repo in dashboard/index.html is empty" "add the public GitHub URL"; else pass "LINKS.repo is set"; fi
 if echo "$links" | grep -q 'video: ""'; then pend "LINKS.video in dashboard/index.html is empty" "add the YouTube URL of the demo video"; else pass "LINKS.video is set"; fi
-pend "public repo with licence in About; video under 3 min on YouTube; description; category" "manual: see AGENTS.md gate 8"
+pend "public repo with licence in About; video under 3 min on YouTube; description; category" "manual: see docs/VERIFICATION.md (submission review)"
 
 # ---------------------------------------------------------------- summary
 printf '\n%d passed, %d failed, %d pending\n' "$PASS" "$FAIL" "$PEND"

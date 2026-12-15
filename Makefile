@@ -3,7 +3,7 @@
 #   make host     install the dlab CLI in editable mode
 #   make web      copy dashboard/index.html into the host package (done by host and test)
 #   make test     run the C unit tests (on Linux) and the host test suite
-#   make check    run every production gate a machine can check (see AGENTS.md)
+#   make check    run automated verification (see docs/VERIFICATION.md)
 
 QCC_VARIANT ?= gcc_ntox86_64
 ARCH        ?= x86_64

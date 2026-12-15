@@ -160,7 +160,7 @@ On a Linux host with the required build and Python tools, run:
 make check
 ```
 
-The checks include tests and verification of the committed QNX evidence; the QNX SDK is not required for this host check. `make check` can report pending manual checks. `make check-release` treats pending checks as failures. See [AGENTS.md](AGENTS.md) for the required development and release gates.
+The checks include tests and verification of the committed QNX evidence; the QNX SDK is not required for this host check. `make check` can report pending manual checks. `make check-release` treats pending checks as failures. See the [verification guide](docs/VERIFICATION.md) for the checks and manual review.
 
 To exercise the e-stop lock on a QNX target, build with `make target`, copy `target/bin/x86_64/*`, `scripts/run-estop.sh`, `scripts/replay-estop.sh`, `scripts/lock-check.sh` and `locks/*.plan.txt` to `/tmp/dlab-bin/`, then run as root:
 
@@ -188,9 +188,23 @@ The [QNX timing workflow](.github/workflows/qnx-timing.yml) is configured for pu
 | `ClockCycles`, `clock_nanosleep`, high-resolution timers and pulses | Timing, periodic releases and replay wake-ups. |
 | `LD_PRELOAD`, `dlsym`, POSIX shared memory | Recording dynamically linked programs and collecting per-program ring buffers. |
 
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `host/` | Python CLI, analysis and host tests |
+| `target/` | QNX recorder, replay tools, workloads and native tests |
+| `dashboard/` | Browser dashboard source |
+| `examples/` | Example applications and deadline definitions |
+| `scripts/` | Build, target and verification scripts |
+| `evidence/` | Recorded results, target context and verification evidence |
+| `locks/` | Regression-lock definitions |
+| `docs/` | User guides and results; `docs/continuity/` includes historical records and the private stand-in guide |
+
 ## Documentation
 
 - [Codelab](docs/CODELAB.md) and [use on your system](docs/YOUR-SYSTEM.md): setup, recording and deadline definitions.
+- [Verification guide](docs/VERIFICATION.md): host checks, QNX evidence and release review.
 - [Evaluation results](docs/RESULTS.md) and [evidence index](evidence/README.md): measurements, conditions and raw files.
 - [Private stand-in replay](docs/continuity/STAND_IN_REPLAY.md) and [general replay status](docs/NEXT-REPLAY-ANY-SYSTEM.md): executor, fidelity checks and remaining scope.
 - [E-stop phases 1](docs/PHASE1.md), [2](docs/PHASE2.md) and [3](docs/PHASE3.md): the scenario workflow.
@@ -199,7 +213,7 @@ The [QNX timing workflow](.github/workflows/qnx-timing.yml) is configured for pu
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) for repository instructions and verification requirements. Place target measurements and their context in [evidence/](evidence/README.md).
+Run the relevant [verification checks](docs/VERIFICATION.md) for your change. Place target measurements and their context in [evidence/](evidence/README.md).
 
 ## Licence
 
