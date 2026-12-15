@@ -722,15 +722,15 @@ footer p { margin: 4px 0; max-width: 90ch; }
 <main id="view-home" class="view">
   <section class="home-hero" aria-labelledby="home-title">
     <h1 id="home-title">Your tests check what your software does. DeadlineLab checks when.</h1>
-    <p class="home-sub">A timing lab for QNX 8.0: record supported calls, inspect late responses and evaluate supported replay scenarios.</p>
+    <p class="home-sub">A crash-test lab for QNX 8.0: record late responses, replay selected scenarios and evaluate fixes.</p>
     <div class="cta" id="home-cta">
       <a class="button primary" href="#evidence">See the evidence</a>
       <a class="button" href="#lab">Open the lab</a>
     </div>
     <ul class="proof" id="proof" aria-label="Results measured on QNX 8.0" hidden></ul>
-    <p class="note" id="proof-check" hidden><button type="button" id="verify-overview">Check gate evidence</button> <span id="proof-check-status" aria-live="polite"></span> <a href="#advanced-evidence">Evidence details</a></p>
+    <p class="note" id="proof-check" hidden><button type="button" id="verify-overview">Check fix evidence</button> <span id="proof-check-status" aria-live="polite"></span> <a href="#advanced-evidence">Evidence details</a></p>
     <figure class="panel home-replay" aria-labelledby="home-figure-title">
-      <p class="figure-title" id="home-figure-title">A recorded stop visualized at 1/400 speed; the animation does not run a target replay</p>
+      <p class="figure-title" id="home-figure-title">Recorded stop animation · 1/400 speed</p>
       <div class="chart" id="home-track"></div>
       <figcaption class="home-caption">
         <span id="home-readout" aria-live="polite"></span>
@@ -741,7 +741,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
         <span><i class="lg-arm"></i>The arm, moving until the stop command reaches it</span>
         <span><i class="lg-late"></i>Too late: past the deadline</span>
       </div>
-      <p class="note" style="margin-top:4px">An illustration of the measured timing, not a model of the arm.</p>
+      <p class="note" style="margin-top:4px">It illustrates recorded timing; it does not run a replay or model the arm.</p>
     </figure>
   </section>
 
@@ -767,7 +767,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="use" aria-labelledby="h-use">
     <div class="section-head"><h2 id="h-use">How you use it</h2></div>
-    <p class="lede" style="margin-bottom:16px">A tool you run beside your QNX system, not a service or a library to build against. Three parts, joined by plain files and exit codes.</p>
+    <p class="lede" style="margin-bottom:16px">Run DeadlineLab beside your QNX system: three parts, joined by files and exit codes.</p>
     <ol class="parts">
       <li><div class="part-where">On the QNX 8.0 target</div><h3>Recorder</h3>
         <p>Records supported message and driver calls. Preload supports dynamically linked programs; other programs require wrappers.</p></li>
@@ -790,7 +790,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="evidence" aria-labelledby="h-evidence">
     <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
-    <p class="lede">Verdicts marked Reported come from the supplied ledger. A matching gate can be checked against its replay files; the check does not authenticate their origin.</p>
+    <p class="lede">Verdicts come from the supplied ledger. A checked fix has a verified gate; file origins are not authenticated.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
   </section>
@@ -799,7 +799,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <div class="section-head"><h2 id="h-checks">How we know it works</h2></div>
     <p class="lede" style="margin-bottom:16px">Checked against answers it was not given, against counts the systems keep themselves, and against failures made on purpose.</p>
     <ul class="checks" id="checks-list"></ul>
-    <p class="note" id="checks-limits">The committed results were measured on QNX 8.0 in QEMU. The complete accepted-fix workflow has run for the e-stop example. Restricted private stand-in replay was also evaluated; broader application equivalence remains unverified.</p>
+    <p class="note" id="checks-limits">Committed results are from QNX 8.0 in QEMU. The full fix workflow was evaluated for e-stop; the ADAS stand-in gate remains Unconfirmed.</p>
   </section>
 
   <section id="second" aria-labelledby="h-second">
@@ -834,16 +834,18 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="advanced-evidence" aria-labelledby="h-advanced-evidence">
     <div class="section-head"><h2 id="h-advanced-evidence">Recording and private replay evidence</h2></div>
-    <p class="lede">Check recordings, selected application comparisons and private stand-in gate evidence in the served run directory. Comparisons describe only the supplied cases; application equivalence remains Unconfirmed.</p>
-    <p class="note">For the ADAS evaluation, run <code>dlab serve --dir evidence/adas-replay</code> from the repository. To check a private replay, put its <code>plan.json</code>, CLI output as <code>replay.json</code>, and <code>fidelity-config.json</code> containing <code>{"tolerance_ns": 500000}</code> together in a subdirectory. Source labels identify the supplied files; they are not independently authenticated.</p>
+    <p class="lede">Check recordings and private replay evidence. Comparisons cover only the supplied cases; application equivalence remains Unconfirmed.</p>
+    <details><summary>Replay evidence setup</summary>
+      <p class="note">For the ADAS evaluation, run <code>dlab serve --dir evidence/adas-replay</code> from the repository. To check a private replay, put its <code>plan.json</code>, CLI output as <code>replay.json</code>, and <code>fidelity-config.json</code> containing <code>{"tolerance_ns": 500000}</code> together in a subdirectory. Source labels identify the supplied files; they are not independently authenticated.</p>
+    </details>
     <button type="button" id="verify-evidence">Verify available evidence</button>
     <div id="advanced-evidence-results" aria-live="polite"><p class="note">Verification is read-only and runs on the local server. Standalone files cannot be verified here.</p></div>
   </section>
 
   <section id="why" aria-labelledby="h-why">
     <div class="section-head"><h2 id="h-why">Why it matters</h2></div>
-    <p class="lede">For teams shipping robots, vehicles, medical devices and controllers on QNX, where a response must arrive in time, not only be correct. Timing failures can be rare and difficult to investigate. DeadlineLab records supported calls and helps reproduce and evaluate fixes for selected scenarios.</p>
-    <p class="note">General application replay and physical hardware timing remain unverified. Private stand-in replay is available for restricted scenarios.</p>
+    <p class="lede">For teams building robots, vehicles, medical devices and controllers on QNX, a response must arrive on time as well as be correct. DeadlineLab helps investigate timing failures and evaluate fixes in selected scenarios.</p>
+    <p class="note">General application replay and physical hardware timing remain unverified.</p>
   </section>
 
   <section id="qnx" aria-labelledby="h-qnx">
@@ -887,7 +889,9 @@ sh lock-check.sh trial1839-log-after-stop.plan.txt log-after-stop</code></pre>
 
   <section id="start" aria-labelledby="h-start">
     <div class="section-head"><h2 id="h-start">Run it on your own system</h2></div>
-    <p class="lede" style="margin-bottom:14px">You need QNX SDP 8.0, a QNX 8.0 target such as QEMU, and a host with Python 3.11+ and SSH. Preload recording supports dynamically linked programs without rebuilding them.</p>
+    <p class="lede" style="margin-bottom:14px">Install on a QNX 8.0 target, record your application, then inspect and measure it on your host. Preload supports dynamically linked programs.</p>
+    <details><summary>Setup commands and prerequisites</summary>
+    <p class="note">Needs QNX SDP 8.0, a QNX 8.0 target such as QEMU, Python 3.11+ and SSH.</p>
     <ol class="steps">
       <li>On the host, configure the SDK, build and install the tools. Replace the example SDK path, SSH key and target address.
         <pre class="cmd"><code>source ~/qnx800/qnxsdp-env.sh
@@ -906,6 +910,7 @@ dlab deadlines --suggest run.dlr</code></pre></li>
         <pre class="cmd"><code>dlab deadlines deadlines.toml run.dlr -o runs
 dlab serve --dir runs</code></pre></li>
     </ol>
+    </details>
     <p class="note" id="start-guide">Full guide: <code>docs/YOUR-SYSTEM.md</code>. A deadline file is a few lines: where a response starts, where it ends, and its budget.</p>
   </section>
 
@@ -953,10 +958,10 @@ dlab serve --dir runs</code></pre></li>
       <h2 id="h-every" data-word="Every {one}">Every stop</h2>
       <button type="button" class="about" aria-expanded="false" aria-controls="about-every" title="How to read this">?</button>
     </div>
-    <p class="lede about-text" id="about-every" hidden>Each column spans the fastest to slowest completed response in that slice of the run. Red dots mark late responses; dense views group them by time and show the slowest late response in each group. Grey bands are interference. Click to select a stop. Drag to zoom, double-click or Escape to reset. With the chart focused, the arrow keys step through late stops.</p>
+    <p class="lede about-text" id="about-every" hidden>Each column shows the range of completed response times in a time slice. Red marks are late; dense views show the slowest late response in each group. Grey bands show interference. Click to select, drag to zoom, or double-click or press Escape to reset. Arrow keys step through late stops.</p>
     <div class="panel">
       <div class="legend" id="every-legend"></div>
-      <p class="note">Displayed times are rounded. Late status uses the recorded miss flag when present; otherwise it uses the unrounded response and deadline.</p>
+      <p class="note">Times are rounded; late status uses recorded flags or unrounded times.</p>
       <div class="chart" id="every-chart" tabindex="0" aria-label="Every stop. Arrow keys step through late stops." aria-describedby="about-every"></div>
       <details class="table"><summary>Late results as a table</summary><div class="scroll" id="every-table"></div></details>
     </div>
@@ -967,7 +972,7 @@ dlab serve --dir runs</code></pre></li>
       <h2 id="h-tail">Latency tail</h2>
       <button type="button" class="about" aria-expanded="false" aria-controls="about-tail" title="How to read this">?</button>
     </div>
-    <p class="lede about-text" id="about-tail" hidden>Share of stops slower than each response time, on a log scale so rare late stops stay visible. Where a curve crosses the deadline is its miss rate.</p>
+    <p class="lede about-text" id="about-tail" hidden>Share of completed responses slower than each time, on a log scale. Unanswered responses are not plotted. The curve may be sampled for display; hover uses all completed responses, and the table samples thresholds.</p>
     <div class="split">
       <div class="panel">
         <div class="legend" id="tail-legend"></div>
@@ -992,7 +997,7 @@ dlab serve --dir runs</code></pre></li>
       <h2 id="h-cause">Cause</h2>
       <button type="button" class="about" aria-expanded="false" aria-controls="about-cause" title="How to read this">?</button>
     </div>
-    <p class="lede about-text" id="about-cause" hidden>The recording is replayed with events removed until only the events that cause the miss remain. Removing any one of them makes the miss disappear.</p>
+    <p class="lede about-text" id="about-cause" hidden>Reduction replays a failure with events removed to identify candidate causes. Inspect the source experiments to verify the result.</p>
     <div id="cause-body"></div>
   </section>
 
@@ -2688,8 +2693,8 @@ function renderTail() {
   const series = [run, comparable ? other : null].filter(Boolean);
   $("#tail-legend").replaceChildren(...series.map((r, i) => h("span", {}, h("i", { style: `background:var(--series-${i + 1})` }), r.label)),
     ...(other && !comparable ? [h("span", {}, "Comparison omitted: different deadlines")] : []),
-    ...(series.some((r) => Math.floor(r.summary.sorted.length / 1500) > 1) ? [h("span", {}, "Tail steps reduced for display; hover and table use all recorded completed-response values at selected thresholds.")] : []),
-    h("span", {}, "Completed responses only; unanswered responses are not plotted. Displayed times are rounded."));
+    ...(series.some((r) => Math.floor(r.summary.sorted.length / 1500) > 1) ? [h("span", {}, "Tail steps reduced; hover uses all recorded completed-response values.")] : []),
+    h("span", {}, "Completed responses only; unanswered are not plotted. Times are rounded."));
   if (!run) { box.replaceChildren(); $("#compare-panel").replaceChildren(); return; }
 
   const W = Math.max(320, box.clientWidth), H = 300, m = { l: 54, r: 16, t: 14, b: 34 };
@@ -2768,7 +2773,7 @@ function renderTail() {
     svgEl("line", { x1: X(sel.r), x2: X(sel.r), y1: m.t, y2: m.t + ih, class: "sel-line" }, svg);
     if (p > 0) svgEl("circle", { cx: X(sel.r), cy: Y(p), r: 7, class: "sel-ring" }, svg);
     const selTxt = p > 0 ? `Selected ${words(run).one}: ${fmtPct(p, 3)} strictly slower` :
-      box.clientWidth < 520 ? "None strictly slower" : "No completed responses strictly slower (zero is not shown on the log axis)";
+      box.clientWidth < 520 ? "None strictly slower" : "None strictly slower (zero omitted from log axis)";
     const right = !fits(X(sel.r), selTxt);
     svgEl("text", { x: right ? X(sel.r) - 6 : X(sel.r) + 6, y: place(m.t + ih - 8), "text-anchor": right ? "end" : "start", class: "label",
       text: selTxt }, svg);
@@ -2826,7 +2831,7 @@ function verdictChip(label, verified = false) {
 
 /* Why a two-run comparison stays Unconfirmed, in words true for these runs. */
 function compareReason(a, b) {
-  return "The relationship between these runs has not been independently verified. This comparison is descriptive; a fix verdict requires a verified evidence gate. See Fix verdict.";
+  return "Unverified comparison. A fix verdict requires a verified evidence gate.";
 }
 
 function renderCompare(run, other) {
@@ -2876,7 +2881,7 @@ function renderCompare(run, other) {
         row("Worst", fmtMs(a.max), fmtMs(b.max)),
       ))),
     ...(comparatorNote ? [comparatorNote] : []),
-    h("p", { style: "margin:14px 0 6px" }, `Change in completed-response miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}). The interval assumes independent responses and can be unreliable for correlated observations.`),
+    h("p", { style: "margin:14px 0 6px" }, `Change in miss rate (completed): ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}). Assumes independent responses; correlation can affect the interval.`),
     ...comparisonVerdict(run, other),
   );
 }
@@ -2890,7 +2895,7 @@ function comparisonVerdict(a, b) {
     const known = ["Fix accepted", "Partial", "Unconfirmed"];
     const v = g.source === "qnx-target" && isMeasured(a) && isMeasured(b) && known.includes(g.verdict) ? g.verdict : "Unconfirmed";
     return [h("div", {}, verdictChip(v, true)),
-      h("p", { class: "note" }, "These are the evidence gate's two arms: interleaved replays of the same recorded failure, before and with the change. The verdict is the gate's. See Fix verdict.")];
+      h("p", { class: "note" }, "Interleaved replays of the same recorded failure, before and after the change. See Fix verdict.")];
   }
   return [h("div", {}, verdictChip("Unconfirmed")), h("p", { class: "note" }, compareReason(a, b))];
 }
@@ -3063,7 +3068,7 @@ function renderCause() {
     keepOpen(body, h("details", { class: "more" }, h("summary", {}, "How it was shown"),
       typeof mc.reason === "string" && mc.reason ? h("p", {}, mc.reason) : null,
       mc.conclusion ? h("p", {}, mc.conclusion) : null,
-      h("p", {}, `The file reports ${Array.isArray(mc.experiments) ? fmtInt(mc.experiments.length) : "an unspecified number of"} experiments. Verify the source evidence before accepting this claim.`)))));
+      h("p", {}, `File reports ${Array.isArray(mc.experiments) ? fmtInt(mc.experiments.length) : "an unspecified number of"} experiments. Verify the source evidence.`)))));
 }
 
 /* =====================================================================
@@ -3121,7 +3126,7 @@ function renderMargin() {
   if (msgs.length > displayedMsgs.length) panel.append(h("p", {class: "note"}, `Showing ${fmtInt(displayedMsgs.length)} of ${fmtInt(msgs.length)} messages; tightest first.`));
   const step = typeof mg.step_us === "number" && Number.isFinite(mg.step_us) && mg.step_us > 0 ? `${mg.step_us} µs` : "unknown";
   const replays = Number.isSafeInteger(mg.replays_per_step) && mg.replays_per_step > 0 ? String(mg.replays_per_step) : "unknown";
-  panel.append(h("p", { class: "note" }, `Step size: ${step}; replays per step: ${replays}.`));
+  panel.append(h("p", { class: "note" }, `${step} steps; ${replays} replays per step.`));
   panel.append(h("details", {class: "table"}, h("summary", {}, "Message margins as a table"),
     h("div", {class: "scroll"}, h("table", {}, h("caption", {}, "Measured message margins"),
       h("thead", {}, h("tr", {}, ["Message", "From", "To", "Margin", "Share of deadline"].map((name) => h("th", {scope:"col"}, name)))),
@@ -3149,7 +3154,7 @@ function renderGate() {
   const onQnx = [gate.baseline, gate.variant].every((id) => isMeasured(state.runs.get(id)));
   const claimed = known.includes(gate.verdict) ? gate.verdict : "Unconfirmed";
   const shownVerdict = verified && onQnx ? claimed : "Unconfirmed";
-  const capNote = !verified ? "This is a file-reported gate. Its underlying evidence has not been verified by the server; the stages below are unverified claims." : (!onQnx ? "Both associated run files must identify a QNX target." : "Verdict recomputed from the server evidence at the last verification.");
+  const capNote = !verified ? "File-reported gate; the server has not verified its stages." : (!onQnx ? "Both associated run files must identify a QNX target." : "Verdict recomputed from the server evidence at the last verification.");
   const stages = gate.stages.map((st) => {
     const status = st.pass === true ? "pass" : st.pass === false ? "fail" : "skip";
     const nums = st.trials
@@ -3256,13 +3261,17 @@ function overviewStepGate(s) {
   if (!full || n.trials !== full.trials || n.before !== full.baseline_misses || n.after !== full.variant_misses) return null;
   return gate;
 }
-function stepTag(s) {
+function stepTag(s, concise = false) {
   if (s.verdict) {
     const gate = overviewStepGate(s);
-    if (gate) return verdictChip(gate.verdict, true);
+    if (gate) {
+      const chip = verdictChip(gate.verdict, true);
+      if (concise) chip.setAttribute("aria-label", `${gate.verdict}; gate checked against supplied replay evidence`);
+      return chip;
+    }
     const known = ["Reproduced", "Minimal cause confirmed", "Fix accepted", "Bounded by analysis", "Partial", "Unconfirmed"];
     if (!known.includes(s.verdict)) return verdictChip("Unconfirmed");
-    return h("span", { class: "verdict unconfirmed", title: "Reported by the loaded ledger; not checked against its underlying files in this view." }, `Reported: ${s.verdict}`);
+    return h("span", { class: "verdict unconfirmed", title: "Reported by the loaded ledger; not checked against its underlying files in this view.", "aria-label": `${s.verdict}, reported by the ledger` }, concise ? s.verdict : `Reported: ${s.verdict}`);
   }
   if (s.outcome) return h("span", { class: "verdict unconfirmed" }, "Verification needed");
   return h("span", { class: "verdict measured" }, "Measured");
@@ -3290,15 +3299,16 @@ function renderProof() {
   if (pr) items.push([`${fmtInt(pr.numbers.before)} → ${fmtInt(pr.numbers.after)}`, "late replays, before and after the fix", pr]);
   if (sy) items.push([`${fmtInt(sy.late)} = ${fmtInt(sy.ecu_late)}`, "late frames on a second system: from outside, and by its own count", null]);
   box.hidden = !items.length;
-  $("#proof-check").hidden = !pr;
-  $("#verify-overview").hidden = state.mode !== "live";
+  $("#proof-check").hidden = !rp && !sh && !pr;
+  $("#verify-overview").hidden = state.mode !== "live" || !pr;
   $("#verify-overview").disabled = state.evidenceChecking;
   $("#verify-evidence").disabled = state.evidenceChecking;
-  $("#proof-check-status").textContent = state.evidenceChecking ? "Checking supplied evidence…" :
-    state.verifiedEvidence ? "Evidence check complete; results reflect the supplied files and expire after 30 seconds." :
-    state.mode === "live" ? "Check the supplied replay files to verify a matching gate." : "Open with dlab serve to check gate evidence.";
+  $("#proof-check-status").textContent = !pr ? "Verdicts reported by the ledger." :
+    state.evidenceChecking ? "Reported by ledger · checking fix…" :
+    state.verifiedEvidence ? (overviewStepGate(pr) ? "Reported by ledger · fix checked for 30 seconds." : "Reported by ledger · fix not verified.") :
+    state.mode === "live" ? "Reported by ledger · fix not checked." : "Reported by ledger · serve to check fix.";
   box.replaceChildren(...items.map(([num, what, step]) => h("li", {}, h("a", { href: "#evidence" },
-    h("div", { class: "num" }, num), h("div", { class: "what" }, what), step ? stepTag(step) : null))));
+    h("div", { class: "num" }, num), h("div", { class: "what" }, what), step ? stepTag(step, true) : null))));
 }
 
 /* One evidence row as a card: the number, one line, the verdict; the rest on demand. */
@@ -3389,10 +3399,10 @@ function renderChecks() {
     ["It fails: late in ", b(`${fmtInt(lk.broken_late)} of ${fmtInt(lk.broken_replays)}`), " replays."], evidenceHref("lock-trial1839-log-after-stop/"));
   const plain = state.runs.get((step("measure") || {}).run), rec = state.runs.get(L.lab && L.lab.run);
   if (plain && rec && plain !== rec) add("Its own cost", "The same e-stop runs, with and without recording.",
-    ["Recording moved the typical stop from ", b(fmtMs(plain.summary.p50, 3)), " to ", b(fmtMs(rec.summary.p50, 3)), ", so recorded and unrecorded runs are never compared as equals."],
+    ["Median stop: ", b(fmtMs(plain.summary.p50, 3)), " without recording and ", b(fmtMs(rec.summary.p50, 3)), " with it, in separate runs."],
     evidenceHref("results-fixed.jsonl"));
-  add("Recomputed, not trusted", "Every result on this page, from the raw files measured on QNX.",
-    [b("make check"), " recomputes each verdict and fails if a file claims more than its evidence; CI replays the lock on a QNX target on pushes to main and manual runs."],
+  add("Recompute the evidence", "Repository checks use the committed QNX evidence.",
+    [b("make check"), " recomputes supported verdicts; CI runs the e-stop lock on QNX for main and manual runs."],
     `${LINKS.repo.replace(/\/$/, "")}/blob/main/.github/workflows/qnx-timing.yml`);
   box.replaceChildren(...items.map((it) => h("li", {}, h("h4", {}, it.title), h("p", { class: "how" }, it.how),
     h("p", { class: "got" }, ...it.got), h("a", { class: "ev", href: it.ev, rel: "noopener" }, "Evidence"))));
