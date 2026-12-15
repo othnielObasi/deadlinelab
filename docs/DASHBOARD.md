@@ -92,7 +92,7 @@ Add `?source=demo` to the URL to force demo data even when served.
 
 - Demo data carries a banner saying nothing on the page was measured on QNX.
 - Any run whose `meta.source` is not `qnx-target` is named in a warning banner.
-- A comparison of two live runs is **Unconfirmed**. A stored gate verdict is not accepted merely because a file claims it: the server must recompute it from the underlying evidence, or it is shown as Unconfirmed.
+- A comparison of two live runs is **Unconfirmed**. In the Lab, a stored gate verdict is not accepted merely because a file claims it: the server must recompute it from the underlying evidence, or it is shown as Unconfirmed. The overview can show a ledger verdict as **Reported**, which identifies the file claim and does not assert a server check.
 - Statistics match `host/dlab/stats.py` exactly (Wilson intervals, Newcombe difference, linear-interpolation percentiles).
 
 ## Files
@@ -176,7 +176,7 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 
 `pass` may be `true`, `false` or `null` (stage not run). `verdict` uses the fixed labels: Reproduced, Minimal cause confirmed, Fix accepted, Partial, Unconfirmed.
 
-`dlab gate` ([PHASE3.md](PHASE3.md)) writes these files, with the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl` (named in `baseline` and `variant`), and adds optional fields the page shows when present: `diagnosis` (the proposer's reading of the evidence, labelled as such, never as a measurement), `reason` (why this verdict) and `replay_timing` (`timer`, `worst_signal_late_us`, `worst_burst_start_us`, `limit_us`, `runs`). The served page shows an accepted verdict only after the server recomputes the gate and binds the displayed arms to its evidence. Standalone file claims remain Unconfirmed; `make check` separately recomputes committed gates.
+`dlab gate` ([PHASE3.md](PHASE3.md)) writes these files, with the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl` (named in `baseline` and `variant`), and adds optional fields the page shows when present: `diagnosis` (the proposer's reading of the evidence, labelled as such, never as a measurement), `reason` (why this verdict) and `replay_timing` (`timer`, `worst_signal_late_us`, `worst_burst_start_us`, `limit_us`, `runs`). The Lab shows an accepted gate verdict only after the server recomputes the gate and binds the displayed arms to its evidence. The overview can also show a verdict attributed to the ledger as **Reported**; this is not a server verification. Standalone file claims remain Unconfirmed in the Lab; `make check` separately recomputes committed gates.
 
 ## `dlab serve` endpoints
 
@@ -193,4 +193,4 @@ The server binds to 127.0.0.1 by default and uses only the Python standard libra
 
 `dlab ledger [evidence] -o runs/` recomputes the repository's headline results from `evidence/` and writes `ledger-qnx.json`: one row per step (measure, replay, shrink, prove, reject, lock, second system) with its verdict, numbers and evidence files; the second system's counts; a readable name for every run the site serves; and the run, comparison and trial the lab opens on. Nothing in it is typed in: it uses the same functions as `make check`, leaves out a step whose evidence is missing, and lists anything that does not add up under `problems` (and exits 1). The page shows a ledger only if its `source` is `qnx-target` and it has no problems.
 
-`scripts/site-data.sh OUT` assembles a folder for `dlab serve` from `evidence/` alone: the results and companion files, the ADAS runs under distinct names, and the ledger. The public dashboard is served from it.
+`scripts/site-data.sh OUT` assembles a folder for `dlab serve` from `evidence/` alone: the results, companion files, matching gate replay folders, ADAS runs under distinct names, and the ledger. The public dashboard is served from it. An existing gate folder is reused only if it is a safe, exact match; if it differs or contains symlinks, assembly fails without replacing it. Choose a fresh output directory in that case. Output must be outside `evidence/`.

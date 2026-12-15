@@ -60,7 +60,7 @@ assert.equal(overviewStepGate(step), null);
 state.verifiedEvidence.gates[0].verified = true;
 state.mode = 'files'; assert.equal(overviewStepGate(step), null); state.mode = 'live';
 state.verifiedEvidence = null; assert.equal(overviewStepGate(step), null);
-assert.match(stepTag(step).text, /verification/i);
+assert.match(stepTag(step).text, /reported: fix accepted/i);
 state.verifiedEvidence = {gates:[{verified:true,combined_match:true,gate:{...gate,verdict:'Unconfirmed'}}]};
 assert.equal(stepTag({...step,id:'reject',verdict:'Unconfirmed'}).label, 'Unconfirmed');
 '''
@@ -97,4 +97,80 @@ const fetchJson = async () => { if (changed) state.evidenceRevision++; return {g
 })().catch(error=>{console.error(error); process.exitCode=1;});
 '''
     result = subprocess.run([node, '-e', harness], text=True, capture_output=True, timeout=15)
+    assert result.returncode == 0, result.stderr
+
+
+def test_reported_and_verified_verdicts_are_distinct():
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('node required')
+    page = Path(os.environ.get('DLAB_DASHBOARD', Path(__file__).resolve().parents[2] / 'dashboard' / 'index.html')).read_text(encoding='utf-8')
+    code = 'function overviewStepGate(s) {' + page.split('function overviewStepGate(s) {', 1)[1].split('\nfunction noLedger(', 1)[0]
+    harness = r'''
+const assert = require('assert');
+const state = {runs:new Map(), verifiedEvidence:null, mode:'files'};
+const isMeasured = () => true, verifiedGate = () => null;
+const verdictChip = (label, verified) => ({label, verified});
+const h = (tag, attrs, text) => ({tag, attrs, text});
+''' + code + r'''
+for (const [id, verdict] of [['replay','Reproduced'], ['shrink','Minimal cause confirmed'], ['prove','Fix accepted']]) {
+  const result = stepTag({id, verdict});
+  assert.match(result.text, new RegExp(verdict, 'i'));
+  assert.match(result.text, /reported/i);
+  assert.notEqual(result.verified, true);
+}
+const missing = stepTag({id:'reject', verdict:'Unconfirmed'});
+assert.match(JSON.stringify(missing), /unconfirmed/i);
+assert.doesNotMatch(JSON.stringify(stepTag({id:'prove', verdict:'invented claim'})), /invented claim/i);
+'''
+    result = subprocess.run([node, '-e', harness], capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+
+def test_automatic_verification_only_for_live_gate_evidence():
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('node required')
+    page = Path(os.environ.get('DLAB_DASHBOARD', Path(__file__).resolve().parents[2] / 'dashboard' / 'index.html')).read_text(encoding='utf-8')
+    start = 'function shouldAutoVerifyEvidence() {'
+    assert start in page
+    code = start + page.split(start, 1)[1].split('\n// Only a result freshly', 1)[0]
+    harness = r'''
+const assert = require('assert');
+const state = {mode:'live', evidenceChecking:false, autoEvidenceAttempted:false, ledger:{steps:[{id:'prove',run:'fix'}]}, runs:new Map([['fix',{gate:{}}]])};
+''' + code + r'''
+assert.ok(shouldAutoVerifyEvidence());
+state.autoEvidenceAttempted=true; assert.ok(!shouldAutoVerifyEvidence()); state.autoEvidenceAttempted=false;
+state.evidenceChecking=true; assert.ok(!shouldAutoVerifyEvidence()); state.evidenceChecking=false;
+state.mode='files'; assert.ok(!shouldAutoVerifyEvidence());
+state.mode='report'; assert.ok(!shouldAutoVerifyEvidence());
+state.mode='live'; state.runs.set('fix',{}); assert.ok(!shouldAutoVerifyEvidence());
+state.ledger=null; assert.ok(!shouldAutoVerifyEvidence());
+'''
+    result = subprocess.run([node, '-e', harness], capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+
+def test_live_updates_invalidate_snapshot_without_repeated_scans():
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('node required')
+    page = Path(os.environ.get('DLAB_DASHBOARD', Path(__file__).resolve().parents[2] / 'dashboard' / 'index.html')).read_text(encoding='utf-8')
+    first = 'function setRuns(runs, mode, problems = [], ledger = null) {'
+    code = first + page.split(first, 1)[1].split('\n/* ---------- Shareable links:', 1)[0]
+    auto = 'function shouldAutoVerifyEvidence() {'
+    code += auto + page.split(auto, 1)[1].split('\n// Only a result freshly', 1)[0]
+    harness = r'''
+const assert = require('assert');
+const state = {runId:'fix',compareId:null,mode:'live',ledger:null,verifiedEvidence:null,evidenceRevision:0,
+ autoEvidenceAttempted:false,evidenceChecking:false,zoom:{}};
+const acceptLedger=x=>x,applyNames=()=>{},pickPrimary=a=>a[0],applyUrlParams=()=>{},renderAll=()=>{};
+const $=()=>({replaceChildren(){}}),h=()=>({});
+let attempts=0; const verifyEvidence=()=>{attempts++};
+''' + code + r'''
+const runs=[{id:'fix',gate:{}}], ledger={steps:[{id:'prove',run:'fix'}]};
+setRuns(runs,'live',[],ledger); assert.equal(attempts,1);
+state.verifiedEvidence={gates:[]};
+setRuns(runs,'live',[],ledger); assert.equal(attempts,1); assert.equal(state.verifiedEvidence,null);
+setRuns(runs,'live',[],ledger); assert.equal(attempts,1);
+'''
+    result = subprocess.run([node, '-e', harness], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr

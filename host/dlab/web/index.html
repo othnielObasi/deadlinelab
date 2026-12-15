@@ -406,6 +406,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+#tail-legend span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#tail-legend i { flex: none; }
 
 /* ---------- drop zone ---------- */
 .drop {
@@ -632,6 +634,7 @@ body[data-view="lab"] .gh-text { display: none; }   /* the lab's bar also holds 
   body[data-view="lab"] .lab-only .field select { max-width: 220px; }
 }
 #compare-panel th { white-space: normal; vertical-align: bottom; }
+#compare-panel td:first-child { white-space: normal; }
 
 @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 860px) { .second-grid, .check-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -652,7 +655,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; color: var(
 footer p { margin: 4px 0; max-width: 90ch; }
 
 @media (max-width: 860px) {
-  .hero, .split { grid-template-columns: 1fr; }
+  .hero, .split { grid-template-columns: minmax(0, 1fr); }
   .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
@@ -787,7 +790,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
   <section id="evidence" aria-labelledby="h-evidence">
     <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
-    <p class="lede">Results from supplied QNX evidence. Check a gate against its replay files to verify its verdict; the check does not authenticate their origin.</p>
+    <p class="lede">Verdicts marked Reported come from the supplied ledger. A matching gate can be checked against its replay files; the check does not authenticate their origin.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
   </section>
@@ -1394,6 +1397,7 @@ const state = {
   ledger: null,              // the evidence ledger, from dlab ledger
   verifiedEvidence: null,     // snapshot recomputed by the local server on request
   evidenceChecking: false,
+  autoEvidenceAttempted: false, // one automatic scan per page load
   evidenceRevision: 0,
 };
 
@@ -1444,6 +1448,7 @@ function setRuns(runs, mode, problems = [], ledger = null) {
   applyUrlParams();                          // a shared link wins over defaults
   if (state.runId !== prevRun) { state.zoom.every = null; state.zoom.timeline = null; }
   renderAll();
+  if (shouldAutoVerifyEvidence()) { state.autoEvidenceAttempted = true; void verifyEvidence(); }
 }
 
 /* ---------- Shareable links: #lab[/section]?run=ID&compare=ID&trial=N ---------- */
@@ -2183,6 +2188,13 @@ function gateFor(run) {
   const arm = prove && state.runs.get(prove.run);
   return (arm && arm.gate) || null;
 }
+// Verify a bundled gate once per page load; subsequent changes invalidate that
+// snapshot, and manual files and offline reports remain file-reported.
+function shouldAutoVerifyEvidence() {
+  return state.mode === "live" && !state.evidenceChecking && !state.autoEvidenceAttempted && state.ledger &&
+    Array.isArray(state.ledger.steps) && state.ledger.steps.some((s) =>
+      s.id === "prove" && state.runs.get(s.run) && state.runs.get(s.run).gate);
+}
 // Only a result freshly recomputed by the local server can elevate a gate verdict.
 function verifiedGate(gate) {
   if (!gate || state.mode !== "live" || !state.verifiedEvidence) return null;
@@ -2272,7 +2284,7 @@ async function verifyEvidence() {
     renderGate(); renderTail(); renderProof(); renderLedger();
   } catch (e) {
     state.evidenceChecking = false;
-    box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Verdicts remain Unconfirmed.`));
+    box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Ledger verdicts are shown as reported.`));
     renderProof(); renderLedger();
   }
 }
@@ -2739,7 +2751,9 @@ function renderTail() {
     const sm = c.run.summary;
     const p = sm.misses / sm.trials;
     const y = p > 0 ? Y(p) : m.t + ih - 4;
-    const txt = p > 0 ? `${c.run.label}: ${fmtPct(p)} late among completed` : `${c.run.label}: none late among completed`;
+    // The legend names each series. Use compact chart labels on narrow screens.
+    const prefix = box.clientWidth < 520 ? "" : `${c.run.label}: `;
+    const txt = p > 0 ? `${prefix}${fmtPct(p)} late among completed` : `${prefix}none late among completed`;
     const xd = X(run.deadlineUs), right = fits(xd, txt);
     svgEl("text", { x: right ? xd + 6 : xd - 6, y: place(y - 6), "text-anchor": right ? "start" : "end", class: "label", text: txt, fill: "var(--ink-2)" }, svg);
     if (p > 0) svgEl("circle", { cx: X(run.deadlineUs), cy: y, r: 4, class: `hover-dot-${i + 1}` }, svg);
@@ -2753,7 +2767,8 @@ function renderTail() {
     const p = (n - lo) / n;
     svgEl("line", { x1: X(sel.r), x2: X(sel.r), y1: m.t, y2: m.t + ih, class: "sel-line" }, svg);
     if (p > 0) svgEl("circle", { cx: X(sel.r), cy: Y(p), r: 7, class: "sel-ring" }, svg);
-    const selTxt = p > 0 ? `Selected ${words(run).one}: ${fmtPct(p, 3)} strictly slower` : "No completed responses strictly slower (zero is not shown on the log axis)";
+    const selTxt = p > 0 ? `Selected ${words(run).one}: ${fmtPct(p, 3)} strictly slower` :
+      box.clientWidth < 520 ? "None strictly slower" : "No completed responses strictly slower (zero is not shown on the log axis)";
     const right = !fits(X(sel.r), selTxt);
     svgEl("text", { x: right ? X(sel.r) - 6 : X(sel.r) + 6, y: place(m.t + ih - 8), "text-anchor": right ? "end" : "start", class: "label",
       text: selTxt }, svg);
@@ -2791,8 +2806,9 @@ function renderTail() {
       rows.push(h("tr", {}, h("td", {}, fmtMs(value)), h("td", {}, fmtInt(n - lo)), h("td", {}, fmtInt(n)), h("td", {}, fmtPct((n - lo) / n, 3))));
     }
     return h("section", {}, h("h4", {}, c.run.label),
-      h("table", {}, h("caption", {}, "Completed response thresholds and strictly slower counts"),
-        h("thead", {}, h("tr", {}, ["Threshold", "Slower", "Completed", "Share slower"].map((name) => h("th", {scope: "col"}, name)))), h("tbody", {}, rows)),
+      h("div", {class: "scroll", tabindex: "0", role: "region", "aria-label": `Tail data for ${c.run.label}`},
+        h("table", {}, h("caption", {}, "Completed response thresholds and strictly slower counts"),
+          h("thead", {}, h("tr", {}, ["Threshold", "Slower", "Completed", "Share slower"].map((name) => h("th", {scope: "col"}, name)))), h("tbody", {}, rows))),
       n > limit ? h("p", {class: "note"}, `Up to 500 sampled thresholds from ${fmtInt(n)} completed responses; each count uses the full completed set.`) : null);
   });
   box.replaceChildren(svg, h("details", {class: "table"}, h("summary", {}, "Tail data as a table"),
@@ -2843,7 +2859,8 @@ function renderCompare(run, other) {
   const [d, dlo, dhi] = newcombe(a.misses, a.trials, b.misses, b.trials);
   const row = (k, va, vb) => h("tr", {}, h("td", {}, k), h("td", {}, va), h("td", {}, vb));
   panel.replaceChildren(
-    h("table", {},
+    h("div", {class: "scroll", tabindex: "0", role: "region", "aria-label": "Run comparison table"},
+      h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, ""),
         h("th", {}, h("span", { class: "swatch", style: "background:var(--series-1)" }), run.label),
         h("th", {}, h("span", { class: "swatch", style: "background:var(--series-2)" }), other.label))),
@@ -2857,7 +2874,7 @@ function renderCompare(run, other) {
         row("Typical", fmtMs(a.p50), fmtMs(b.p50)),
         row("Slowest 1%", fmtMs(a.p99), fmtMs(b.p99)),
         row("Worst", fmtMs(a.max), fmtMs(b.max)),
-      )),
+      ))),
     ...(comparatorNote ? [comparatorNote] : []),
     h("p", { style: "margin:14px 0 6px" }, `Change in completed-response miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}). The interval assumes independent responses and can be unreliable for correlated observations.`),
     ...comparisonVerdict(run, other),
@@ -3242,7 +3259,10 @@ function overviewStepGate(s) {
 function stepTag(s) {
   if (s.verdict) {
     const gate = overviewStepGate(s);
-    return gate ? verdictChip(gate.verdict, true) : h("span", { class: "verdict unconfirmed" }, "Verification needed");
+    if (gate) return verdictChip(gate.verdict, true);
+    const known = ["Reproduced", "Minimal cause confirmed", "Fix accepted", "Bounded by analysis", "Partial", "Unconfirmed"];
+    if (!known.includes(s.verdict)) return verdictChip("Unconfirmed");
+    return h("span", { class: "verdict unconfirmed", title: "Reported by the loaded ledger; not checked against its underlying files in this view." }, `Reported: ${s.verdict}`);
   }
   if (s.outcome) return h("span", { class: "verdict unconfirmed" }, "Verification needed");
   return h("span", { class: "verdict measured" }, "Measured");

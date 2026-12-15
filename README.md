@@ -1,12 +1,48 @@
 # DeadlineLab
 
+**Your tests check *what* your software does. DeadlineLab checks *when*.**
+
 DeadlineLab records and evaluates the timing of real-time software on QNX 8.0. It helps engineers find late responses, investigate their causes and check proposed fixes against recorded evidence. It includes a target recorder, a host CLI, an offline HTML report and replay tools.
 
 [![QNX timing](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml/badge.svg)](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml)
 
 **[Codelab](docs/CODELAB.md)** · **[Use it on your system](docs/YOUR-SYSTEM.md)** · **[Live monitoring](docs/LIVE-MONITORING.md)** · **[Evaluation results](#what-it-showed-on-qnx-80)** · **[Live dashboard](https://deadlinelab.151-115-99-165.sslip.io)** · **[Documentation](#documentation)**
 
+[![Historical DeadlineLab overview with recorded e-stop replay, reduction and fix results.](docs/img/overview.png)](https://deadlinelab.151-115-99-165.sslip.io)
+
+*Historical overview capture of QNX 8.0 QEMU evidence. The stop animation illustrates recorded timing; it does not execute a target replay. See the evaluation below for the source files and scope.*
+
 > **Status: runs on QNX 8.0 in QEMU.** The e-stop example has completed recording, replay, reduction, fix evaluation and regression locking. Recording and measurement support the QNX calls described below. Private stand-in replay has also been evaluated with the ADAS example; its gate remains **Unconfirmed**. General application replay is still under development. Physical hardware timing has not yet been measured.
+
+## Why it matters
+
+Robots, vehicles, medical devices and industrial controllers must respond on time as well as produce the right answer. Rare timing failures can disappear before engineers can investigate them. DeadlineLab helps teams inspect recorded QNX message flows and response times, and evaluate fixes for supported replay scenarios.
+
+The e-stop example gives that workflow a known answer: a controller waits on a low-priority logging server while a CPU burst delays it. On QNX 8.0 in QEMU, DeadlineLab recorded a late stop, replayed it, reduced its contributing events, evaluated a fix and checked a regression lock. The results and their limitations are [below](#what-it-showed-on-qnx-80).
+
+## How you use it
+
+DeadlineLab runs alongside your QNX system. Its three parts use recordings, result files and exit codes:
+
+| Part | Runs on | What it does |
+| --- | --- | --- |
+| **Recorder** (`dlab-recorder`, `libdlab_preload.so`) | QNX 8.0 target | Captures supported message and driver calls. Preload supports dynamically linked programs; other programs can use recording wrappers. |
+| **`dlab`** | Your computer or CI | Measures configured responses against deadlines, inspects recordings and supports replay and locks for selected scenarios. |
+| **Dashboard and report** | Browser | Explores recorded results and optional live monitoring; exports a self-contained HTML report for offline review. |
+
+[![Historical DeadlineLab lab view showing a QNX e-stop run and its response times.](docs/img/lab.png)](https://deadlinelab.151-115-99-165.sslip.io/#lab)
+
+*Historical lab capture of the recorded e-stop run. The stop animation illustrates recorded timing; current controls and labels may differ.*
+
+| Use case | How | Scope |
+| --- | --- | --- |
+| Find a late response in a soak test | Record supported calls, then measure configured responses with `dlab deadlines`. | Supported QNX 8.0 applications |
+| Fail CI on a timing regression | `dlab deadlines` exits with code 3 for a late or unanswered response. | Supported QNX 8.0 applications; see the [CI recipe](docs/YOUR-SYSTEM.md#6-fail-ci-on-a-late-response) |
+| Time driver calls | Measure supported `read`, `write` and `devctl` calls, identifying devices where observed. | Supported QNX 8.0 applications |
+| Evaluate and lock a fix | Run controlled replays before and after the change; lock a fix accepted by the evidence gate. | E-stop scenario; private stand-in replay is restricted to configured scenarios |
+| Share evidence for review | Inspect the evidence files and export a self-contained HTML report. | Recorded and configured responses |
+
+The [codelab](docs/CODELAB.md) walks through QNX's own `dd` and a four-program pipeline. The following steps show how to run DeadlineLab on your own system.
 
 ## Get started
 
@@ -100,6 +136,21 @@ A separate QNX QEMU recording again observed 43 late brake frames in 900 with on
 For a captured HMI tile request and planner query, the real map server and a private stand-in matched request and response bytes, status and observed handler counts in both worker configurations. Measured durations and relative input timing differed by no more than 500 µs. Application handler counts came from recorder events; stand-in counts came from instrumentation. [One-worker comparison](evidence/adas-replay/actual-same-input-1/same-input-equivalence.json) · [Two-worker comparison](evidence/adas-replay/actual-same-input-2/same-input-equivalence.json)
 
 In ten interleaved QEMU blocks, the stand-in query missed its 1 ms deadline in **997 of 1,000** one-worker trials and **0 of 1,000** two-worker trials. None of 200 two-worker solo trials missed. The numerical stages passed, but the gate remains **Unconfirmed**: those selected comparisons do not establish broader application equivalence. [Gate result](evidence/adas-replay/gate/gate.json) · [Trial evidence](evidence/adas-replay/gate/evidence/)
+
+## How we know it works
+
+The examples were checked against planted faults, counts kept by the applications and a deliberately broken fix:
+
+| Check | Observed result |
+| --- | --- |
+| **Known answer** | Reduction identified the two planted e-stop causes among 14 events in 26 experiments; some boundary results were mixed. [Reduction evidence](evidence/minimal-fixed.json) |
+| **Independent application counts** | The ADAS brake ECU and DeadlineLab both counted 43 late frames out of 900; in a separate preload-recorded e-stop run, the actuator and DeadlineLab both counted 27 late stops. [ADAS evidence](evidence/adas) · [E-stop evidence](evidence/results-preload-estop.jsonl) |
+| **Program's own clock** | QNX `dd` reported 0.093 s and 0.194 s for two copies; the recorded I/O spans were 92.2 ms and 193.7 ms. [Driver evidence](evidence/io) |
+| **Replay and fix checks** | A selected late stop recurred in 100 of 100 replays. The accepted log-after-stop fix was late in 0 of 1,000 interleaved replays, versus 1,000 of 1,000 before it. [Replay evidence](evidence/results-replay-fixed.jsonl) · [Fix gate](evidence/gate-fix-log-after-stop.json) |
+| **Regression caught** | The lock recorded 0 of 200 late replays with the fix and 200 of 200 with a deliberately broken build. [Lock evidence](evidence/lock-trial1839-log-after-stop) |
+| **Recording cost** | In one unrecorded and one recorded run, median response time was 563.6 and 575.4 µs and p99 was 769.9 and 1,410.2 µs. This pair is not a general overhead estimate. [Results](docs/RESULTS.md#the-e-stop-scenario) |
+
+The measurements above come from QNX 8.0 in QEMU, not physical hardware. The complete accepted-fix workflow was evaluated for the e-stop example; the ADAS private stand-in gate remains Unconfirmed.
 
 ## Verify results and run checks
 
