@@ -23,8 +23,15 @@ const newcombe = () => [0, 0, 0], comparisonVerdict = () => [];
 const summary = {trials:2, misses:0, missRate:0, p50:1, p99:1, max:1};
 const run = {label:'First', deadlineUs:5, summary, unanswered:null, unansweredStatus:'invalid'};
 const other = {label:'Second', deadlineUs:5, summary, unanswered:null, unansweredStatus:'missing'};
+// Find the table body at any depth: the table may sit inside a scroll wrapper.
+const findTag = (node, tag) => {
+  if (!node || typeof node !== 'object') return null;
+  if (node.tag === tag) return node;
+  for (const child of node.children || []) { const hit = findTag(child, tag); if (hit) return hit; }
+  return null;
+};
 const values = () => {
-  const tbody = panel.children[0].children.find(node => node.tag === 'tbody');
+  const tbody = findTag({children: panel.children}, 'tbody');
   const row = tbody.children.find(node => node.children[0].children[0] === 'Unanswered');
   return row.children.map(cell => cell.children[0]);
 };

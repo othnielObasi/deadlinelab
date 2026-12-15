@@ -1402,6 +1402,7 @@ const state = {
   ledger: null,              // the evidence ledger, from dlab ledger
   verifiedEvidence: null,     // snapshot recomputed by the local server on request
   evidenceChecking: false,
+  evidenceExpired: false,     // a checked snapshot ran out; check again when the tab is shown
   autoEvidenceAttempted: false, // one automatic scan per page load
   evidenceRevision: 0,
 };
@@ -1965,6 +1966,7 @@ function embeddedReport() {
 
 async function boot() {
   initTheme();
+  document.addEventListener("visibilitychange", recheckEvidenceWhenShown);
   applyView();
   const report = embeddedReport();
   document.body.dataset.mode = report ? "report" : APP_MODE;
@@ -2208,24 +2210,31 @@ function verifiedGate(gate) {
   return match ? match.gate : null;
 }
 
-async function verifyEvidence() {
+// A snapshot is trusted for 30 seconds. While the page is visible it is rechecked
+// after 20 seconds, so a fresh result replaces it before it expires and the
+// checked verdict stays on screen. A slow or failed recheck still expires it.
+const EVIDENCE_TTL_MS = 30000, EVIDENCE_RECHECK_MS = 20000;
+async function verifyEvidence(recheck = false) {
   const box = $("#advanced-evidence-results");
-  state.verifiedEvidence = null;
-  state.evidenceChecking = true;
-  renderGate(); renderTail(); renderProof(); renderLedger();
+  state.evidenceExpired = false;
+  if (!recheck) {
+    state.verifiedEvidence = null;
+    state.evidenceChecking = true;
+    renderGate(); renderTail(); renderProof(); renderLedger();
+  }
   if (state.mode !== "live") {
     state.evidenceChecking = false;
     renderProof(); renderLedger();
     box.replaceChildren(h("p", {class: "note"}, "Open this dashboard with dlab serve to verify files on the local server."));
     return;
   }
-  box.replaceChildren(h("p", {class: "note"}, "Checking the supplied evidence. Large recordings may take a moment."));
+  if (!recheck) box.replaceChildren(h("p", {class: "note"}, "Checking the supplied evidence. Large recordings may take a moment."));
   try {
     const revision = state.evidenceRevision;
     const result = await fetchJson(state.live.base + "api/evidence", 60000);
     if (state.mode !== "live" || state.evidenceRevision !== revision) {
       state.evidenceChecking = false;
-      box.replaceChildren(h("p", {class: "note"}, "Run files changed during verification. Please verify again."));
+      if (!recheck) box.replaceChildren(h("p", {class: "note"}, "Run files changed during verification. Please verify again."));
       renderProof(); renderLedger();
       return;
     }
@@ -2235,13 +2244,19 @@ async function verifyEvidence() {
     // The server checks a snapshot. It does not watch nested evidence folders.
     // Expire the result even when the polled top-level run files did not change.
     setTimeout(() => {
+      if (state.verifiedEvidence !== result || state.mode !== "live") return;
+      if (typeof document !== "undefined" && document.hidden) return;   // rechecked when the tab is shown
+      void verifyEvidence(true);
+    }, EVIDENCE_RECHECK_MS);
+    setTimeout(() => {
       if (state.verifiedEvidence !== result) return;
       state.verifiedEvidence = null;
+      state.evidenceExpired = true;
       box.replaceChildren(h("p", {class: "note"}, "Verification snapshot expired. Verify again to check the current files."));
       renderGate(); renderTail(); renderProof(); renderLedger();
-    }, 30000);
+    }, EVIDENCE_TTL_MS);
     const cards = [];
-    cards.push(h("p", {class: "note"}, `Evidence snapshot checked at ${checkedAt}; recheck after changes. It expires in 30 seconds.`));
+    cards.push(h("p", {class: "note"}, `Evidence checked at ${checkedAt}. While this page is open it is checked again every 20 seconds; a result older than 30 seconds is dropped.`));
     for (const record of result.recordings || []) {
       const counts = Object.values(record.components || {});
       const dropped = counts.reduce((n, c) => n + (Number(c.dropped) || 0), 0);
@@ -2289,9 +2304,15 @@ async function verifyEvidence() {
     renderGate(); renderTail(); renderProof(); renderLedger();
   } catch (e) {
     state.evidenceChecking = false;
-    box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Ledger verdicts are shown as reported.`));
+    // A failed recheck leaves the current snapshot to expire on time.
+    if (!recheck) box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Ledger verdicts are shown as reported.`));
     renderProof(); renderLedger();
   }
+}
+// A snapshot that expired while the tab was hidden is checked again when it is shown.
+function recheckEvidenceWhenShown() {
+  if (document.hidden || !state.evidenceExpired || state.mode !== "live" || state.evidenceChecking) return;
+  void verifyEvidence();
 }
 
 function selectTrial(t, { animate = false, refocus = false } = {}) {
@@ -3305,7 +3326,7 @@ function renderProof() {
   $("#verify-evidence").disabled = state.evidenceChecking;
   $("#proof-check-status").textContent = !pr ? "Verdicts reported by the ledger." :
     state.evidenceChecking ? "Reported by ledger · checking fix…" :
-    state.verifiedEvidence ? (overviewStepGate(pr) ? "Reported by ledger · fix checked for 30 seconds." : "Reported by ledger · fix not verified.") :
+    state.verifiedEvidence ? (overviewStepGate(pr) ? "Reported by ledger · fix checked, and rechecked while this page is open." : "Reported by ledger · fix not verified.") :
     state.mode === "live" ? "Reported by ledger · fix not checked." : "Reported by ledger · serve to check fix.";
   box.replaceChildren(...items.map(([num, what, step]) => h("li", {}, h("a", { href: "#evidence" },
     h("div", { class: "num" }, num), h("div", { class: "what" }, what), step ? stepTag(step, true) : null))));
@@ -3492,7 +3513,7 @@ function renderHome() {
 
   // Pipeline
   $("#pipeline").replaceChildren(...PIPELINE.map((p) => h("li", { class: p.status },
-    h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), h("div", { class: "status" }, STATUS_TEXT[p.status]))));
+    h("div", { class: "step" }, p.name), h("p", { class: "text" }, p.text), p.status === "built" ? null : h("div", { class: "status" }, STATUS_TEXT[p.status]))));
   $("#pipeline-note").textContent = "Private stand-in replay supports restricted scenarios; general application replay remains in development.";
 
   // Every measured run, folded away: the evidence above is the summary.

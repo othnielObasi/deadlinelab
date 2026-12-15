@@ -25,7 +25,7 @@ const renderTail = () => {};
 const renderProof = () => {};
 const renderLedger = () => {};
 let expire;
-const setTimeout = (fn, delay) => { assert.equal(delay, 30000); expire = fn; };
+const setTimeout = (fn, delay) => { if (delay === 30000) expire = fn; };
 const gate = {baseline: 'before', variant: 'after', trial: 7};
 const snapshot = {gates: [{verified: true, combined_match: true, gate}], scenarios: [],
   comparisons: [{name: 'selected', verified: true, matched: 2, cases: 2, problems: [], observations: []}],
