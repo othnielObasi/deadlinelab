@@ -19,7 +19,7 @@ Phase 3 commands:
   dlab lock-check CHECK_FOLDER --lock LOCK       does the locked fix still hold on this build?
 
 Every command writes an event log to runs/<id>.jsonl and supports --json.
-Only `dlab propose` (without --no-ai or --dry-run) makes a network request.
+Only an explicit `dlab live-follow` SSH connection or `dlab propose` (without --no-ai or --dry-run) makes an outbound network request.
 """
 
 from __future__ import annotations
@@ -422,6 +422,25 @@ def cmd_inspect_recording(args: argparse.Namespace) -> int:
         print("\n".join(event_lines(rec, args.events)))
     return 0 if report.complete else 1
 
+
+
+def cmd_live_follow(args: argparse.Namespace) -> int:
+    from .live_follow import FollowError, follow_remote
+
+    print(f"Following the selected QNX recording into {args.dir}; press Ctrl+C to stop.")
+    try:
+        follow_remote(host=args.host, user=args.user, remote_path=args.recording,
+                      directory=Path(args.dir), port=args.port, identity=args.identity,
+                      known_hosts=args.known_hosts, interval=args.interval,
+                      replace_cache=args.replace_cache, wait_seconds=args.wait_seconds)
+    except (FollowError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("Live relay stopped. The target recording continues independently.")
+        return 130
+    print("Recording ended. Transfer and inspect the original recording before final analysis.")
+    return 0
 
 def cmd_serve(args: argparse.Namespace) -> int:
     from pathlib import Path
@@ -1024,6 +1043,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", help="write ledger-qnx.json here (a file, or a folder such as runs/)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_ledger)
+
+    p = sub.add_parser("live-follow", help="pull a bounded provisional live sample from a QNX target over SSH")
+    p.add_argument("--host", required=True, help="QNX target hostname or IP address")
+    p.add_argument("--user", required=True, help="SSH user with read access to the recording")
+    p.add_argument("--recording", required=True, help="absolute target path of the recording started with --live")
+    p.add_argument("--dir", default="runs", help="local dashboard run directory (default: runs)")
+    p.add_argument("--port", type=int, default=22, help="SSH port (default: 22)")
+    p.add_argument("--identity", help="SSH private key file; defaults to the SSH agent or local keys")
+    p.add_argument("--known-hosts", help="additional OpenSSH known-hosts file; unknown keys are rejected")
+    p.add_argument("--interval", type=float, default=2.0, help="refresh interval in seconds, 0.5 to 5 (default: 2)")
+    p.add_argument("--wait-seconds", type=float, default=30.0, help="time to wait for the target recording (default: 30)")
+    p.add_argument("--replace-cache", action="store_true", help="explicitly replace existing local live cache files")
+    p.set_defaults(func=cmd_live_follow)
 
     p = sub.add_parser("serve", help="serve the dashboard with live run files")
     p.add_argument("--dir", default="runs", help="folder holding results-<mode>.jsonl and related files")

@@ -22,7 +22,7 @@
  * 4 the output file could not be fully written.
  *
  * Usage: dlab-recorder (--components a,b,c | --all) [--out PATH] [--label TEXT]
- *                      [--poll-us N] [--priority N] [--cpu N] [--ready PATH]
+ *                      [--poll-us N] [--priority N] [--cpu N] [--ready PATH] [--live]
  *
  * --all records every program that starts recording, with no list: it
  * watches the shared-memory folder (/dev/shmem on QNX) for new rings.
@@ -35,6 +35,8 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <pthread.h>
+#include <stdarg.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <signal.h>
@@ -55,6 +57,202 @@ typedef struct {
     dlab_ring_t *ring;
     uint64_t events;
 } source_t;
+
+/* Live status is an optional, bounded snapshot, not recording evidence.  A
+   separate low-priority thread performs all sidecar I/O. The recorder only
+   attempts a mutex try-lock and never waits for that thread or its disk I/O. */
+typedef struct {
+    char name[DLAB_COMPONENT_MAX];
+    uint64_t events, dropped, queued;
+    int opened;
+} live_component_t;
+
+typedef struct {
+    uint64_t started_at, updated_at, sequence, events, dropped, queued;
+    int nsrc, nopen, discovery_incomplete, discover, stopped, output_error;
+    char label[128], session[17];
+    live_component_t components[MAX_COMPONENTS];
+} live_snapshot_t;
+
+static pthread_mutex_t g_live_mutex = PTHREAD_MUTEX_INITIALIZER;
+static live_snapshot_t g_live_snapshot;
+static _Atomic uint64_t g_live_written;
+static char g_live_path[4096];
+static mode_t g_live_mode = 0600;
+
+static int live_time_ms(uint64_t *out)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_REALTIME, &now) != 0 || now.tv_sec < 0) return -1;
+    *out = (uint64_t)now.tv_sec * 1000u + (uint64_t)now.tv_nsec / 1000000u;
+    return 0;
+}
+
+typedef struct { char data[32768]; size_t size; int bad; } live_json_t;
+
+static void live_append(live_json_t *json, const char *format, ...)
+{
+    if (json->bad) return;
+    va_list args;
+    va_start(args, format);
+    int n = vsnprintf(json->data + json->size, sizeof json->data - json->size, format, args);
+    va_end(args);
+    if (n < 0 || (size_t)n >= sizeof json->data - json->size) { json->bad = 1; return; }
+    json->size += (size_t)n;
+}
+
+static void live_json_string(live_json_t *json, const char *value)
+{
+    live_append(json, "\"");
+    for (const unsigned char *p = (const unsigned char *)value; *p && !json->bad; p++) {
+        if (*p == '"' || *p == '\\') live_append(json, "\\%c", *p);
+        else if (*p < 0x20) live_append(json, "\\u%04x", *p);
+        else live_append(json, "%c", *p);
+    }
+    live_append(json, "\"");
+}
+
+static int live_write(const live_snapshot_t *s)
+{
+    live_json_t json = {0};
+    live_append(&json, "{\"kind\":\"recording-live-status\",\"version\":1,\"source\":\"" DLAB_SOURCE "\",\"state\":");
+    live_json_string(&json, s->stopped ? "stopped" : "recording");
+    live_append(&json, ",\"label\":"); live_json_string(&json, s->label);
+    live_append(&json, ",\"session\":"); live_json_string(&json, s->session);
+    live_append(&json, ",\"started_at\":%" PRIu64 ",\"updated_at\":%" PRIu64 ",\"sequence\":%" PRIu64
+                ",\"events\":%" PRIu64 ",\"dropped\":", s->started_at, s->updated_at, s->sequence, s->events);
+    if (s->nopen) live_append(&json, "%" PRIu64, s->dropped); else live_append(&json, "null");
+    live_append(&json, ",\"queued\":");
+    if (s->nopen) live_append(&json, "%" PRIu64, s->queued); else live_append(&json, "null");
+    live_append(&json, ",\"coverage\":\"%s\",\"discovery_incomplete\":%s,\"output_error\":%s,\"provisional\":true,\"components\":[",
+                s->discover ? "discovery" : "expected", s->discovery_incomplete ? "true" : "false",
+                s->output_error ? "true" : "false");
+    for (int i = 0; i < s->nsrc; i++) {
+        const live_component_t *c = &s->components[i];
+        if (i) live_append(&json, ",");
+        live_append(&json, "{\"name\":"); live_json_string(&json, c->name);
+        live_append(&json, ",\"events\":%" PRIu64 ",\"dropped\":", c->events);
+        if (c->opened) live_append(&json, "%" PRIu64, c->dropped); else live_append(&json, "null");
+        live_append(&json, ",\"queued\":");
+        if (c->opened) live_append(&json, "%" PRIu64, c->queued); else live_append(&json, "null");
+        live_append(&json, ",\"opened\":%s}", c->opened ? "true" : "false");
+    }
+    live_append(&json, "]}\n");
+    if (json.bad) return -1;
+    char temp[sizeof g_live_path + 16];
+    int n = snprintf(temp, sizeof temp, "%s.tmp.XXXXXX", g_live_path);
+    if (n < 0 || (size_t)n >= sizeof temp) return -1;
+    int fd = mkstemp(temp);
+    if (fd < 0) return -1;
+    /* A relay that can read the recording can also read its status. Never
+       add permissions that the recording file itself does not have. */
+    if (fchmod(fd, g_live_mode) != 0) { close(fd); unlink(temp); return -1; }
+    size_t offset = 0;
+    int bad = 0;
+    while (offset < json.size) {
+        ssize_t written = write(fd, json.data + offset, json.size - offset);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) { bad = 1; break; }
+        offset += (size_t)written;
+    }
+    if (close(fd) != 0) bad = 1;
+    if (!bad && rename(temp, g_live_path) == 0) return 0;
+    unlink(temp);
+    return -1;
+}
+
+static void *live_worker(void *arg)
+{
+    (void)arg;
+    uint64_t last = 0;
+    const struct timespec nap = {0, 100000000L};
+    for (;;) {
+        live_snapshot_t copy;
+        pthread_mutex_lock(&g_live_mutex);
+        copy = g_live_snapshot;
+        pthread_mutex_unlock(&g_live_mutex);
+        if (copy.sequence != 0 && copy.sequence != last) {
+            if (live_write(&copy) == 0) {
+                last = copy.sequence;
+                atomic_store_explicit(&g_live_written, last, memory_order_relaxed);
+            }
+        }
+        nanosleep(&nap, NULL);
+    }
+    return NULL;
+}
+
+static uint64_t live_publish(const source_t *src, int nsrc, int discover, int incomplete, int stopped, int output_error)
+{
+    uint64_t now;
+    if (live_time_ms(&now) != 0 || pthread_mutex_trylock(&g_live_mutex) != 0) return 0;
+    live_snapshot_t *s = &g_live_snapshot;
+    s->updated_at = now; s->sequence++; s->nsrc = nsrc;
+    s->events = s->dropped = s->queued = 0; s->nopen = 0;
+    s->discover = discover; s->discovery_incomplete = incomplete;
+    s->stopped = stopped; s->output_error = output_error;
+    for (int i = 0; i < nsrc; i++) {
+        live_component_t *c = &s->components[i];
+        snprintf(c->name, sizeof c->name, "%s", src[i].name);
+        c->events = src[i].events;
+        c->opened = src[i].ring != NULL;
+        c->dropped = c->queued = 0;
+        s->events += c->events;
+        if (c->opened) {
+            uint64_t head = atomic_load_explicit(&src[i].ring->head, memory_order_relaxed);
+            uint64_t tail = atomic_load_explicit(&src[i].ring->tail, memory_order_relaxed);
+            c->dropped = atomic_load_explicit(&src[i].ring->dropped, memory_order_relaxed);
+            c->queued = head >= tail ? head - tail : 0;
+            s->dropped += c->dropped; s->queued += c->queued; s->nopen++;
+        }
+    }
+    uint64_t sequence = s->sequence;
+    pthread_mutex_unlock(&g_live_mutex);
+    return sequence;
+}
+
+static uint64_t live_stop(int output_error)
+{
+    uint64_t now;
+    if (live_time_ms(&now) != 0 || pthread_mutex_trylock(&g_live_mutex) != 0) return 0;
+    g_live_snapshot.updated_at = now;
+    g_live_snapshot.stopped = 1;
+    g_live_snapshot.output_error = output_error;
+    uint64_t sequence = ++g_live_snapshot.sequence;
+    pthread_mutex_unlock(&g_live_mutex);
+    return sequence;
+}
+
+/* Reserve the sidecar without overwriting a previous recording's status. */
+static int live_prepare(const char *outpath, const char *label, const char *session, const char *ready)
+{
+    if (!session || !*session || strlen(session) > 16 || strlen(label) >= sizeof g_live_snapshot.label) {
+        fprintf(stderr, "dlab-recorder: --live requires a valid DLAB_SESSION and a label shorter than 128 bytes\n");
+        return -1;
+    }
+    int n = snprintf(g_live_path, sizeof g_live_path, "%s.live.json", outpath);
+    if (n < 0 || (size_t)n >= sizeof g_live_path || (ready && strcmp(ready, g_live_path) == 0)) {
+        fprintf(stderr, "dlab-recorder: invalid live sidecar path\n");
+        return -1;
+    }
+    if (live_time_ms(&g_live_snapshot.started_at) != 0) {
+        fprintf(stderr, "dlab-recorder: cannot obtain a live status timestamp\n");
+        return -1;
+    }
+    snprintf(g_live_snapshot.label, sizeof g_live_snapshot.label, "%s", label);
+    snprintf(g_live_snapshot.session, sizeof g_live_snapshot.session, "%s", session);
+    int fd = open(g_live_path, O_WRONLY | O_CREAT | O_EXCL, 0600);
+    if (fd < 0) {
+        fprintf(stderr, "dlab-recorder: cannot reserve live status %s: %s\n", g_live_path, strerror(errno));
+        return -1;
+    }
+    if (close(fd) != 0) {
+        unlink(g_live_path);
+        fprintf(stderr, "dlab-recorder: cannot close live status reservation\n");
+        return -1;
+    }
+    return 0;
+}
 
 static volatile sig_atomic_t g_stop;
 
@@ -216,6 +414,7 @@ int main(int argc, char **argv)
     int cpu             = DLAB_ARG_CPU();
     const char *ready   = dlab_arg(argc, argv, "--ready", NULL);
     int discover        = dlab_flag(argc, argv, "--all");
+    int live            = dlab_flag(argc, argv, "--live");
     int full_warned     = 0;
     if (dlab_ring_prefix(g_prefix, sizeof g_prefix) != 0) {
         fprintf(stderr, "dlab-recorder: invalid DLAB_SESSION (use 1..16 letters, digits or underscores)\n");
@@ -292,19 +491,31 @@ int main(int argc, char **argv)
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 
+    if (live && live_prepare(outpath, label, getenv("DLAB_SESSION"), ready) != 0)
+        return EXIT_FAILURE;
+
     /* Lock regular output files before truncating them: two sessions must
        not silently overwrite or interleave each other's recording. */
     int output_fd = open(outpath, O_WRONLY | O_CREAT, 0666);
     if (output_fd < 0) {
         fprintf(stderr, "dlab-recorder: cannot write %s: %s\n", outpath, strerror(errno));
+        if (live) unlink(g_live_path);
         return EXIT_FAILURE;
     }
     struct stat output_stat;
     if (fstat(output_fd, &output_stat) == -1) {
         fprintf(stderr, "dlab-recorder: cannot inspect %s: %s\n", outpath, strerror(errno));
         close(output_fd);
+        if (live) unlink(g_live_path);
         return EXIT_FAILURE;
     }
+    if (live && !S_ISREG(output_stat.st_mode)) {
+        fprintf(stderr, "dlab-recorder: --live requires a regular recording file\n");
+        close(output_fd);
+        unlink(g_live_path);
+        return EXIT_FAILURE;
+    }
+    if (live) g_live_mode = output_stat.st_mode & 0666;
     if (S_ISREG(output_stat.st_mode)) {
         struct flock output_lock = {0};
         output_lock.l_type = F_WRLCK;
@@ -312,11 +523,13 @@ int main(int argc, char **argv)
         if (fcntl(output_fd, F_SETLK, &output_lock) == -1) {
             fprintf(stderr, "dlab-recorder: output %s is already in use or cannot be locked\n", outpath);
             close(output_fd);
+            if (live) unlink(g_live_path);
             return EXIT_FAILURE;
         }
         if (ftruncate(output_fd, 0) == -1) {
             fprintf(stderr, "dlab-recorder: cannot truncate %s: %s\n", outpath, strerror(errno));
             close(output_fd);
+            if (live) unlink(g_live_path);
             return EXIT_FAILURE;
         }
     }
@@ -324,18 +537,43 @@ int main(int argc, char **argv)
     if (out == NULL) {
         fprintf(stderr, "dlab-recorder: cannot write %s: %s\n", outpath, strerror(errno));
         close(output_fd);
+        if (live) unlink(g_live_path);
         return EXIT_FAILURE;
     }
     fputs("{\"meta\":{\"kind\":\"recording\",\"version\":2,\"label\":", out);
     dlab_json_str(out, label);
-    fprintf(out, ",\"cycles_per_sec\":%" PRIu64 ",\"payload_max\":%d,\"source\":\"" DLAB_SOURCE "\",\"components\":[",
+    fprintf(out, ",\"cycles_per_sec\":%" PRIu64 ",\"payload_max\":%d,\"source\":\"" DLAB_SOURCE "\"",
             dlab_cycles_per_sec(), DLAB_CAPTURE_MAX);
+    if (live) { fputs(",\"session\":", out); dlab_json_str(out, getenv("DLAB_SESSION")); }
+    fputs(",\"components\":[", out);
     for (int i = 0; i < nsrc; i++) {
         if (i) fputc(',', out);
         dlab_json_str(out, src[i].name);
     }
     fprintf(out, "]%s}}\n", discover ? ",\"discover\":true" : "");
-    fflush(out);
+    if (fflush(out) != 0 && live) {
+        fprintf(stderr, "dlab-recorder: cannot write recording metadata\n");
+        fclose(out); unlink(g_live_path); return 4;
+    }
+
+    if (live) {
+        pthread_t worker;
+        pthread_attr_t attr;
+        int err = pthread_attr_init(&attr);
+        if (err != 0) {
+            fprintf(stderr, "dlab-recorder: cannot configure live status worker\n");
+            fclose(out); unlink(g_live_path); return EXIT_FAILURE;
+        }
+        err = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        if (err == 0) err = pthread_attr_setstacksize(&attr, 256u * 1024u);
+        if (err == 0) err = pthread_create(&worker, &attr, live_worker, NULL);
+        pthread_attr_destroy(&attr);
+        if (err != 0) {
+            fprintf(stderr, "dlab-recorder: cannot start live status worker\n");
+            fclose(out); unlink(g_live_path); return EXIT_FAILURE;
+        }
+        live_publish(src, nsrc, discover, full_warned, 0, ferror(out));
+    }
 
     if (ready != NULL) {   /* tell the run script it may start the components */
         FILE *rf = fopen(ready, "w");
@@ -349,13 +587,21 @@ int main(int argc, char **argv)
 
     struct timespec nap = { 0, (long)poll_us * 1000L };
     int scan_every = poll_us >= 50000 ? 1 : 50000 / poll_us;   /* look for new programs about every 50 ms */
-    for (int round = 0; !g_stop; round++) {
+    uint64_t live_every = (uint64_t)(1000000 / poll_us);
+    if (live_every == 0) live_every = 1;
+    for (uint64_t round = 0; !g_stop; round++) {
         if (round % scan_every == 0) {
             if (discover) scan_rings(src, &nsrc, 0, &full_warned);
             else scan_unlisted_copies(src, nsrc, &full_warned);
         }
         for (int i = 0; i < nsrc; i++) {
             drain(out, &src[i]);
+        }
+        if (live && round % live_every == 0) {
+            /* Makes low-volume events visible to a separate relay. This extra
+               flush can block on slow storage and may affect recording. */
+            (void)fflush(out);
+            live_publish(src, nsrc, discover, full_warned, 0, ferror(out));
         }
         nanosleep(&nap, NULL);
     }
@@ -372,6 +618,7 @@ int main(int argc, char **argv)
         }
         nanosleep(&nap, NULL);
     }
+    if (live) live_publish(src, nsrc, discover, full_warned, 0, ferror(out));
 
     uint64_t total = 0, dropped_total = 0, unread_total = 0;
     int missing_components = discover && nsrc == 0;
@@ -407,6 +654,12 @@ int main(int argc, char **argv)
     }
     fprintf(out, "}}\n");
     int write_failed = dlab_close_output(out, "dlab-recorder", outpath) != 0;
+    if (live) {
+        uint64_t last = live_stop(write_failed);
+        const struct timespec pause = {0, 20000000L};
+        for (int i = 0; last && i < 10 && atomic_load_explicit(&g_live_written, memory_order_relaxed) < last; i++)
+            nanosleep(&pause, NULL);
+    }
     fprintf(stderr, "dlab-recorder: %" PRIu64 " events, %" PRIu64 " dropped, %" PRIu64 " unread -> %s\n",
             total, dropped_total, unread_total, outpath);
     if (missing_components) fprintf(stderr, "dlab-recorder: recording incomplete: expected or discovered components have no events\n");

@@ -1,7 +1,7 @@
 #!/bin/sh
 # dlab-record.sh - record a QNX program, or a whole system, as it is. ON THE QNX TARGET.
 #
-#   sh dlab-record.sh [-o FILE] [-l LABEL] [-t SECONDS] [--components NAMES] -- COMMAND [ARGS...]
+#   sh dlab-record.sh [-o FILE] [-l LABEL] [-t SECONDS] [--components NAMES] [--live] -- COMMAND [ARGS...]
 #   sh dlab-record.sh --self-test
 #
 # Starts dlab-recorder with discovery or an explicit component list, then runs COMMAND with
@@ -13,6 +13,7 @@
 #   -l LABEL     a label kept in the recording (default: the command's name)
 #   -t SECONDS   record for this long; use it when COMMAND starts your system and returns
 #   --components NAMES  require these comma-separated component names in the recording
+#   --live      publish a provisional status sidecar for a separate live relay
 #
 # --self-test records `ls /dev` and checks that its events arrived: run it once on a new
 # target (scripts/target-install.sh does).
@@ -29,10 +30,11 @@ OUT=/tmp/dlab-$ME/run-$$.dlr                       # distinct default output for
 LABEL=""
 SECONDS_MAX=""
 COMPONENTS=""
+LIVE_FLAG=""
 SELF_TEST=0
 
 usage() {
-    echo "usage: sh dlab-record.sh [-o FILE] [-l LABEL] [-t SECONDS] [--components NAMES] -- COMMAND [ARGS...]" >&2
+    echo "usage: sh dlab-record.sh [-o FILE] [-l LABEL] [-t SECONDS] [--components NAMES] [--live] -- COMMAND [ARGS...]" >&2
     echo "       sh dlab-record.sh --self-test" >&2
     exit 2
 }
@@ -44,6 +46,7 @@ while [ $# -gt 0 ]; do
         -t) [ $# -ge 2 ] || usage; SECONDS_MAX=$2; shift 2
             case "$SECONDS_MAX" in ''|*[!0-9]*) echo "error: -t needs a whole number of seconds" >&2; exit 2 ;; esac ;;
         --components) [ $# -ge 2 ] && [ -n "$2" ] || usage; COMPONENTS=$2; shift 2 ;;
+        --live) LIVE_FLAG=--live; shift ;;
         --self-test) SELF_TEST=1; shift ;;
         --) shift; break ;;
         -*) usage ;;
@@ -58,7 +61,7 @@ for f in dlab-recorder libdlab_preload.so; do
     fi
 done
 if [ $SELF_TEST -eq 1 ]; then
-    if [ -n "$COMPONENTS" ]; then echo "error: --components cannot be combined with --self-test" >&2; exit 2; fi
+    if [ -n "$COMPONENTS" ] || [ -n "$LIVE_FLAG" ]; then echo "error: --components or --live cannot be combined with --self-test" >&2; exit 2; fi
     OUT=/tmp/dlab-$ME/self-test-$$.dlr
     LABEL=self-test
     set -- ls /dev
@@ -92,9 +95,9 @@ rm -f "$READY"
 
 # A caller may set DLAB_SESSION explicitly to coordinate independent producers.
 if [ -n "$COMPONENTS" ]; then
-    "$DLAB/dlab-recorder" --components "$COMPONENTS" --out "$OUT" --label "$LABEL" --ready "$READY" 2> "$LOG" &
+    "$DLAB/dlab-recorder" --components "$COMPONENTS" $LIVE_FLAG --out "$OUT" --label "$LABEL" --ready "$READY" 2> "$LOG" &
 else
-    "$DLAB/dlab-recorder" --all --out "$OUT" --label "$LABEL" --ready "$READY" 2> "$LOG" &
+    "$DLAB/dlab-recorder" --all $LIVE_FLAG --out "$OUT" --label "$LABEL" --ready "$READY" 2> "$LOG" &
 fi
 REC=$!
 n=0
@@ -117,6 +120,7 @@ stop_all() {
 trap 'stop_all' INT TERM
 
 echo "dlab-record: recording to $OUT; running: $*" >&2
+if [ -n "$LIVE_FLAG" ]; then echo "dlab-record: provisional live status: $OUT.live.json" >&2; fi
 if [ $SELF_TEST -eq 1 ]; then
     LD_PRELOAD="$DLAB/libdlab_preload.so" DLAB_QUIET=1 DLAB_COMPONENT=dlab-self-test "$@" > /dev/null &
 else

@@ -303,6 +303,9 @@ def host_allowed(header: str, names: set[str]) -> bool:
 
 def make_handler(runs_dir: Path, page: bytes, csp: str, hosts: set[str] | None = None,
                  credentials=None):
+    from .live_monitor import LiveMonitor
+    live_monitor = LiveMonitor(runs_dir)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "dlab-serve"
         sys_version = ""
@@ -357,6 +360,8 @@ def make_handler(runs_dir: Path, page: bytes, csp: str, hosts: set[str] | None =
                 self._json(HTTPStatus.OK, list_runs(runs_dir))
             elif url.path == "/api/evidence":
                 self._json(HTTPStatus.OK, inspect_evidence(runs_dir))
+            elif url.path == "/api/live":
+                self._json(HTTPStatus.OK, live_monitor.read())
             elif url.path == "/api/file":
                 name = parse_qs(url.query).get("name", [""])[0]
                 path = resolve_run_file(runs_dir, name)

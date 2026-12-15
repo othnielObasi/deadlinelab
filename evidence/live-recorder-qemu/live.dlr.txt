@@ -1,0 +1,102 @@
+A readable view of evidence/live-recorder-qemu/live.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/live-recorder-qemu/live.dlr --events 80
+  dlab deadlines --suggest evidence/live-recorder-qemu/live.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+
+
+Recording native-live: 200 events, 0 trials marked
+  live-native             200 events  dropped 0  gaps 0  over 4179 ms  (mark 200)
+Complete: no drops, no gaps.
+
+First 80 of 200 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  live-native           1  mark           -      0  mark 77
+      20.774  live-native           1  mark           -      0  mark 77
+      41.779  live-native           1  mark           -      0  mark 77
+      62.775  live-native           1  mark           -      0  mark 77
+      83.884  live-native           1  mark           -      0  mark 77
+     104.890  live-native           1  mark           -      0  mark 77
+     125.914  live-native           1  mark           -      0  mark 77
+     146.891  live-native           1  mark           -      0  mark 77
+     167.947  live-native           1  mark           -      0  mark 77
+     188.878  live-native           1  mark           -      0  mark 77
+     209.948  live-native           1  mark           -      0  mark 77
+     230.879  live-native           1  mark           -      0  mark 77
+     251.947  live-native           1  mark           -      0  mark 77
+     272.778  live-native           1  mark           -      0  mark 77
+     293.781  live-native           1  mark           -      0  mark 77
+     314.777  live-native           1  mark           -      0  mark 77
+     335.787  live-native           1  mark           -      0  mark 77
+     356.771  live-native           1  mark           -      0  mark 77
+     377.786  live-native           1  mark           -      0  mark 77
+     398.774  live-native           1  mark           -      0  mark 77
+     419.781  live-native           1  mark           -      0  mark 77
+     440.774  live-native           1  mark           -      0  mark 77
+     461.780  live-native           1  mark           -      0  mark 77
+     482.778  live-native           1  mark           -      0  mark 77
+     503.797  live-native           1  mark           -      0  mark 77
+     524.773  live-native           1  mark           -      0  mark 77
+     545.780  live-native           1  mark           -      0  mark 77
+     566.773  live-native           1  mark           -      0  mark 77
+     587.780  live-native           1  mark           -      0  mark 77
+     608.772  live-native           1  mark           -      0  mark 77
+     629.784  live-native           1  mark           -      0  mark 77
+     650.779  live-native           1  mark           -      0  mark 77
+     671.784  live-native           1  mark           -      0  mark 77
+     692.770  live-native           1  mark           -      0  mark 77
+     713.784  live-native           1  mark           -      0  mark 77
+     734.779  live-native           1  mark           -      0  mark 77
+     755.784  live-native           1  mark           -      0  mark 77
+     776.779  live-native           1  mark           -      0  mark 77
+     797.780  live-native           1  mark           -      0  mark 77
+     818.772  live-native           1  mark           -      0  mark 77
+     839.783  live-native           1  mark           -      0  mark 77
+     860.771  live-native           1  mark           -      0  mark 77
+     881.786  live-native           1  mark           -      0  mark 77
+     902.780  live-native           1  mark           -      0  mark 77
+     923.783  live-native           1  mark           -      0  mark 77
+     944.777  live-native           1  mark           -      0  mark 77
+     965.785  live-native           1  mark           -      0  mark 77
+     986.778  live-native           1  mark           -      0  mark 77
+    1007.780  live-native           1  mark           -      0  mark 77
+    1028.779  live-native           1  mark           -      0  mark 77
+    1049.784  live-native           1  mark           -      0  mark 77
+    1070.771  live-native           1  mark           -      0  mark 77
+    1091.783  live-native           1  mark           -      0  mark 77
+    1112.791  live-native           1  mark           -      0  mark 77
+    1133.784  live-native           1  mark           -      0  mark 77
+    1154.778  live-native           1  mark           -      0  mark 77
+    1175.784  live-native           1  mark           -      0  mark 77
+    1196.773  live-native           1  mark           -      0  mark 77
+    1217.783  live-native           1  mark           -      0  mark 77
+    1238.772  live-native           1  mark           -      0  mark 77
+    1259.785  live-native           1  mark           -      0  mark 77
+    1280.771  live-native           1  mark           -      0  mark 77
+    1301.796  live-native           1  mark           -      0  mark 77
+    1322.771  live-native           1  mark           -      0  mark 77
+    1343.785  live-native           1  mark           -      0  mark 77
+    1364.771  live-native           1  mark           -      0  mark 77
+    1385.787  live-native           1  mark           -      0  mark 77
+    1406.890  live-native           1  mark           -      0  mark 77
+    1427.917  live-native           1  mark           -      0  mark 77
+    1448.877  live-native           1  mark           -      0  mark 77
+    1469.915  live-native           1  mark           -      0  mark 77
+    1490.890  live-native           1  mark           -      0  mark 77
+    1511.878  live-native           1  mark           -      0  mark 77
+    1532.891  live-native           1  mark           -      0  mark 77
+    1553.916  live-native           1  mark           -      0  mark 77
+    1574.889  live-native           1  mark           -      0  mark 77
+    1595.912  live-native           1  mark           -      0  mark 77
+    1616.885  live-native           1  mark           -      0  mark 77
+    1637.917  live-native           1  mark           -      0  mark 77
+    1658.890  live-native           1  mark           -      0  mark 77
+
+Message flows in live.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  live-native              mark           77      200      0
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

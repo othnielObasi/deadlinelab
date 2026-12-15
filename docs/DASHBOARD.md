@@ -35,6 +35,10 @@ The server ships its own copy of the page inside the Python package (`host/dlab/
 
 **Network access:** local serving defaults to `127.0.0.1` without sign-in. Non-loopback binding requires an authentication file and TLS. The optional built-in account is a single shared account; it does not provide roles, per-user audit or rate limiting. Use a suitable managed access gateway when those capabilities are needed.
 
+## Live recording status and recent analytics
+
+The served dashboard can also show provisional recorder status, deadline statistics, response-time plots and latency distributions from a bounded recent sample. Plots use observed matched responses and disclose reduced point sets; an unavailable pairing is not a zero. This is periodic polling, not a continuous event feed or a verified result. [Set up live monitoring](LIVE-MONITORING.md) for the explicit target and SSH relay commands, configuration, failure behavior and evidence limits. Opening the dashboard by itself does not start a recording or a relay.
+
 ## Authenticated HTTPS for a shared dashboard
 
 The default `dlab serve` binds to loopback and does not require a sign-in. For a non-loopback listener, create a single-account credential file outside the repository and supply a TLS certificate and private key:
@@ -71,7 +75,7 @@ One **selected stop** drives every section. Selecting a stop updates the replay,
 | Zoom | Drag across the every-stop chart or the thread timeline. Double-click, Escape or Reset zoom to go back. A zoomed chart pans to follow the selected stop |
 | Animate | Animate in the selected-stop bar visualizes the recorded timing at 1/400 speed; it does not launch a target replay |
 
-Late-stop dots are keyboard-focusable (when a run has 300 or fewer) and show their tooltip on focus. Every chart has a table view.
+Late-stop dots are keyboard-focusable when the visible view has 300 or fewer late results; they show their tooltip on focus. In dense views the chart groups late markers by time and displays an actual slowest late result from each group. The late-results, latency-tail, thread-activity and margin tables provide alternatives to the plotted views; tables cap displayed rows and state when they omit rows. The replay animation also has a text readout. Live response charts provide a separate table of the plotted observations.
 
 ## Four ways to open it
 
@@ -180,9 +184,10 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 | --- | --- |
 | `GET /` | The dashboard |
 | `GET /api/runs` | `{"runs": [{"id", "files": [{"name", "kind", "mtime", "size"}]}], "extras": [ledger files]}`; a run is listed once its results file exists |
+| `GET /api/live` | Provisional status and bounded recent deadline statistics for the configured live session; unavailable, stale and error states are explicit |
 | `GET /api/file?name=NAME` | One run file. Only names matching the patterns above, directly inside the runs folder, are served |
 
-The server binds to 127.0.0.1 by default and uses only the Python standard library.
+The server binds to 127.0.0.1 by default and uses only the Python standard library. The optional SSH live relay is a separate process with an optional dependency; see [live monitoring](LIVE-MONITORING.md).
 
 ## The evidence ledger
 

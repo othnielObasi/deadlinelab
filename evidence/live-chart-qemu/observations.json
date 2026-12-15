@@ -1,0 +1,3543 @@
+[
+  {
+    "state": "recording",
+    "provisional": true,
+    "elapsed_seconds": 2.0,
+    "events": 48,
+    "responses": 74,
+    "misses": 0,
+    "dropped": 0,
+    "queued": 0,
+    "updated_at": 1797302571828,
+    "error": null,
+    "analytics_error": null,
+    "coverage": "Deadline analytics cover only the most recent bounded sample; totals may change. Status and sample may reflect different instants.",
+    "loss_state": "observed",
+    "deadlines": [
+      {
+        "name": "marks",
+        "budget_us": 1000000.0,
+        "responses": 74,
+        "misses": 0,
+        "p50_us": 20999.892067161498,
+        "p99_us": 21180.853492425103,
+        "unanswered": null,
+        "in_flight": null,
+        "error": null,
+        "points": [
+          {
+            "t_us": 0.0,
+            "response_us": 20429.610299112992,
+            "late": false
+          },
+          {
+            "t_us": 20429.610299112992,
+            "response_us": 20998.91921765598,
+            "late": false
+          },
+          {
+            "t_us": 41428.52951676897,
+            "response_us": 20999.962532689213,
+            "late": false
+          },
+          {
+            "t_us": 62428.49204945818,
+            "response_us": 20999.09507774455,
+            "late": false
+          },
+          {
+            "t_us": 83427.58712720274,
+            "response_us": 21003.80594125705,
+            "late": false
+          },
+          {
+            "t_us": 104431.39306845979,
+            "response_us": 20996.475096528637,
+            "late": false
+          },
+          {
+            "t_us": 125427.86816498842,
+            "response_us": 21000.652608891687,
+            "late": false
+          },
+          {
+            "t_us": 146428.52077388013,
+            "response_us": 21001.09575201643,
+            "late": false
+          },
+          {
+            "t_us": 167429.61652589653,
+            "response_us": 20999.5515850211,
+            "late": false
+          },
+          {
+            "t_us": 188429.16811091764,
+            "response_us": 21001.076616980885,
+            "late": false
+          },
+          {
+            "t_us": 209430.24472789853,
+            "response_us": 20996.585350781057,
+            "late": false
+          },
+          {
+            "t_us": 230426.83007867957,
+            "response_us": 20988.199649251943,
+            "late": false
+          },
+          {
+            "t_us": 251415.02972793154,
+            "response_us": 20989.641458993647,
+            "late": false
+          },
+          {
+            "t_us": 272404.6711869252,
+            "response_us": 21001.94437565627,
+            "late": false
+          },
+          {
+            "t_us": 293406.61556258146,
+            "response_us": 20998.87001327887,
+            "late": false
+          },
+          {
+            "t_us": 314405.4855758603,
+            "response_us": 21000.15023827598,
+            "late": false
+          },
+          {
+            "t_us": 335405.6358141363,
+            "response_us": 21008.79471838102,
+            "late": false
+          },
+          {
+            "t_us": 356414.4305325173,
+            "response_us": 20983.975666088285,
+            "late": false
+          },
+          {
+            "t_us": 377398.4061986056,
+            "response_us": 20989.95673148404,
+            "late": false
+          },
+          {
+            "t_us": 398388.36293008964,
+            "response_us": 21029.311121252864,
+            "late": false
+          },
+          {
+            "t_us": 419417.6740513425,
+            "response_us": 20970.27680302312,
+            "late": false
+          },
+          {
+            "t_us": 440387.9508543656,
+            "response_us": 21020.545452589373,
+            "late": false
+          },
+          {
+            "t_us": 461408.496306955,
+            "response_us": 20984.975243897417,
+            "late": false
+          },
+          {
+            "t_us": 482393.4715508524,
+            "response_us": 21013.52745050557,
+            "late": false
+          },
+          {
+            "t_us": 503406.999001358,
+            "response_us": 20997.045806557006,
+            "late": false
+          },
+          {
+            "t_us": 524404.044807915,
+            "response_us": 21003.330298944955,
+            "late": false
+          },
+          {
+            "t_us": 545407.37510686,
+            "response_us": 21000.788072794112,
+            "late": false
+          },
+          {
+            "t_us": 566408.163179654,
+            "response_us": 20996.98384548953,
+            "late": false
+          },
+          {
+            "t_us": 587405.1470251436,
+            "response_us": 20999.998980375964,
+            "late": false
+          },
+          {
+            "t_us": 608405.1460055195,
+            "response_us": 20993.410149803647,
+            "late": false
+          },
+          {
+            "t_us": 629398.5561553232,
+            "response_us": 21007.113568829656,
+            "late": false
+          },
+          {
+            "t_us": 650405.6697241529,
+            "response_us": 21218.417210381183,
+            "late": false
+          },
+          {
+            "t_us": 671624.086934534,
+            "response_us": 20911.02713971083,
+            "late": false
+          },
+          {
+            "t_us": 692535.1140742449,
+            "response_us": 21039.623386757463,
+            "late": false
+          },
+          {
+            "t_us": 713574.7374610023,
+            "response_us": 20961.413333066852,
+            "late": false
+          },
+          {
+            "t_us": 734536.1507940692,
+            "response_us": 21041.59794018717,
+            "late": false
+          },
+          {
+            "t_us": 755577.7487342564,
+            "response_us": 20953.770556886,
+            "late": false
+          },
+          {
+            "t_us": 776531.5192911424,
+            "response_us": 21084.091083246654,
+            "late": false
+          },
+          {
+            "t_us": 797615.610374389,
+            "response_us": 20869.826978338817,
+            "late": false
+          },
+          {
+            "t_us": 818485.4373527279,
+            "response_us": 21054.603082281184,
+            "late": false
+          },
+          {
+            "t_us": 839540.040435009,
+            "response_us": 21026.062417440502,
+            "late": false
+          },
+          {
+            "t_us": 860566.1028524495,
+            "response_us": 21026.668663963454,
+            "late": false
+          },
+          {
+            "t_us": 881592.771516413,
+            "response_us": 20956.025757503685,
+            "late": false
+          },
+          {
+            "t_us": 902548.7972739167,
+            "response_us": 21023.40598853784,
+            "late": false
+          },
+          {
+            "t_us": 923572.2032624545,
+            "response_us": 20977.47522115634,
+            "late": false
+          },
+          {
+            "t_us": 944549.6784836109,
+            "response_us": 21040.620838451534,
+            "late": false
+          },
+          {
+            "t_us": 965590.2993220624,
+            "response_us": 20957.51434177672,
+            "late": false
+          },
+          {
+            "t_us": 986547.8136638391,
+            "response_us": 20999.691301153645,
+            "late": false
+          },
+          {
+            "t_us": 1007547.5049649928,
+            "response_us": 20991.151911878733,
+            "late": false
+          },
+          {
+            "t_us": 1028538.6568768715,
+            "response_us": 21019.482091328427,
+            "late": false
+          },
+          {
+            "t_us": 1049558.1389682,
+            "response_us": 20990.284760664792,
+            "late": false
+          },
+          {
+            "t_us": 1070548.4237288646,
+            "response_us": 21010.536310346248,
+            "late": false
+          },
+          {
+            "t_us": 1091558.960039211,
+            "response_us": 21011.719341512024,
+            "late": false
+          },
+          {
+            "t_us": 1112570.679380723,
+            "response_us": 21005.008714919815,
+            "late": false
+          },
+          {
+            "t_us": 1133575.6880956427,
+            "response_us": 20992.80542193431,
+            "late": false
+          },
+          {
+            "t_us": 1154568.4935175772,
+            "response_us": 21006.201465468726,
+            "late": false
+          },
+          {
+            "t_us": 1175574.6949830458,
+            "response_us": 20993.071186316865,
+            "late": false
+          },
+          {
+            "t_us": 1196567.7661693627,
+            "response_us": 21007.970696929737,
+            "late": false
+          },
+          {
+            "t_us": 1217575.7368662923,
+            "response_us": 20992.269337208356,
+            "late": false
+          },
+          {
+            "t_us": 1238568.0062035008,
+            "response_us": 20838.57521306535,
+            "late": false
+          },
+          {
+            "t_us": 1259406.5814165662,
+            "response_us": 20998.240379490253,
+            "late": false
+          },
+          {
+            "t_us": 1280404.8217960563,
+            "response_us": 21001.645504624918,
+            "late": false
+          },
+          {
+            "t_us": 1301406.4673006814,
+            "response_us": 20999.106923242747,
+            "late": false
+          },
+          {
+            "t_us": 1322405.574223924,
+            "response_us": 21000.84821147725,
+            "late": false
+          },
+          {
+            "t_us": 1343406.4224354012,
+            "response_us": 20998.244935451097,
+            "late": false
+          },
+          {
+            "t_us": 1364404.6673708523,
+            "response_us": 21003.101589710597,
+            "late": false
+          },
+          {
+            "t_us": 1385407.768960563,
+            "response_us": 21166.960062496142,
+            "late": false
+          },
+          {
+            "t_us": 1406574.7290230591,
+            "response_us": 21020.344079120077,
+            "late": false
+          },
+          {
+            "t_us": 1427595.0731021792,
+            "response_us": 20898.603338220484,
+            "late": false
+          },
+          {
+            "t_us": 1448493.6764403996,
+            "response_us": 21101.210561713353,
+            "late": false
+          },
+          {
+            "t_us": 1469594.887002113,
+            "response_us": 20984.631724449795,
+            "late": false
+          },
+          {
+            "t_us": 1490579.5187265628,
+            "response_us": 20999.82160163378,
+            "late": false
+          },
+          {
+            "t_us": 1511579.3403281965,
+            "response_us": 21009.34386352806,
+            "late": false
+          },
+          {
+            "t_us": 1532588.6841917248,
+            "response_us": 20956.050663422964,
+            "late": false
+          }
+        ],
+        "points_total": 74,
+        "points_mode": "all",
+        "p99_caution": "Only 74 matched responses in this sample; p99 is sensitive to small samples and is not a worst-case bound.",
+        "pairing_caution": null,
+        "sample_events": 75,
+        "sample_span_us": 1553544.7348551475,
+        "sample_bytes_truncated": false,
+        "sample_event_limit_truncated": false
+      }
+    ],
+    "final_result_available": false,
+    "source": "qnx-target",
+    "label": "native-live",
+    "session": "d1450a6d02d24997",
+    "capture_coverage": "expected",
+    "components": [
+      {
+        "name": "live-native",
+        "events": 48,
+        "dropped": 0,
+        "queued": 0,
+        "opened": true
+      }
+    ],
+    "discovery_incomplete": false,
+    "output_error": false,
+    "relay_state": "connected",
+    "relay_updated_at": 1797302586169,
+    "tail_truncated": false
+  },
+  {
+    "state": "recording",
+    "provisional": true,
+    "elapsed_seconds": 12.0,
+    "events": 524,
+    "responses": 549,
+    "misses": 0,
+    "dropped": 0,
+    "queued": 0,
+    "updated_at": 1797302581828,
+    "error": null,
+    "analytics_error": null,
+    "coverage": "Deadline analytics cover only the most recent bounded sample; totals may change. Status and sample may reflect different instants.",
+    "loss_state": "observed",
+    "deadlines": [
+      {
+        "name": "marks",
+        "budget_us": 1000000.0,
+        "responses": 549,
+        "misses": 0,
+        "p50_us": 21000.157527813328,
+        "p99_us": 21163.442277561735,
+        "unanswered": null,
+        "in_flight": null,
+        "error": null,
+        "points": [
+          {
+            "t_us": 20429.610299112992,
+            "response_us": 20998.91921765598,
+            "late": false
+          },
+          {
+            "t_us": 41428.52951676897,
+            "response_us": 20999.962532689213,
+            "late": false
+          },
+          {
+            "t_us": 83427.58712720274,
+            "response_us": 21003.80594125705,
+            "late": false
+          },
+          {
+            "t_us": 146428.52077388013,
+            "response_us": 21001.09575201643,
+            "late": false
+          },
+          {
+            "t_us": 188429.16811091764,
+            "response_us": 21001.076616980885,
+            "late": false
+          },
+          {
+            "t_us": 209430.24472789853,
+            "response_us": 20996.585350781057,
+            "late": false
+          },
+          {
+            "t_us": 251415.02972793154,
+            "response_us": 20989.641458993647,
+            "late": false
+          },
+          {
+            "t_us": 272404.6711869252,
+            "response_us": 21001.94437565627,
+            "late": false
+          },
+          {
+            "t_us": 335405.6358141363,
+            "response_us": 21008.79471838102,
+            "late": false
+          },
+          {
+            "t_us": 377398.4061986056,
+            "response_us": 20989.95673148404,
+            "late": false
+          },
+          {
+            "t_us": 398388.36293008964,
+            "response_us": 21029.311121252864,
+            "late": false
+          },
+          {
+            "t_us": 440387.9508543656,
+            "response_us": 21020.545452589373,
+            "late": false
+          },
+          {
+            "t_us": 482393.4715508524,
+            "response_us": 21013.52745050557,
+            "late": false
+          },
+          {
+            "t_us": 524404.044807915,
+            "response_us": 21003.330298944955,
+            "late": false
+          },
+          {
+            "t_us": 545407.37510686,
+            "response_us": 21000.788072794112,
+            "late": false
+          },
+          {
+            "t_us": 587405.1470251436,
+            "response_us": 20999.998980375964,
+            "late": false
+          },
+          {
+            "t_us": 650405.6697241529,
+            "response_us": 21218.417210381183,
+            "late": false
+          },
+          {
+            "t_us": 671624.086934534,
+            "response_us": 20911.02713971083,
+            "late": false
+          },
+          {
+            "t_us": 692535.1140742449,
+            "response_us": 21039.623386757463,
+            "late": false
+          },
+          {
+            "t_us": 734536.1507940692,
+            "response_us": 21041.59794018717,
+            "late": false
+          },
+          {
+            "t_us": 776531.5192911424,
+            "response_us": 21084.091083246654,
+            "late": false
+          },
+          {
+            "t_us": 818485.4373527279,
+            "response_us": 21054.603082281184,
+            "late": false
+          },
+          {
+            "t_us": 860566.1028524495,
+            "response_us": 21026.668663963454,
+            "late": false
+          },
+          {
+            "t_us": 902548.7972739167,
+            "response_us": 21023.40598853784,
+            "late": false
+          },
+          {
+            "t_us": 944549.6784836109,
+            "response_us": 21040.620838451534,
+            "late": false
+          },
+          {
+            "t_us": 986547.8136638391,
+            "response_us": 20999.691301153645,
+            "late": false
+          },
+          {
+            "t_us": 1028538.6568768715,
+            "response_us": 21019.482091328427,
+            "late": false
+          },
+          {
+            "t_us": 1070548.4237288646,
+            "response_us": 21010.536310346248,
+            "late": false
+          },
+          {
+            "t_us": 1091558.960039211,
+            "response_us": 21011.719341512024,
+            "late": false
+          },
+          {
+            "t_us": 1133575.6880956427,
+            "response_us": 20992.80542193431,
+            "late": false
+          },
+          {
+            "t_us": 1154568.4935175772,
+            "response_us": 21006.201465468726,
+            "late": false
+          },
+          {
+            "t_us": 1196567.7661693627,
+            "response_us": 21007.970696929737,
+            "late": false
+          },
+          {
+            "t_us": 1259406.5814165662,
+            "response_us": 20998.240379490253,
+            "late": false
+          },
+          {
+            "t_us": 1280404.8217960563,
+            "response_us": 21001.645504624918,
+            "late": false
+          },
+          {
+            "t_us": 1322405.574223924,
+            "response_us": 21000.84821147725,
+            "late": false
+          },
+          {
+            "t_us": 1364404.6673708523,
+            "response_us": 21003.101589710597,
+            "late": false
+          },
+          {
+            "t_us": 1385407.768960563,
+            "response_us": 21166.960062496142,
+            "late": false
+          },
+          {
+            "t_us": 1448493.6764403996,
+            "response_us": 21101.210561713353,
+            "late": false
+          },
+          {
+            "t_us": 1490579.5187265628,
+            "response_us": 20999.82160163378,
+            "late": false
+          },
+          {
+            "t_us": 1511579.3403281965,
+            "response_us": 21009.34386352806,
+            "late": false
+          },
+          {
+            "t_us": 1574513.8107068923,
+            "response_us": 21015.919026217845,
+            "late": false
+          },
+          {
+            "t_us": 1595529.7297331102,
+            "response_us": 21000.277805179605,
+            "late": false
+          },
+          {
+            "t_us": 1637497.344227915,
+            "response_us": 21081.94613688139,
+            "late": false
+          },
+          {
+            "t_us": 1658579.2903647965,
+            "response_us": 21016.41015879681,
+            "late": false
+          },
+          {
+            "t_us": 1700575.3307142288,
+            "response_us": 21021.366436733428,
+            "late": false
+          },
+          {
+            "t_us": 1742576.3273415975,
+            "response_us": 21040.4905379714,
+            "late": false
+          },
+          {
+            "t_us": 1805586.4871127144,
+            "response_us": 21035.444052010076,
+            "late": false
+          },
+          {
+            "t_us": 1826621.9311647245,
+            "response_us": 21015.14694272018,
+            "late": false
+          },
+          {
+            "t_us": 1868530.9556993472,
+            "response_us": 20953.560071495016,
+            "late": false
+          },
+          {
+            "t_us": 1889484.5157708423,
+            "response_us": 21058.000917878497,
+            "late": false
+          },
+          {
+            "t_us": 1931552.8176077567,
+            "response_us": 21036.110437216164,
+            "late": false
+          },
+          {
+            "t_us": 1973586.1636832317,
+            "response_us": 21001.37548801224,
+            "late": false
+          },
+          {
+            "t_us": 2015530.204117977,
+            "response_us": 21002.32738009787,
+            "late": false
+          },
+          {
+            "t_us": 2036532.531498075,
+            "response_us": 21043.04643200478,
+            "late": false
+          },
+          {
+            "t_us": 2099571.548117715,
+            "response_us": 21005.7704715729,
+            "late": false
+          },
+          {
+            "t_us": 2120577.318589288,
+            "response_us": 21012.375703604255,
+            "late": false
+          },
+          {
+            "t_us": 2162577.137348913,
+            "response_us": 21012.075010188564,
+            "late": false
+          },
+          {
+            "t_us": 2204578.6904109665,
+            "response_us": 21001.89152651048,
+            "late": false
+          },
+          {
+            "t_us": 2246574.625365838,
+            "response_us": 20831.11983874054,
+            "late": false
+          },
+          {
+            "t_us": 2288404.666244619,
+            "response_us": 21001.85507882373,
+            "late": false
+          },
+          {
+            "t_us": 2330405.2236773623,
+            "response_us": 21001.00767010678,
+            "late": false
+          },
+          {
+            "t_us": 2372404.139141818,
+            "response_us": 21003.44510915822,
+            "late": false
+          },
+          {
+            "t_us": 2414405.2861158946,
+            "response_us": 21002.071942559895,
+            "late": false
+          },
+          {
+            "t_us": 2456404.665377164,
+            "response_us": 21001.25915914536,
+            "late": false
+          },
+          {
+            "t_us": 2477405.924536309,
+            "response_us": 20999.020359986713,
+            "late": false
+          },
+          {
+            "t_us": 2498404.944896296,
+            "response_us": 21002.383570281614,
+            "late": false
+          },
+          {
+            "t_us": 2540404.894563863,
+            "response_us": 21001.18626377186,
+            "late": false
+          },
+          {
+            "t_us": 2582404.391368922,
+            "response_us": 21001.550740639366,
+            "late": false
+          },
+          {
+            "t_us": 2624403.4198212065,
+            "response_us": 21004.219622501667,
+            "late": false
+          },
+          {
+            "t_us": 2666404.371800159,
+            "response_us": 21001.570786867076,
+            "late": false
+          },
+          {
+            "t_us": 2708403.761084542,
+            "response_us": 21002.009070300253,
+            "late": false
+          },
+          {
+            "t_us": 2750404.3968798122,
+            "response_us": 21028.86190351366,
+            "late": false
+          },
+          {
+            "t_us": 2792404.1151045687,
+            "response_us": 21002.124791705686,
+            "late": false
+          },
+          {
+            "t_us": 2813406.239896274,
+            "response_us": 21000.388059432025,
+            "late": false
+          },
+          {
+            "t_us": 2876404.764350857,
+            "response_us": 21001.689241849017,
+            "late": false
+          },
+          {
+            "t_us": 2918394.415724533,
+            "response_us": 21011.30414161379,
+            "late": false
+          },
+          {
+            "t_us": 2939405.719866147,
+            "response_us": 20956.78113581159,
+            "late": false
+          },
+          {
+            "t_us": 2960362.5010019583,
+            "response_us": 21044.12710591693,
+            "late": false
+          },
+          {
+            "t_us": 3002364.853483274,
+            "response_us": 21040.178910249684,
+            "late": false
+          },
+          {
+            "t_us": 3044404.7707729395,
+            "response_us": 21023.260805252285,
+            "late": false
+          },
+          {
+            "t_us": 3086404.0397799565,
+            "response_us": 21001.253691992348,
+            "late": false
+          },
+          {
+            "t_us": 3128405.1284377347,
+            "response_us": 21000.716999804947,
+            "late": false
+          },
+          {
+            "t_us": 3170405.0671709953,
+            "response_us": 21175.08820037222,
+            "late": false
+          },
+          {
+            "t_us": 3212572.8356562443,
+            "response_us": 21009.920040709443,
+            "late": false
+          },
+          {
+            "t_us": 3254429.147723904,
+            "response_us": 20986.549783965038,
+            "late": false
+          },
+          {
+            "t_us": 3296392.226911554,
+            "response_us": 21011.682286363826,
+            "late": false
+          },
+          {
+            "t_us": 3338396.3316154107,
+            "response_us": 21028.109258782264,
+            "late": false
+          },
+          {
+            "t_us": 3380403.1361816633,
+            "response_us": 20985.632213451096,
+            "late": false
+          },
+          {
+            "t_us": 3401388.7683951147,
+            "response_us": 21014.64639448881,
+            "late": false
+          },
+          {
+            "t_us": 3443404.4561738204,
+            "response_us": 21168.325332095672,
+            "late": false
+          },
+          {
+            "t_us": 3485571.4106607316,
+            "response_us": 21001.33509182609,
+            "late": false
+          },
+          {
+            "t_us": 3527572.1515468317,
+            "response_us": 20999.831928478357,
+            "late": false
+          },
+          {
+            "t_us": 3548571.9834753103,
+            "response_us": 21001.886363088193,
+            "late": false
+          },
+          {
+            "t_us": 3611570.8471971108,
+            "response_us": 21000.944494116415,
+            "late": false
+          },
+          {
+            "t_us": 3632571.7916912274,
+            "response_us": 21000.688752847716,
+            "late": false
+          },
+          {
+            "t_us": 3674531.0068166205,
+            "response_us": 21047.787364858847,
+            "late": false
+          },
+          {
+            "t_us": 3716573.869990567,
+            "response_us": 21007.98557973516,
+            "late": false
+          },
+          {
+            "t_us": 3758572.3407932445,
+            "response_us": 21009.945250359444,
+            "late": false
+          },
+          {
+            "t_us": 3800572.7861493514,
+            "response_us": 21011.97477905,
+            "late": false
+          },
+          {
+            "t_us": 3821584.7609284013,
+            "response_us": 20987.453382865726,
+            "late": false
+          },
+          {
+            "t_us": 3842572.214311267,
+            "response_us": 21002.633236935853,
+            "late": false
+          },
+          {
+            "t_us": 3905565.20965177,
+            "response_us": 21004.512418918563,
+            "late": false
+          },
+          {
+            "t_us": 3926569.722070689,
+            "response_us": 21255.32596036905,
+            "late": false
+          },
+          {
+            "t_us": 3968572.1720495666,
+            "response_us": 21009.333840414205,
+            "late": false
+          },
+          {
+            "t_us": 4010570.282020145,
+            "response_us": 21011.969919358435,
+            "late": false
+          },
+          {
+            "t_us": 4052525.1273716274,
+            "response_us": 21147.953201317217,
+            "late": false
+          },
+          {
+            "t_us": 4094523.5028028577,
+            "response_us": 21049.3862033843,
+            "late": false
+          },
+          {
+            "t_us": 4136468.5054565333,
+            "response_us": 21115.232897998427,
+            "late": false
+          },
+          {
+            "t_us": 4178577.0100031258,
+            "response_us": 21000.06215636633,
+            "late": false
+          },
+          {
+            "t_us": 4220573.887130699,
+            "response_us": 21009.213259317206,
+            "late": false
+          },
+          {
+            "t_us": 4262420.748616916,
+            "response_us": 20960.28375850831,
+            "late": false
+          },
+          {
+            "t_us": 4283381.032375424,
+            "response_us": 21028.946644385356,
+            "late": false
+          },
+          {
+            "t_us": 4325418.23157885,
+            "response_us": 21008.63252617498,
+            "late": false
+          },
+          {
+            "t_us": 4346426.864105025,
+            "response_us": 21013.191220595298,
+            "late": false
+          },
+          {
+            "t_us": 4388424.17860484,
+            "response_us": 21000.624058203735,
+            "late": false
+          },
+          {
+            "t_us": 4430420.0388419535,
+            "response_us": 21005.229223424656,
+            "late": false
+          },
+          {
+            "t_us": 4472424.361320739,
+            "response_us": 20999.219911071672,
+            "late": false
+          },
+          {
+            "t_us": 4514409.499559602,
+            "response_us": 21015.696999059393,
+            "late": false
+          },
+          {
+            "t_us": 4556422.07470586,
+            "response_us": 21031.82965640732,
+            "late": false
+          },
+          {
+            "t_us": 4598407.255770755,
+            "response_us": 21014.209022247804,
+            "late": false
+          },
+          {
+            "t_us": 4640423.110297628,
+            "response_us": 21017.30434204509,
+            "late": false
+          },
+          {
+            "t_us": 4682421.174708597,
+            "response_us": 21004.31347529505,
+            "late": false
+          },
+          {
+            "t_us": 4724420.665135312,
+            "response_us": 20998.798029097536,
+            "late": false
+          },
+          {
+            "t_us": 4745419.46316441,
+            "response_us": 21000.63317012542,
+            "late": false
+          },
+          {
+            "t_us": 4766420.096334535,
+            "response_us": 21000.473711495888,
+            "late": false
+          },
+          {
+            "t_us": 4808409.230151058,
+            "response_us": 21011.872725527097,
+            "late": false
+          },
+          {
+            "t_us": 4850419.759670896,
+            "response_us": 21003.96631107875,
+            "late": false
+          },
+          {
+            "t_us": 4892419.335749675,
+            "response_us": 21005.452465506,
+            "late": false
+          },
+          {
+            "t_us": 4934418.015215359,
+            "response_us": 21004.287050722156,
+            "late": false
+          },
+          {
+            "t_us": 4976418.099739366,
+            "response_us": 21016.056008773885,
+            "late": false
+          },
+          {
+            "t_us": 5018418.85034485,
+            "response_us": 21000.999469377264,
+            "late": false
+          },
+          {
+            "t_us": 5060417.597238754,
+            "response_us": 21001.770337952035,
+            "late": false
+          },
+          {
+            "t_us": 5102417.229811446,
+            "response_us": 21001.497891493575,
+            "late": false
+          },
+          {
+            "t_us": 5123418.72770294,
+            "response_us": 21000.87190247364,
+            "late": false
+          },
+          {
+            "t_us": 5186419.788916521,
+            "response_us": 21010.401150174548,
+            "late": false
+          },
+          {
+            "t_us": 5207430.190066695,
+            "response_us": 20978.66706051308,
+            "late": false
+          },
+          {
+            "t_us": 5228408.857127208,
+            "response_us": 21030.46408307707,
+            "late": false
+          },
+          {
+            "t_us": 5270417.508679987,
+            "response_us": 21009.504537080487,
+            "late": false
+          },
+          {
+            "t_us": 5333428.285024472,
+            "response_us": 21006.606945983825,
+            "late": false
+          },
+          {
+            "t_us": 5375428.922642126,
+            "response_us": 21004.28340595348,
+            "late": false
+          },
+          {
+            "t_us": 5417436.731342148,
+            "response_us": 21139.456638074236,
+            "late": false
+          },
+          {
+            "t_us": 5438576.1879802225,
+            "response_us": 20992.078898045085,
+            "late": false
+          },
+          {
+            "t_us": 5480573.025015341,
+            "response_us": 21018.91563353018,
+            "late": false
+          },
+          {
+            "t_us": 5522565.78264312,
+            "response_us": 20995.281131056836,
+            "late": false
+          },
+          {
+            "t_us": 5543561.063774177,
+            "response_us": 21007.173707512793,
+            "late": false
+          },
+          {
+            "t_us": 5606562.373439489,
+            "response_us": 21005.83061025604,
+            "late": false
+          },
+          {
+            "t_us": 5648570.060343492,
+            "response_us": 21043.843421421723,
+            "late": false
+          },
+          {
+            "t_us": 5669613.903764914,
+            "response_us": 20949.31513091148,
+            "late": false
+          },
+          {
+            "t_us": 5711570.848806883,
+            "response_us": 21018.349479462657,
+            "late": false
+          },
+          {
+            "t_us": 5753570.632637476,
+            "response_us": 21012.1099392217,
+            "late": false
+          },
+          {
+            "t_us": 5795568.812769851,
+            "response_us": 21016.89612795348,
+            "late": false
+          },
+          {
+            "t_us": 5837571.44802447,
+            "response_us": 21036.245901118586,
+            "late": false
+          },
+          {
+            "t_us": 5858607.693925588,
+            "response_us": 20966.44463249203,
+            "late": false
+          },
+          {
+            "t_us": 5900565.195098513,
+            "response_us": 21005.18913096923,
+            "late": false
+          },
+          {
+            "t_us": 5921570.384229482,
+            "response_us": 21017.40244706859,
+            "late": false
+          },
+          {
+            "t_us": 5963558.731687164,
+            "response_us": 21024.132816157788,
+            "late": false
+          },
+          {
+            "t_us": 6026507.114147892,
+            "response_us": 20991.878435767958,
+            "late": false
+          },
+          {
+            "t_us": 6068488.1580966115,
+            "response_us": 20991.400667340804,
+            "late": false
+          },
+          {
+            "t_us": 6089479.558763952,
+            "response_us": 20964.35830615629,
+            "late": false
+          },
+          {
+            "t_us": 6131478.948352066,
+            "response_us": 21042.06598923119,
+            "late": false
+          },
+          {
+            "t_us": 6152521.014341297,
+            "response_us": 21001.294999370664,
+            "late": false
+          },
+          {
+            "t_us": 6215509.749858411,
+            "response_us": 21024.247930101777,
+            "late": false
+          },
+          {
+            "t_us": 6257410.501983064,
+            "response_us": 21023.77016167462,
+            "late": false
+          },
+          {
+            "t_us": 6299381.670734789,
+            "response_us": 21016.13892726124,
+            "late": false
+          },
+          {
+            "t_us": 6320397.809662051,
+            "response_us": 21000.923840427255,
+            "late": false
+          },
+          {
+            "t_us": 6341398.733502477,
+            "response_us": 21142.72447692214,
+            "late": false
+          },
+          {
+            "t_us": 6404522.233126429,
+            "response_us": 21043.20680182648,
+            "late": false
+          },
+          {
+            "t_us": 6446530.541463491,
+            "response_us": 21007.68488631947,
+            "late": false
+          },
+          {
+            "t_us": 6488527.493916283,
+            "response_us": 21036.556313917412,
+            "late": false
+          },
+          {
+            "t_us": 6530530.184449894,
+            "response_us": 21027.525488332813,
+            "late": false
+          },
+          {
+            "t_us": 6551557.709938227,
+            "response_us": 20970.8900353527,
+            "late": false
+          },
+          {
+            "t_us": 6593534.590953657,
+            "response_us": 21006.617576559125,
+            "late": false
+          },
+          {
+            "t_us": 6614541.2085302165,
+            "response_us": 21018.549941739784,
+            "late": false
+          },
+          {
+            "t_us": 6677489.826382255,
+            "response_us": 21038.26054700372,
+            "late": false
+          },
+          {
+            "t_us": 6698528.086929259,
+            "response_us": 21067.232205740223,
+            "late": false
+          },
+          {
+            "t_us": 6761533.701370107,
+            "response_us": 21006.02104941931,
+            "late": false
+          },
+          {
+            "t_us": 6782539.722419526,
+            "response_us": 21003.956287964895,
+            "late": false
+          },
+          {
+            "t_us": 6824520.9133739155,
+            "response_us": 21032.48692969172,
+            "late": false
+          },
+          {
+            "t_us": 6866556.113725454,
+            "response_us": 21004.512722649288,
+            "late": false
+          },
+          {
+            "t_us": 6908540.592261187,
+            "response_us": 21010.982490778217,
+            "late": false
+          },
+          {
+            "t_us": 6950523.963394705,
+            "response_us": 20994.995624177292,
+            "late": false
+          },
+          {
+            "t_us": 6971518.959018882,
+            "response_us": 21013.2124817459,
+            "late": false
+          },
+          {
+            "t_us": 7013519.14863372,
+            "response_us": 20997.536635405246,
+            "late": false
+          },
+          {
+            "t_us": 7034516.685269126,
+            "response_us": 20998.638874198725,
+            "late": false
+          },
+          {
+            "t_us": 7097516.606581303,
+            "response_us": 21024.533740712042,
+            "late": false
+          },
+          {
+            "t_us": 7139529.58082973,
+            "response_us": 21059.40415381839,
+            "late": false
+          },
+          {
+            "t_us": 7160588.984983549,
+            "response_us": 20984.847069532345,
+            "late": false
+          },
+          {
+            "t_us": 7202546.310903845,
+            "response_us": 21032.391861975448,
+            "late": false
+          },
+          {
+            "t_us": 7244547.302367792,
+            "response_us": 20881.07200089351,
+            "late": false
+          },
+          {
+            "t_us": 7286410.072054353,
+            "response_us": 21035.829790028183,
+            "late": false
+          },
+          {
+            "t_us": 7328393.004296975,
+            "response_us": 21021.736380753944,
+            "late": false
+          },
+          {
+            "t_us": 7370392.580375753,
+            "response_us": 21189.697951875427,
+            "late": false
+          },
+          {
+            "t_us": 7391582.278327629,
+            "response_us": 21001.189908540535,
+            "late": false
+          },
+          {
+            "t_us": 7433571.3523092,
+            "response_us": 21009.57439514676,
+            "late": false
+          },
+          {
+            "t_us": 7475573.396503832,
+            "response_us": 21011.348182568614,
+            "late": false
+          },
+          {
+            "t_us": 7517578.412399857,
+            "response_us": 21006.1361633633,
+            "late": false
+          },
+          {
+            "t_us": 7559569.260472582,
+            "response_us": 21008.782569152103,
+            "late": false
+          },
+          {
+            "t_us": 7601579.914522016,
+            "response_us": 21010.06036430343,
+            "late": false
+          },
+          {
+            "t_us": 7643569.1889658645,
+            "response_us": 21023.140527886007,
+            "late": false
+          },
+          {
+            "t_us": 7664592.329493751,
+            "response_us": 20983.333883070754,
+            "late": false
+          },
+          {
+            "t_us": 7706571.200249148,
+            "response_us": 21005.309408335506,
+            "late": false
+          },
+          {
+            "t_us": 7727576.509657483,
+            "response_us": 21014.0194942767,
+            "late": false
+          },
+          {
+            "t_us": 7790563.370852306,
+            "response_us": 21005.13901539995,
+            "late": false
+          },
+          {
+            "t_us": 7811568.509867705,
+            "response_us": 21001.59083309479,
+            "late": false
+          },
+          {
+            "t_us": 7853560.650922117,
+            "response_us": 21010.080410531144,
+            "late": false
+          },
+          {
+            "t_us": 7895567.621325345,
+            "response_us": 21001.791295371917,
+            "late": false
+          },
+          {
+            "t_us": 7937567.440388701,
+            "response_us": 21005.499847498777,
+            "late": false
+          },
+          {
+            "t_us": 7979559.616675876,
+            "response_us": 21011.478483048748,
+            "late": false
+          },
+          {
+            "t_us": 8021568.37119337,
+            "response_us": 21005.229223424656,
+            "late": false
+          },
+          {
+            "t_us": 8042573.600416794,
+            "response_us": 20996.71959976059,
+            "late": false
+          },
+          {
+            "t_us": 8084411.25218003,
+            "response_us": 21020.893831728565,
+            "late": false
+          },
+          {
+            "t_us": 8126435.570163497,
+            "response_us": 21086.947366965,
+            "late": false
+          },
+          {
+            "t_us": 8147522.517530462,
+            "response_us": 21042.350584918568,
+            "late": false
+          },
+          {
+            "t_us": 8189566.889942371,
+            "response_us": 21006.111257444016,
+            "late": false
+          },
+          {
+            "t_us": 8252416.7205917025,
+            "response_us": 21018.5991461169,
+            "late": false
+          },
+          {
+            "t_us": 8273435.31973782,
+            "response_us": 20997.627147160678,
+            "late": false
+          },
+          {
+            "t_us": 8315413.942041485,
+            "response_us": 21000.019937795845,
+            "late": false
+          },
+          {
+            "t_us": 8357413.9053769335,
+            "response_us": 21000.714266228442,
+            "late": false
+          },
+          {
+            "t_us": 8378414.619643162,
+            "response_us": 20999.91970665728,
+            "late": false
+          },
+          {
+            "t_us": 8420414.365203684,
+            "response_us": 21152.90674567733,
+            "late": false
+          },
+          {
+            "t_us": 8483570.50373112,
+            "response_us": 20998.919521386702,
+            "late": false
+          },
+          {
+            "t_us": 8525560.269307546,
+            "response_us": 21010.270849694414,
+            "late": false
+          },
+          {
+            "t_us": 8567571.970620515,
+            "response_us": 21031.309365678957,
+            "late": false
+          },
+          {
+            "t_us": 8588603.279986193,
+            "response_us": 20965.40739207326,
+            "late": false
+          },
+          {
+            "t_us": 8609568.687378267,
+            "response_us": 21003.1744850841,
+            "late": false
+          },
+          {
+            "t_us": 8672564.5144003,
+            "response_us": 21003.901008973324,
+            "late": false
+          },
+          {
+            "t_us": 8714566.37301546,
+            "response_us": 21000.20247996032,
+            "late": false
+          },
+          {
+            "t_us": 8735566.57549542,
+            "response_us": 21006.07632841088,
+            "late": false
+          },
+          {
+            "t_us": 8777477.935415572,
+            "response_us": 21134.15653695927,
+            "late": false
+          },
+          {
+            "t_us": 8819566.1282738,
+            "response_us": 21001.901549624337,
+            "late": false
+          },
+          {
+            "t_us": 8840568.029823424,
+            "response_us": 21033.42910239422,
+            "late": false
+          },
+          {
+            "t_us": 8882572.739862612,
+            "response_us": 20996.824994321443,
+            "late": false
+          },
+          {
+            "t_us": 8924561.67382432,
+            "response_us": 21013.478246128456,
+            "late": false
+          },
+          {
+            "t_us": 8987559.640629295,
+            "response_us": 21010.185501361273,
+            "late": false
+          },
+          {
+            "t_us": 9008569.826130657,
+            "response_us": 21007.21379996822,
+            "late": false
+          },
+          {
+            "t_us": 9050568.23193496,
+            "response_us": 21000.157527813328,
+            "late": false
+          },
+          {
+            "t_us": 9092517.283622902,
+            "response_us": 21092.595847219152,
+            "late": false
+          },
+          {
+            "t_us": 9113609.879470121,
+            "response_us": 21010.83700376194,
+            "late": false
+          },
+          {
+            "t_us": 9176560.737639973,
+            "response_us": 21001.595692786355,
+            "late": false
+          },
+          {
+            "t_us": 9197562.333332758,
+            "response_us": 21005.925981703036,
+            "late": false
+          },
+          {
+            "t_us": 9260546.949350078,
+            "response_us": 21028.162107928052,
+            "late": false
+          },
+          {
+            "t_us": 9281575.111458005,
+            "response_us": 20993.72268871753,
+            "late": false
+          },
+          {
+            "t_us": 9323567.167467814,
+            "response_us": 21001.395534239953,
+            "late": false
+          },
+          {
+            "t_us": 9365566.450142713,
+            "response_us": 21002.197383348463,
+            "late": false
+          },
+          {
+            "t_us": 9407566.344227558,
+            "response_us": 21002.608331016574,
+            "late": false
+          },
+          {
+            "t_us": 9449566.027827013,
+            "response_us": 21002.212266153885,
+            "late": false
+          },
+          {
+            "t_us": 9491566.849201754,
+            "response_us": 21003.710569810053,
+            "late": false
+          },
+          {
+            "t_us": 9512570.559771564,
+            "response_us": 21004.67309247099,
+            "late": false
+          },
+          {
+            "t_us": 9554572.12285673,
+            "response_us": 20998.303251749898,
+            "late": false
+          },
+          {
+            "t_us": 9575570.426108481,
+            "response_us": 20998.72908222343,
+            "late": false
+          },
+          {
+            "t_us": 9617566.541479401,
+            "response_us": 21000.803866791703,
+            "late": false
+          },
+          {
+            "t_us": 9659568.019216236,
+            "response_us": 21004.953435928244,
+            "late": false
+          },
+          {
+            "t_us": 9701558.491574056,
+            "response_us": 21015.106850264758,
+            "late": false
+          },
+          {
+            "t_us": 9722573.598424321,
+            "response_us": 21036.20064524087,
+            "late": false
+          },
+          {
+            "t_us": 9785565.51643195,
+            "response_us": 21007.439168164627,
+            "late": false
+          },
+          {
+            "t_us": 9827569.239346288,
+            "response_us": 21003.319668369655,
+            "late": false
+          },
+          {
+            "t_us": 9869564.71323792,
+            "response_us": 21006.482112656704,
+            "late": false
+          },
+          {
+            "t_us": 9890571.195350578,
+            "response_us": 20993.066022894578,
+            "late": false
+          },
+          {
+            "t_us": 9932514.839720462,
+            "response_us": 21049.310878165015,
+            "late": false
+          },
+          {
+            "t_us": 9953564.150598627,
+            "response_us": 21004.597767251704,
+            "late": false
+          },
+          {
+            "t_us": 10016569.689714255,
+            "response_us": 21035.14821828595,
+            "late": false
+          },
+          {
+            "t_us": 10058518.756588735,
+            "response_us": 21049.065463740895,
+            "late": false
+          },
+          {
+            "t_us": 10100559.399794826,
+            "response_us": 21003.535317182927,
+            "late": false
+          },
+          {
+            "t_us": 10121562.93511201,
+            "response_us": 21002.948813156967,
+            "late": false
+          },
+          {
+            "t_us": 10163560.318254968,
+            "response_us": 21005.966074158463,
+            "late": false
+          },
+          {
+            "t_us": 10184566.284329128,
+            "response_us": 21007.694909433325,
+            "late": false
+          },
+          {
+            "t_us": 10226567.155515706,
+            "response_us": 21033.93542150933,
+            "late": false
+          },
+          {
+            "t_us": 10289408.720740875,
+            "response_us": 21159.40567195566,
+            "late": false
+          },
+          {
+            "t_us": 10331562.510627063,
+            "response_us": 21004.30709694987,
+            "late": false
+          },
+          {
+            "t_us": 10373545.185002303,
+            "response_us": 21047.496694557012,
+            "late": false
+          },
+          {
+            "t_us": 10394592.68169686,
+            "response_us": 20969.772610023072,
+            "late": false
+          },
+          {
+            "t_us": 10415562.454306884,
+            "response_us": 20995.160853690562,
+            "late": false
+          },
+          {
+            "t_us": 10457540.758604482,
+            "response_us": 21024.34816124034,
+            "late": false
+          },
+          {
+            "t_us": 10520515.872709865,
+            "response_us": 21036.957238471667,
+            "late": false
+          },
+          {
+            "t_us": 10541552.829948336,
+            "response_us": 21061.15819874326,
+            "late": false
+          },
+          {
+            "t_us": 10604564.663883198,
+            "response_us": 20986.205353325247,
+            "late": false
+          },
+          {
+            "t_us": 10625550.869236523,
+            "response_us": 21016.15441752811,
+            "late": false
+          },
+          {
+            "t_us": 10667500.55754406,
+            "response_us": 21058.757511109292,
+            "late": false
+          },
+          {
+            "t_us": 10709559.938809643,
+            "response_us": 21001.981734535188,
+            "late": false
+          },
+          {
+            "t_us": 10751549.062906783,
+            "response_us": 21012.681560442237,
+            "late": false
+          },
+          {
+            "t_us": 10772561.744467227,
+            "response_us": 20981.90543748086,
+            "late": false
+          },
+          {
+            "t_us": 10814518.77971722,
+            "response_us": 21032.752694074275,
+            "late": false
+          },
+          {
+            "t_us": 10856555.12786716,
+            "response_us": 21003.675640776917,
+            "late": false
+          },
+          {
+            "t_us": 10898513.506214412,
+            "response_us": 21047.206024255174,
+            "late": false
+          },
+          {
+            "t_us": 10940516.11139969,
+            "response_us": 21030.537585912014,
+            "late": false
+          },
+          {
+            "t_us": 10961546.648985602,
+            "response_us": 21009.584418260616,
+            "late": false
+          },
+          {
+            "t_us": 11024498.71995223,
+            "response_us": 21061.138152515545,
+            "late": false
+          },
+          {
+            "t_us": 11066556.853492003,
+            "response_us": 21001.48057884237,
+            "late": false
+          },
+          {
+            "t_us": 11087558.334070845,
+            "response_us": 21027.385164738822,
+            "late": false
+          },
+          {
+            "t_us": 11129545.67405372,
+            "response_us": 21010.792051614946,
+            "late": false
+          },
+          {
+            "t_us": 11150556.466105334,
+            "response_us": 20986.872042262057,
+            "late": false
+          },
+          {
+            "t_us": 11192510.41423626,
+            "response_us": 21094.565237226572,
+            "late": false
+          },
+          {
+            "t_us": 11255406.027736112,
+            "response_us": 20985.40714898541,
+            "late": false
+          },
+          {
+            "t_us": 11276391.434885098,
+            "response_us": 21015.43366452262,
+            "late": false
+          },
+          {
+            "t_us": 11318396.42435655,
+            "response_us": 20999.475044878924,
+            "late": false
+          },
+          {
+            "t_us": 11339395.899401428,
+            "response_us": 21159.631343882793,
+            "late": false
+          },
+          {
+            "t_us": 11381541.229779521,
+            "response_us": 21011.86452479758,
+            "late": false
+          },
+          {
+            "t_us": 11423540.71808012,
+            "response_us": 21013.643475641726,
+            "late": false
+          },
+          {
+            "t_us": 11465540.151101727,
+            "response_us": 21014.229979667685,
+            "late": false
+          },
+          {
+            "t_us": 11507554.62365381,
+            "response_us": 20952.41743651539,
+            "late": false
+          }
+        ],
+        "points_total": 549,
+        "points_mode": "bucket_max",
+        "p99_caution": "Only 549 matched responses in this sample; p99 is sensitive to small samples and is not a worst-case bound.",
+        "pairing_caution": null,
+        "sample_events": 550,
+        "sample_span_us": 11528507.041090326,
+        "sample_bytes_truncated": false,
+        "sample_event_limit_truncated": false
+      }
+    ],
+    "final_result_available": false,
+    "source": "qnx-target",
+    "label": "native-live",
+    "session": "d1450a6d02d24997",
+    "capture_coverage": "expected",
+    "components": [
+      {
+        "name": "live-native",
+        "events": 524,
+        "dropped": 0,
+        "queued": 0,
+        "opened": true
+      }
+    ],
+    "discovery_incomplete": false,
+    "output_error": false,
+    "relay_state": "connected",
+    "relay_updated_at": 1797302596142,
+    "tail_truncated": false
+  },
+  {
+    "state": "finished",
+    "provisional": true,
+    "elapsed_seconds": 22.012,
+    "events": 1000,
+    "responses": 999,
+    "misses": 0,
+    "dropped": 0,
+    "queued": 0,
+    "updated_at": 1797302591840,
+    "error": "Recording stopped; transfer and inspect the full recording for final results.",
+    "analytics_error": null,
+    "coverage": "Deadline analytics cover only the most recent bounded sample; totals may change. Status and sample may reflect different instants.",
+    "loss_state": "observed",
+    "deadlines": [
+      {
+        "name": "marks",
+        "budget_us": 1000000.0,
+        "responses": 999,
+        "misses": 0,
+        "p50_us": 21000.019937795845,
+        "p99_us": 21153.036724202895,
+        "unanswered": null,
+        "in_flight": null,
+        "error": null,
+        "points": [
+          {
+            "t_us": 41428.52951676897,
+            "response_us": 20999.962532689213,
+            "late": false
+          },
+          {
+            "t_us": 83427.58712720274,
+            "response_us": 21003.80594125705,
+            "late": false
+          },
+          {
+            "t_us": 146428.52077388013,
+            "response_us": 21001.09575201643,
+            "late": false
+          },
+          {
+            "t_us": 272404.6711869252,
+            "response_us": 21001.94437565627,
+            "late": false
+          },
+          {
+            "t_us": 335405.6358141363,
+            "response_us": 21008.79471838102,
+            "late": false
+          },
+          {
+            "t_us": 398388.36293008964,
+            "response_us": 21029.311121252864,
+            "late": false
+          },
+          {
+            "t_us": 440387.9508543656,
+            "response_us": 21020.545452589373,
+            "late": false
+          },
+          {
+            "t_us": 524404.044807915,
+            "response_us": 21003.330298944955,
+            "late": false
+          },
+          {
+            "t_us": 587405.1470251436,
+            "response_us": 20999.998980375964,
+            "late": false
+          },
+          {
+            "t_us": 650405.6697241529,
+            "response_us": 21218.417210381183,
+            "late": false
+          },
+          {
+            "t_us": 734536.1507940692,
+            "response_us": 21041.59794018717,
+            "late": false
+          },
+          {
+            "t_us": 776531.5192911424,
+            "response_us": 21084.091083246654,
+            "late": false
+          },
+          {
+            "t_us": 860566.1028524495,
+            "response_us": 21026.668663963454,
+            "late": false
+          },
+          {
+            "t_us": 944549.6784836109,
+            "response_us": 21040.620838451534,
+            "late": false
+          },
+          {
+            "t_us": 1028538.6568768715,
+            "response_us": 21019.482091328427,
+            "late": false
+          },
+          {
+            "t_us": 1091558.960039211,
+            "response_us": 21011.719341512024,
+            "late": false
+          },
+          {
+            "t_us": 1154568.4935175772,
+            "response_us": 21006.201465468726,
+            "late": false
+          },
+          {
+            "t_us": 1196567.7661693627,
+            "response_us": 21007.970696929737,
+            "late": false
+          },
+          {
+            "t_us": 1280404.8217960563,
+            "response_us": 21001.645504624918,
+            "late": false
+          },
+          {
+            "t_us": 1385407.768960563,
+            "response_us": 21166.960062496142,
+            "late": false
+          },
+          {
+            "t_us": 1448493.6764403996,
+            "response_us": 21101.210561713353,
+            "late": false
+          },
+          {
+            "t_us": 1511579.3403281965,
+            "response_us": 21009.34386352806,
+            "late": false
+          },
+          {
+            "t_us": 1574513.8107068923,
+            "response_us": 21015.919026217845,
+            "late": false
+          },
+          {
+            "t_us": 1637497.344227915,
+            "response_us": 21081.94613688139,
+            "late": false
+          },
+          {
+            "t_us": 1742576.3273415975,
+            "response_us": 21040.4905379714,
+            "late": false
+          },
+          {
+            "t_us": 1805586.4871127144,
+            "response_us": 21035.444052010076,
+            "late": false
+          },
+          {
+            "t_us": 1826621.9311647245,
+            "response_us": 21015.14694272018,
+            "late": false
+          },
+          {
+            "t_us": 1889484.5157708423,
+            "response_us": 21058.000917878497,
+            "late": false
+          },
+          {
+            "t_us": 2015530.204117977,
+            "response_us": 21002.32738009787,
+            "late": false
+          },
+          {
+            "t_us": 2036532.531498075,
+            "response_us": 21043.04643200478,
+            "late": false
+          },
+          {
+            "t_us": 2120577.318589288,
+            "response_us": 21012.375703604255,
+            "late": false
+          },
+          {
+            "t_us": 2204578.6904109665,
+            "response_us": 21001.89152651048,
+            "late": false
+          },
+          {
+            "t_us": 2288404.666244619,
+            "response_us": 21001.85507882373,
+            "late": false
+          },
+          {
+            "t_us": 2372404.139141818,
+            "response_us": 21003.44510915822,
+            "late": false
+          },
+          {
+            "t_us": 2414405.2861158946,
+            "response_us": 21002.071942559895,
+            "late": false
+          },
+          {
+            "t_us": 2498404.944896296,
+            "response_us": 21002.383570281614,
+            "late": false
+          },
+          {
+            "t_us": 2582404.391368922,
+            "response_us": 21001.550740639366,
+            "late": false
+          },
+          {
+            "t_us": 2624403.4198212065,
+            "response_us": 21004.219622501667,
+            "late": false
+          },
+          {
+            "t_us": 2708403.761084542,
+            "response_us": 21002.009070300253,
+            "late": false
+          },
+          {
+            "t_us": 2750404.3968798122,
+            "response_us": 21028.86190351366,
+            "late": false
+          },
+          {
+            "t_us": 2813406.239896274,
+            "response_us": 21000.388059432025,
+            "late": false
+          },
+          {
+            "t_us": 2918394.415724533,
+            "response_us": 21011.30414161379,
+            "late": false
+          },
+          {
+            "t_us": 2960362.5010019583,
+            "response_us": 21044.12710591693,
+            "late": false
+          },
+          {
+            "t_us": 3044404.7707729395,
+            "response_us": 21023.260805252285,
+            "late": false
+          },
+          {
+            "t_us": 3086404.0397799565,
+            "response_us": 21001.253691992348,
+            "late": false
+          },
+          {
+            "t_us": 3170405.0671709953,
+            "response_us": 21175.08820037222,
+            "late": false
+          },
+          {
+            "t_us": 3254429.147723904,
+            "response_us": 20986.549783965038,
+            "late": false
+          },
+          {
+            "t_us": 3338396.3316154107,
+            "response_us": 21028.109258782264,
+            "late": false
+          },
+          {
+            "t_us": 3401388.7683951147,
+            "response_us": 21014.64639448881,
+            "late": false
+          },
+          {
+            "t_us": 3443404.4561738204,
+            "response_us": 21168.325332095672,
+            "late": false
+          },
+          {
+            "t_us": 3548571.9834753103,
+            "response_us": 21001.886363088193,
+            "late": false
+          },
+          {
+            "t_us": 3611570.8471971108,
+            "response_us": 21000.944494116415,
+            "late": false
+          },
+          {
+            "t_us": 3674531.0068166205,
+            "response_us": 21047.787364858847,
+            "late": false
+          },
+          {
+            "t_us": 3758572.3407932445,
+            "response_us": 21009.945250359444,
+            "late": false
+          },
+          {
+            "t_us": 3800572.7861493514,
+            "response_us": 21011.97477905,
+            "late": false
+          },
+          {
+            "t_us": 3905565.20965177,
+            "response_us": 21004.512418918563,
+            "late": false
+          },
+          {
+            "t_us": 3926569.722070689,
+            "response_us": 21255.32596036905,
+            "late": false
+          },
+          {
+            "t_us": 4052525.1273716274,
+            "response_us": 21147.953201317217,
+            "late": false
+          },
+          {
+            "t_us": 4094523.5028028577,
+            "response_us": 21049.3862033843,
+            "late": false
+          },
+          {
+            "t_us": 4136468.5054565333,
+            "response_us": 21115.232897998427,
+            "late": false
+          },
+          {
+            "t_us": 4220573.887130699,
+            "response_us": 21009.213259317206,
+            "late": false
+          },
+          {
+            "t_us": 4283381.032375424,
+            "response_us": 21028.946644385356,
+            "late": false
+          },
+          {
+            "t_us": 4346426.864105025,
+            "response_us": 21013.191220595298,
+            "late": false
+          },
+          {
+            "t_us": 4430420.0388419535,
+            "response_us": 21005.229223424656,
+            "late": false
+          },
+          {
+            "t_us": 4514409.499559602,
+            "response_us": 21015.696999059393,
+            "late": false
+          },
+          {
+            "t_us": 4556422.07470586,
+            "response_us": 21031.82965640732,
+            "late": false
+          },
+          {
+            "t_us": 4640423.110297628,
+            "response_us": 21017.30434204509,
+            "late": false
+          },
+          {
+            "t_us": 4745419.46316441,
+            "response_us": 21000.63317012542,
+            "late": false
+          },
+          {
+            "t_us": 4808409.230151058,
+            "response_us": 21011.872725527097,
+            "late": false
+          },
+          {
+            "t_us": 4892419.335749675,
+            "response_us": 21005.452465506,
+            "late": false
+          },
+          {
+            "t_us": 4934418.015215359,
+            "response_us": 21004.287050722156,
+            "late": false
+          },
+          {
+            "t_us": 4976418.099739366,
+            "response_us": 21016.056008773885,
+            "late": false
+          },
+          {
+            "t_us": 5060417.597238754,
+            "response_us": 21001.770337952035,
+            "late": false
+          },
+          {
+            "t_us": 5123418.72770294,
+            "response_us": 21000.87190247364,
+            "late": false
+          },
+          {
+            "t_us": 5228408.857127208,
+            "response_us": 21030.46408307707,
+            "late": false
+          },
+          {
+            "t_us": 5270417.508679987,
+            "response_us": 21009.504537080487,
+            "late": false
+          },
+          {
+            "t_us": 5333428.285024472,
+            "response_us": 21006.606945983825,
+            "late": false
+          },
+          {
+            "t_us": 5417436.731342148,
+            "response_us": 21139.456638074236,
+            "late": false
+          },
+          {
+            "t_us": 5480573.025015341,
+            "response_us": 21018.91563353018,
+            "late": false
+          },
+          {
+            "t_us": 5543561.063774177,
+            "response_us": 21007.173707512793,
+            "late": false
+          },
+          {
+            "t_us": 5648570.060343492,
+            "response_us": 21043.843421421723,
+            "late": false
+          },
+          {
+            "t_us": 5711570.848806883,
+            "response_us": 21018.349479462657,
+            "late": false
+          },
+          {
+            "t_us": 5795568.812769851,
+            "response_us": 21016.89612795348,
+            "late": false
+          },
+          {
+            "t_us": 5837571.44802447,
+            "response_us": 21036.245901118586,
+            "late": false
+          },
+          {
+            "t_us": 5921570.384229482,
+            "response_us": 21017.40244706859,
+            "late": false
+          },
+          {
+            "t_us": 5963558.731687164,
+            "response_us": 21024.132816157788,
+            "late": false
+          },
+          {
+            "t_us": 6026507.114147892,
+            "response_us": 20991.878435767958,
+            "late": false
+          },
+          {
+            "t_us": 6131478.948352066,
+            "response_us": 21042.06598923119,
+            "late": false
+          },
+          {
+            "t_us": 6215509.749858411,
+            "response_us": 21024.247930101777,
+            "late": false
+          },
+          {
+            "t_us": 6257410.501983064,
+            "response_us": 21023.77016167462,
+            "late": false
+          },
+          {
+            "t_us": 6341398.733502477,
+            "response_us": 21142.72447692214,
+            "late": false
+          },
+          {
+            "t_us": 6404522.233126429,
+            "response_us": 21043.20680182648,
+            "late": false
+          },
+          {
+            "t_us": 6488527.493916283,
+            "response_us": 21036.556313917412,
+            "late": false
+          },
+          {
+            "t_us": 6530530.184449894,
+            "response_us": 21027.525488332813,
+            "late": false
+          },
+          {
+            "t_us": 6614541.2085302165,
+            "response_us": 21018.549941739784,
+            "late": false
+          },
+          {
+            "t_us": 6698528.086929259,
+            "response_us": 21067.232205740223,
+            "late": false
+          },
+          {
+            "t_us": 6761533.701370107,
+            "response_us": 21006.02104941931,
+            "late": false
+          },
+          {
+            "t_us": 6824520.9133739155,
+            "response_us": 21032.48692969172,
+            "late": false
+          },
+          {
+            "t_us": 6908540.592261187,
+            "response_us": 21010.982490778217,
+            "late": false
+          },
+          {
+            "t_us": 6971518.959018882,
+            "response_us": 21013.2124817459,
+            "late": false
+          },
+          {
+            "t_us": 7034516.685269126,
+            "response_us": 20998.638874198725,
+            "late": false
+          },
+          {
+            "t_us": 7097516.606581303,
+            "response_us": 21024.533740712042,
+            "late": false
+          },
+          {
+            "t_us": 7139529.58082973,
+            "response_us": 21059.40415381839,
+            "late": false
+          },
+          {
+            "t_us": 7202546.310903845,
+            "response_us": 21032.391861975448,
+            "late": false
+          },
+          {
+            "t_us": 7286410.072054353,
+            "response_us": 21035.829790028183,
+            "late": false
+          },
+          {
+            "t_us": 7370392.580375753,
+            "response_us": 21189.697951875427,
+            "late": false
+          },
+          {
+            "t_us": 7475573.396503832,
+            "response_us": 21011.348182568614,
+            "late": false
+          },
+          {
+            "t_us": 7517578.412399857,
+            "response_us": 21006.1361633633,
+            "late": false
+          },
+          {
+            "t_us": 7601579.914522016,
+            "response_us": 21010.06036430343,
+            "late": false
+          },
+          {
+            "t_us": 7643569.1889658645,
+            "response_us": 21023.140527886007,
+            "late": false
+          },
+          {
+            "t_us": 7727576.509657483,
+            "response_us": 21014.0194942767,
+            "late": false
+          },
+          {
+            "t_us": 7790563.370852306,
+            "response_us": 21005.13901539995,
+            "late": false
+          },
+          {
+            "t_us": 7853560.650922117,
+            "response_us": 21010.080410531144,
+            "late": false
+          },
+          {
+            "t_us": 7937567.440388701,
+            "response_us": 21005.499847498777,
+            "late": false
+          },
+          {
+            "t_us": 7979559.616675876,
+            "response_us": 21011.478483048748,
+            "late": false
+          },
+          {
+            "t_us": 8084411.25218003,
+            "response_us": 21020.893831728565,
+            "late": false
+          },
+          {
+            "t_us": 8126435.570163497,
+            "response_us": 21086.947366965,
+            "late": false
+          },
+          {
+            "t_us": 8189566.889942371,
+            "response_us": 21006.111257444016,
+            "late": false
+          },
+          {
+            "t_us": 8252416.7205917025,
+            "response_us": 21018.5991461169,
+            "late": false
+          },
+          {
+            "t_us": 8357413.9053769335,
+            "response_us": 21000.714266228442,
+            "late": false
+          },
+          {
+            "t_us": 8420414.365203684,
+            "response_us": 21152.90674567733,
+            "late": false
+          },
+          {
+            "t_us": 8525560.269307546,
+            "response_us": 21010.270849694414,
+            "late": false
+          },
+          {
+            "t_us": 8567571.970620515,
+            "response_us": 21031.309365678957,
+            "late": false
+          },
+          {
+            "t_us": 8609568.687378267,
+            "response_us": 21003.1744850841,
+            "late": false
+          },
+          {
+            "t_us": 8735566.57549542,
+            "response_us": 21006.07632841088,
+            "late": false
+          },
+          {
+            "t_us": 8777477.935415572,
+            "response_us": 21134.15653695927,
+            "late": false
+          },
+          {
+            "t_us": 8840568.029823424,
+            "response_us": 21033.42910239422,
+            "late": false
+          },
+          {
+            "t_us": 8924561.67382432,
+            "response_us": 21013.478246128456,
+            "late": false
+          },
+          {
+            "t_us": 8987559.640629295,
+            "response_us": 21010.185501361273,
+            "late": false
+          },
+          {
+            "t_us": 9050568.23193496,
+            "response_us": 21000.157527813328,
+            "late": false
+          },
+          {
+            "t_us": 9092517.283622902,
+            "response_us": 21092.595847219152,
+            "late": false
+          },
+          {
+            "t_us": 9197562.333332758,
+            "response_us": 21005.925981703036,
+            "late": false
+          },
+          {
+            "t_us": 9260546.949350078,
+            "response_us": 21028.162107928052,
+            "late": false
+          },
+          {
+            "t_us": 9365566.450142713,
+            "response_us": 21002.197383348463,
+            "late": false
+          },
+          {
+            "t_us": 9407566.344227558,
+            "response_us": 21002.608331016574,
+            "late": false
+          },
+          {
+            "t_us": 9491566.849201754,
+            "response_us": 21003.710569810053,
+            "late": false
+          },
+          {
+            "t_us": 9512570.559771564,
+            "response_us": 21004.67309247099,
+            "late": false
+          },
+          {
+            "t_us": 9617566.541479401,
+            "response_us": 21000.803866791703,
+            "late": false
+          },
+          {
+            "t_us": 9701558.491574056,
+            "response_us": 21015.106850264758,
+            "late": false
+          },
+          {
+            "t_us": 9722573.598424321,
+            "response_us": 21036.20064524087,
+            "late": false
+          },
+          {
+            "t_us": 9827569.239346288,
+            "response_us": 21003.319668369655,
+            "late": false
+          },
+          {
+            "t_us": 9869564.71323792,
+            "response_us": 21006.482112656704,
+            "late": false
+          },
+          {
+            "t_us": 9932514.839720462,
+            "response_us": 21049.310878165015,
+            "late": false
+          },
+          {
+            "t_us": 10058518.756588735,
+            "response_us": 21049.065463740895,
+            "late": false
+          },
+          {
+            "t_us": 10100559.399794826,
+            "response_us": 21003.535317182927,
+            "late": false
+          },
+          {
+            "t_us": 10184566.284329128,
+            "response_us": 21007.694909433325,
+            "late": false
+          },
+          {
+            "t_us": 10226567.155515706,
+            "response_us": 21033.93542150933,
+            "late": false
+          },
+          {
+            "t_us": 10289408.720740875,
+            "response_us": 21159.40567195566,
+            "late": false
+          },
+          {
+            "t_us": 10373545.185002303,
+            "response_us": 21047.496694557012,
+            "late": false
+          },
+          {
+            "t_us": 10457540.758604482,
+            "response_us": 21024.34816124034,
+            "late": false
+          },
+          {
+            "t_us": 10541552.829948336,
+            "response_us": 21061.15819874326,
+            "late": false
+          },
+          {
+            "t_us": 10562613.98814708,
+            "response_us": 21038.430939939277,
+            "late": false
+          },
+          {
+            "t_us": 10667500.55754406,
+            "response_us": 21058.757511109292,
+            "late": false
+          },
+          {
+            "t_us": 10751549.062906783,
+            "response_us": 21012.681560442237,
+            "late": false
+          },
+          {
+            "t_us": 10814518.77971722,
+            "response_us": 21032.752694074275,
+            "late": false
+          },
+          {
+            "t_us": 10898513.506214412,
+            "response_us": 21047.206024255174,
+            "late": false
+          },
+          {
+            "t_us": 10940516.11139969,
+            "response_us": 21030.537585912014,
+            "late": false
+          },
+          {
+            "t_us": 11024498.71995223,
+            "response_us": 21061.138152515545,
+            "late": false
+          },
+          {
+            "t_us": 11087558.334070845,
+            "response_us": 21027.385164738822,
+            "late": false
+          },
+          {
+            "t_us": 11129545.67405372,
+            "response_us": 21010.792051614946,
+            "late": false
+          },
+          {
+            "t_us": 11192510.41423626,
+            "response_us": 21094.565237226572,
+            "late": false
+          },
+          {
+            "t_us": 11276391.434885098,
+            "response_us": 21015.43366452262,
+            "late": false
+          },
+          {
+            "t_us": 11339395.899401428,
+            "response_us": 21159.631343882793,
+            "late": false
+          },
+          {
+            "t_us": 11465540.151101727,
+            "response_us": 21014.229979667685,
+            "late": false
+          },
+          {
+            "t_us": 11528507.041090326,
+            "response_us": 21052.122513467093,
+            "late": false
+          },
+          {
+            "t_us": 11591533.568910101,
+            "response_us": 21073.22602782634,
+            "late": false
+          },
+          {
+            "t_us": 11654454.86891719,
+            "response_us": 21103.31541562319,
+            "late": false
+          },
+          {
+            "t_us": 11696546.26886812,
+            "response_us": 21034.27134768888,
+            "late": false
+          },
+          {
+            "t_us": 11780515.812443614,
+            "response_us": 21000.613427628432,
+            "late": false
+          },
+          {
+            "t_us": 11864496.957621532,
+            "response_us": 21027.17984277013,
+            "late": false
+          },
+          {
+            "t_us": 11927520.673806004,
+            "response_us": 21004.091448136594,
+            "late": false
+          },
+          {
+            "t_us": 11990496.64989918,
+            "response_us": 21016.971149442044,
+            "late": false
+          },
+          {
+            "t_us": 12032509.889608258,
+            "response_us": 21018.434827795798,
+            "late": false
+          },
+          {
+            "t_us": 12158498.917292763,
+            "response_us": 21029.625482551084,
+            "late": false
+          },
+          {
+            "t_us": 12200493.709612655,
+            "response_us": 21031.514991378375,
+            "late": false
+          },
+          {
+            "t_us": 12263365.092690354,
+            "response_us": 21013.009893353712,
+            "late": false
+          },
+          {
+            "t_us": 12326363.8659004,
+            "response_us": 21008.52500549907,
+            "late": false
+          },
+          {
+            "t_us": 12410362.572484983,
+            "response_us": 21004.75266992039,
+            "late": false
+          },
+          {
+            "t_us": 12452363.801466355,
+            "response_us": 21196.971087766484,
+            "late": false
+          },
+          {
+            "t_us": 12578527.120773979,
+            "response_us": 21037.989619198874,
+            "late": false
+          },
+          {
+            "t_us": 12641450.279916821,
+            "response_us": 21075.426253183174,
+            "late": false
+          },
+          {
+            "t_us": 12704521.420616372,
+            "response_us": 21039.38283202491,
+            "late": false
+          },
+          {
+            "t_us": 12746527.208292164,
+            "response_us": 21034.536808340712,
+            "late": false
+          },
+          {
+            "t_us": 12851523.81112933,
+            "response_us": 21064.06004207004,
+            "late": false
+          },
+          {
+            "t_us": 12914529.360571804,
+            "response_us": 21032.642439821855,
+            "late": false
+          },
+          {
+            "t_us": 12998520.834416684,
+            "response_us": 21001.62090243636,
+            "late": false
+          },
+          {
+            "t_us": 13040496.106874205,
+            "response_us": 21074.644146571656,
+            "late": false
+          },
+          {
+            "t_us": 13082497.09347846,
+            "response_us": 21018.03359951082,
+            "late": false
+          },
+          {
+            "t_us": 13166486.66809513,
+            "response_us": 21035.964950199883,
+            "late": false
+          },
+          {
+            "t_us": 13229498.336496748,
+            "response_us": 20990.700568024473,
+            "late": false
+          },
+          {
+            "t_us": 13334363.972772306,
+            "response_us": 21023.30180889988,
+            "late": false
+          },
+          {
+            "t_us": 13418364.1327084,
+            "response_us": 21132.175605184384,
+            "late": false
+          },
+          {
+            "t_us": 13460502.234295288,
+            "response_us": 21012.119962335557,
+            "late": false
+          },
+          {
+            "t_us": 13502502.308796182,
+            "response_us": 21011.46845993489,
+            "late": false
+          },
+          {
+            "t_us": 13586495.115715206,
+            "response_us": 21021.186020684014,
+            "late": false
+          },
+          {
+            "t_us": 13670493.921619736,
+            "response_us": 21021.351553928005,
+            "late": false
+          },
+          {
+            "t_us": 13712504.094559707,
+            "response_us": 21011.042629461357,
+            "late": false
+          },
+          {
+            "t_us": 13796496.09962962,
+            "response_us": 21021.45178506657,
+            "late": false
+          },
+          {
+            "t_us": 13859492.262274101,
+            "response_us": 21020.770213324337,
+            "late": false
+          },
+          {
+            "t_us": 13964479.207992934,
+            "response_us": 21084.33163797921,
+            "late": false
+          },
+          {
+            "t_us": 14027520.4245342,
+            "response_us": 21032.35176952002,
+            "late": false
+          },
+          {
+            "t_us": 14111486.21946511,
+            "response_us": 21032.331723292307,
+            "late": false
+          },
+          {
+            "t_us": 14132518.551188402,
+            "response_us": 21043.131476607196,
+            "late": false
+          },
+          {
+            "t_us": 14195517.635418708,
+            "response_us": 21001.43046327309,
+            "late": false
+          },
+          {
+            "t_us": 14300370.457295066,
+            "response_us": 21037.428021092193,
+            "late": false
+          },
+          {
+            "t_us": 14342370.071643915,
+            "response_us": 21038.392062406743,
+            "late": false
+          },
+          {
+            "t_us": 14447371.048810953,
+            "response_us": 21146.048505953782,
+            "late": false
+          },
+          {
+            "t_us": 14531516.30212831,
+            "response_us": 21001.610879322503,
+            "late": false
+          },
+          {
+            "t_us": 14594516.980033718,
+            "response_us": 21045.026148856774,
+            "late": false
+          },
+          {
+            "t_us": 14678519.499653798,
+            "response_us": 21038.149989020574,
+            "late": false
+          },
+          {
+            "t_us": 14720519.734524515,
+            "response_us": 21035.17312420523,
+            "late": false
+          },
+          {
+            "t_us": 14804518.154387297,
+            "response_us": 21042.655530564378,
+            "late": false
+          },
+          {
+            "t_us": 14846516.524958836,
+            "response_us": 21044.098858959696,
+            "late": false
+          },
+          {
+            "t_us": 14951462.54630379,
+            "response_us": 21032.256701803748,
+            "late": false
+          },
+          {
+            "t_us": 14972494.803005595,
+            "response_us": 21079.986466257105,
+            "late": false
+          },
+          {
+            "t_us": 15056461.334483508,
+            "response_us": 21098.784968160107,
+            "late": false
+          },
+          {
+            "t_us": 15140518.30937744,
+            "response_us": 21004.20200611974,
+            "late": false
+          },
+          {
+            "t_us": 15182517.130989103,
+            "response_us": 21043.272103931908,
+            "late": false
+          },
+          {
+            "t_us": 15287403.260583997,
+            "response_us": 21090.10373663759,
+            "late": false
+          },
+          {
+            "t_us": 15350492.631808998,
+            "response_us": 21025.536052097683,
+            "late": false
+          },
+          {
+            "t_us": 15434480.898561174,
+            "response_us": 21079.410289075724,
+            "late": false
+          },
+          {
+            "t_us": 15476482.32618244,
+            "response_us": 21040.375120296692,
+            "late": false
+          },
+          {
+            "t_us": 15560477.909504,
+            "response_us": 21082.743126298334,
+            "late": false
+          },
+          {
+            "t_us": 15644521.49382155,
+            "response_us": 21036.100414102308,
+            "late": false
+          },
+          {
+            "t_us": 15686479.03508693,
+            "response_us": 21038.626238794113,
+            "late": false
+          },
+          {
+            "t_us": 15770507.770009436,
+            "response_us": 21051.841866279112,
+            "late": false
+          },
+          {
+            "t_us": 15854485.622746317,
+            "response_us": 21012.676397019946,
+            "late": false
+          },
+          {
+            "t_us": 15896484.960396476,
+            "response_us": 21013.20276236277,
+            "late": false
+          },
+          {
+            "t_us": 15980514.888069533,
+            "response_us": 21080.638272388493,
+            "late": false
+          },
+          {
+            "t_us": 16064481.650079064,
+            "response_us": 21141.14264731717,
+            "late": false
+          },
+          {
+            "t_us": 16148520.884365201,
+            "response_us": 21032.26642118688,
+            "late": false
+          },
+          {
+            "t_us": 16190507.237223227,
+            "response_us": 21010.31094214984,
+            "late": false
+          },
+          {
+            "t_us": 16274370.923655974,
+            "response_us": 21000.54660686939,
+            "late": false
+          },
+          {
+            "t_us": 16358370.957847549,
+            "response_us": 21198.08638698105,
+            "late": false
+          },
+          {
+            "t_us": 16400519.512023536,
+            "response_us": 21043.191919021057,
+            "late": false
+          },
+          {
+            "t_us": 16442479.323676068,
+            "response_us": 21090.97210277442,
+            "late": false
+          },
+          {
+            "t_us": 16526515.811629009,
+            "response_us": 21053.731071375678,
+            "late": false
+          },
+          {
+            "t_us": 16610513.154158916,
+            "response_us": 21003.535317182927,
+            "late": false
+          },
+          {
+            "t_us": 16694516.2047003,
+            "response_us": 21048.22352217696,
+            "late": false
+          },
+          {
+            "t_us": 16778517.401269354,
+            "response_us": 21045.97804094241,
+            "late": false
+          },
+          {
+            "t_us": 16820513.306154884,
+            "response_us": 21054.58303605347,
+            "late": false
+          },
+          {
+            "t_us": 16904491.4844911,
+            "response_us": 21091.092076409976,
+            "late": false
+          },
+          {
+            "t_us": 16988493.33225882,
+            "response_us": 21075.340904850036,
+            "late": false
+          },
+          {
+            "t_us": 17030513.95930654,
+            "response_us": 21049.54626947528,
+            "late": false
+          },
+          {
+            "t_us": 17072513.933576297,
+            "response_us": 21004.512418918563,
+            "late": false
+          },
+          {
+            "t_us": 17198514.08175376,
+            "response_us": 21053.931533652805,
+            "late": false
+          },
+          {
+            "t_us": 17261406.244568866,
+            "response_us": 20964.266579477968,
+            "late": false
+          },
+          {
+            "t_us": 17282370.511148345,
+            "response_us": 21037.207512587353,
+            "late": false
+          },
+          {
+            "t_us": 17387409.24903005,
+            "response_us": 21104.754188057665,
+            "late": false
+          },
+          {
+            "t_us": 17450514.47378386,
+            "response_us": 21054.327294784773,
+            "late": false
+          },
+          {
+            "t_us": 17492483.576862942,
+            "response_us": 21084.251453068355,
+            "late": false
+          },
+          {
+            "t_us": 17576513.765136957,
+            "response_us": 21054.30724855706,
+            "late": false
+          },
+          {
+            "t_us": 17639485.646636255,
+            "response_us": 21088.541345798887,
+            "late": false
+          },
+          {
+            "t_us": 17702493.030308567,
+            "response_us": 21066.856187105248,
+            "late": false
+          },
+          {
+            "t_us": 17828512.67344248,
+            "response_us": 21051.029994056746,
+            "late": false
+          },
+          {
+            "t_us": 17849563.703436535,
+            "response_us": 21022.85471727574,
+            "late": false
+          },
+          {
+            "t_us": 17954481.57471436,
+            "response_us": 21015.88895687628,
+            "late": false
+          },
+          {
+            "t_us": 17975497.463671237,
+            "response_us": 21091.08205329612,
+            "late": false
+          },
+          {
+            "t_us": 18080490.748857718,
+            "response_us": 21077.56603612615,
+            "late": false
+          },
+          {
+            "t_us": 18122479.116361625,
+            "response_us": 21083.77034360325,
+            "late": false
+          },
+          {
+            "t_us": 18185525.29434425,
+            "response_us": 21097.91812067689,
+            "late": false
+          },
+          {
+            "t_us": 18290370.573371835,
+            "response_us": 21021.121326040033,
+            "late": false
+          },
+          {
+            "t_us": 18332370.213234067,
+            "response_us": 21021.5860340461,
+            "late": false
+          },
+          {
+            "t_us": 18458369.67680248,
+            "response_us": 21017.686131563798,
+            "late": false
+          },
+          {
+            "t_us": 18500369.62738124,
+            "response_us": 21037.667664632576,
+            "late": false
+          },
+          {
+            "t_us": 18584369.691642154,
+            "response_us": 21037.48178143015,
+            "late": false
+          },
+          {
+            "t_us": 18668369.730389692,
+            "response_us": 21037.500005273523,
+            "late": false
+          },
+          {
+            "t_us": 18710370.817225084,
+            "response_us": 21000.050007137415,
+            "late": false
+          },
+          {
+            "t_us": 18773370.201845076,
+            "response_us": 21150.34933299034,
+            "late": false
+          },
+          {
+            "t_us": 18878515.914294854,
+            "response_us": 21047.541646704,
+            "late": false
+          },
+          {
+            "t_us": 18920479.06850399,
+            "response_us": 21083.66008935083,
+            "late": false
+          },
+          {
+            "t_us": 18983438.381322246,
+            "response_us": 21078.58323031721,
+            "late": false
+          },
+          {
+            "t_us": 19046437.21011501,
+            "response_us": 21129.646135723902,
+            "late": false
+          },
+          {
+            "t_us": 19130513.835475527,
+            "response_us": 21054.317271670916,
+            "late": false
+          },
+          {
+            "t_us": 19214512.91686382,
+            "response_us": 21062.080325218045,
+            "late": false
+          },
+          {
+            "t_us": 19256370.372477654,
+            "response_us": 21037.336901875315,
+            "late": false
+          },
+          {
+            "t_us": 19340370.186160725,
+            "response_us": 21001.235468148974,
+            "late": false
+          },
+          {
+            "t_us": 19382370.213279627,
+            "response_us": 21036.707268086702,
+            "late": false
+          },
+          {
+            "t_us": 19445371.046695165,
+            "response_us": 21143.65541158789,
+            "late": false
+          },
+          {
+            "t_us": 19550491.256698523,
+            "response_us": 21025.054942632574,
+            "late": false
+          },
+          {
+            "t_us": 19592489.130974058,
+            "response_us": 21079.19980368474,
+            "late": false
+          },
+          {
+            "t_us": 19718513.47008868,
+            "response_us": 21052.718736876184,
+            "late": false
+          },
+          {
+            "t_us": 19760513.30403484,
+            "response_us": 21051.280571903157,
+            "late": false
+          },
+          {
+            "t_us": 19802514.731656108,
+            "response_us": 21053.184963535867,
+            "late": false
+          },
+          {
+            "t_us": 19886513.17186885,
+            "response_us": 21049.105252465597,
+            "late": false
+          },
+          {
+            "t_us": 19970517.791179415,
+            "response_us": 21043.64781883616,
+            "late": false
+          },
+          {
+            "t_us": 20012485.53111501,
+            "response_us": 21104.357819464254,
+            "late": false
+          },
+          {
+            "t_us": 20096492.10979247,
+            "response_us": 21082.978517608597,
+            "late": false
+          },
+          {
+            "t_us": 20201516.39677384,
+            "response_us": 21003.951124542607,
+            "late": false
+          },
+          {
+            "t_us": 20264371.166388456,
+            "response_us": 21010.666307095657,
+            "late": false
+          },
+          {
+            "t_us": 20306369.80849526,
+            "response_us": 21001.459621422488,
+            "late": false
+          },
+          {
+            "t_us": 20390370.581663687,
+            "response_us": 21000.396260161542,
+            "late": false
+          },
+          {
+            "t_us": 20432369.852493085,
+            "response_us": 21037.602969988595,
+            "late": false
+          },
+          {
+            "t_us": 20558369.700584594,
+            "response_us": 21056.963981190445,
+            "late": false
+          },
+          {
+            "t_us": 20621371.005086485,
+            "response_us": 21012.192553978333,
+            "late": false
+          },
+          {
+            "t_us": 20684370.487204038,
+            "response_us": 21037.753316696442,
+            "late": false
+          },
+          {
+            "t_us": 20768369.66305259,
+            "response_us": 21033.38141667072,
+            "late": false
+          },
+          {
+            "t_us": 20810369.193571758,
+            "response_us": 21002.23140118943,
+            "late": false
+          },
+          {
+            "t_us": 20852370.294986226,
+            "response_us": 21000.67144019651,
+            "late": false
+          },
+          {
+            "t_us": 20936369.67311944,
+            "response_us": 21037.87086048621,
+            "late": false
+          }
+        ],
+        "points_total": 999,
+        "points_mode": "bucket_max",
+        "p99_caution": "Only 999 matched responses in this sample; p99 is sensitive to small samples and is not a worst-case bound.",
+        "pairing_caution": null,
+        "sample_events": 1000,
+        "sample_span_us": 20978369.697504766,
+        "sample_bytes_truncated": false,
+        "sample_event_limit_truncated": false
+      }
+    ],
+    "final_result_available": false,
+    "source": "qnx-target",
+    "label": "native-live",
+    "session": "d1450a6d02d24997",
+    "capture_coverage": "expected",
+    "components": [
+      {
+        "name": "live-native",
+        "events": 1000,
+        "dropped": 0,
+        "queued": 0,
+        "opened": true
+      }
+    ],
+    "discovery_incomplete": false,
+    "output_error": false,
+    "relay_state": "finished",
+    "relay_updated_at": 1797302606373,
+    "tail_truncated": false
+  }
+]

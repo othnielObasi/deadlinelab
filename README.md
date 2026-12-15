@@ -4,7 +4,7 @@ DeadlineLab records and evaluates the timing of real-time software on QNX 8.0. I
 
 [![QNX timing](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml/badge.svg)](https://github.com/othnielObasi/deadlinelab/actions/workflows/qnx-timing.yml)
 
-**[Codelab](docs/CODELAB.md)** · **[Use it on your system](docs/YOUR-SYSTEM.md)** · **[Evaluation results](#what-it-showed-on-qnx-80)** · **[Live dashboard](https://deadlinelab.151-115-99-165.sslip.io)** · **[Documentation](#documentation)**
+**[Codelab](docs/CODELAB.md)** · **[Use it on your system](docs/YOUR-SYSTEM.md)** · **[Live monitoring](docs/LIVE-MONITORING.md)** · **[Evaluation results](#what-it-showed-on-qnx-80)** · **[Live dashboard](https://deadlinelab.151-115-99-165.sslip.io)** · **[Documentation](#documentation)**
 
 > **Status: runs on QNX 8.0 in QEMU.** The e-stop example has completed recording, replay, reduction, fix evaluation and regression locking. Recording and measurement support the QNX calls described below. Private stand-in replay has also been evaluated with the ADAS example; its gate remains **Unconfirmed**. General application replay is still under development. Physical hardware timing has not yet been measured.
 
@@ -53,6 +53,8 @@ dlab report runs/results-*.jsonl -o report.html
 dlab serve --dir runs
 ```
 
+For provisional run status and recent deadline observations while recording, see [live monitoring](docs/LIVE-MONITORING.md). It requires an explicit target recording and SSH relay; a live sample is not a final result.
+
 `dlab deadlines` exits with code 3 for a late or unanswered response. It rejects incomplete recordings and missing captured bytes required for deadline matching before writing results. A complete discovery-mode recording does not prove that every intended producer joined. Use `inspect-recording` to diagnose loss and gaps; `deadlines --suggest` can display diagnostic flows but exits nonzero for incomplete input. For a guided QNX example with expected output, see the [codelab](docs/CODELAB.md).
 
 ## Capabilities and scope
@@ -60,7 +62,7 @@ dlab serve --dir runs
 | Capability | Current scope |
 | --- | --- |
 | Record and measure | Intercept supported QNX message-passing calls and driver I/O for dynamically linked programs; use recording wrappers for statically linked programs. Configure response pairs and budgets, and inspect loss and completeness before interpreting a run. |
-| Analyze and report | Inspect recordings, compare measurements, produce a self-contained HTML report, or use the local dashboard. |
+| Analyze and report | Inspect recordings, compare measurements, produce a self-contained HTML report, or use the local dashboard. During recording, an optional SSH relay supplies provisional status, recent deadline statistics, response-time plots and latency distributions. |
 | Reproduce and reduce | The e-stop workflow replays a recorded failure and reduces the scenario to contributing events. An isolated native executor supports multiple senders and application-specific private stand-ins, with fidelity checks for timing, requests, replies and observed state. |
 | Evaluate and lock | The e-stop evidence gate has accepted fixes and produced a regression lock. Private stand-in experiments have interleaved gates and scenario locks; the ADAS gate is still Unconfirmed and has no accepted application-equivalence lock. |
 
@@ -141,7 +143,8 @@ The [QNX timing workflow](.github/workflows/qnx-timing.yml) is configured for pu
 - [Evaluation results](docs/RESULTS.md) and [evidence index](evidence/README.md): measurements, conditions and raw files.
 - [Private stand-in replay](docs/continuity/STAND_IN_REPLAY.md) and [general replay status](docs/NEXT-REPLAY-ANY-SYSTEM.md): executor, fidelity checks and remaining scope.
 - [E-stop phases 1](docs/PHASE1.md), [2](docs/PHASE2.md) and [3](docs/PHASE3.md): the scenario workflow.
-- [Dashboard](docs/DASHBOARD.md), [recording-overhead measurement](docs/RECORDING-OVERHEAD.md), [ADAS example](examples/adas-pipeline/README.md) and [driver I/O example](examples/posix-io/README.md).
+- [Live monitoring](docs/LIVE-MONITORING.md) and [dashboard](docs/DASHBOARD.md): operate the live view and inspect runs.
+- [Recording-overhead measurement](docs/RECORDING-OVERHEAD.md), [ADAS example](examples/adas-pipeline/README.md) and [driver I/O example](examples/posix-io/README.md).
 
 ## Contributing
 

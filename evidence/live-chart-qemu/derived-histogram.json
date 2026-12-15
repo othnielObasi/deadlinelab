@@ -1,0 +1,48 @@
+{
+  "kind": "derived-live-histogram",
+  "version": 1,
+  "derivation": "offline-from-archived-complete-recording",
+  "recording": "original.dlr",
+  "source": "qnx-target",
+  "session": "d1450a6d02d24997",
+  "label": "native-live",
+  "deadline": "marks",
+  "histogram": {
+    "basis": "deadline_fraction",
+    "total": 999,
+    "buckets": [
+      {
+        "upper_fraction": 0.25,
+        "count": 999
+      },
+      {
+        "upper_fraction": 0.5,
+        "count": 0
+      },
+      {
+        "upper_fraction": 0.75,
+        "count": 0
+      },
+      {
+        "upper_fraction": 1.0,
+        "count": 0
+      },
+      {
+        "upper_fraction": 1.25,
+        "count": 0
+      },
+      {
+        "upper_fraction": 1.5,
+        "count": 0
+      },
+      {
+        "upper_fraction": 2.0,
+        "count": 0
+      },
+      {
+        "upper_fraction": null,
+        "count": 0
+      }
+    ]
+  }
+}

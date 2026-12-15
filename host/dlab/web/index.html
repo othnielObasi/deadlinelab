@@ -169,6 +169,38 @@ body[data-empty="true"] .lab-only { display: none; }
 body[data-empty="true"] #view-lab .hero { grid-template-columns: 1fr; min-height: 50vh; }
 #hero-lede button { display: flex; margin-top: 14px; }
 
+/* ---------- provisional live recording monitor ---------- */
+.live-monitor { max-width: 1148px; margin: 18px auto 0; border-left: 4px solid var(--series-1); }
+.live-monitor[hidden] { display: none; }
+.monitor-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.monitor-title h2 { font-size: 20px; }
+.monitor-provisional { color: var(--warning); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.monitor-status { color: var(--ink-2); margin: 8px 0 0; font-weight: 600; }
+.monitor-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin: 14px 0 0; }
+.monitor-metrics div { min-width: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-s); }
+.monitor-metrics dt { color: var(--ink-2); font-size: 12px; }
+.monitor-metrics dd { margin: 2px 0 0; font-size: 19px; font-weight: 650; overflow-wrap: anywhere; }
+.monitor-warning { color: var(--warning); font-weight: 600; }
+.monitor-table { margin-top: 10px; overflow-x: auto; }
+.monitor-table caption { text-align: left; font-weight: 600; margin-bottom: 4px; }
+.live-chart { margin: 18px 0 0; padding: 14px; border: 1px solid var(--rule); border-radius: var(--radius-s); background: var(--surface); min-width: 0; }
+.live-chart h3 { font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; }
+.live-chart svg { width: 100%; height: auto; display: block; }
+.live-chart .chart-grid { stroke: var(--grid); stroke-width: 1; }
+.live-chart .chart-axis { fill: var(--ink-2); font: 11px var(--font); }
+.live-chart .chart-deadline { stroke: var(--critical); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.live-chart .hist-tick { fill: var(--ink-2); font: 11px var(--font); }
+.live-chart .hist-deadline { stroke: var(--critical); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.live-chart .chart-normal { fill: var(--series-1); }
+.live-chart .chart-late { fill: var(--critical); }
+.live-chart .chart-key { display: flex; gap: 16px; flex-wrap: wrap; color: var(--ink-2); font-size: 12px; margin: 6px 0; }
+.live-chart .chart-key span { display: inline-flex; align-items: center; gap: 5px; }
+.live-chart .chart-key i { width: 8px; height: 8px; background: var(--series-1); display: inline-block; border-radius: 50%; }
+.live-chart .chart-key i.late { background: var(--critical); border-radius: 0; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.live-chart details { margin-top: 10px; }
+.live-chart details summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 1180px) { .live-monitor { margin-left: 16px; margin-right: 16px; } }
+
 /* ---------- banner ---------- */
 .banner {
   margin: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2));
@@ -647,6 +679,12 @@ footer p { margin: 4px 0; max-width: 90ch; }
 
 <p class="banner" id="banner" hidden></p>
 
+<aside id="live-monitor" class="panel live-monitor" hidden aria-labelledby="live-monitor-title">
+  <div class="monitor-title"><h2 id="live-monitor-title">Live recording</h2><span class="monitor-provisional">Provisional</span></div>
+  <p id="live-monitor-status" class="monitor-status" role="status"></p>
+  <div id="live-monitor-body"></div>
+</aside>
+
 <main id="view-home" class="view">
   <section class="home-hero" aria-labelledby="home-title">
     <h1 id="home-title">Your tests check what your software does. DeadlineLab checks when.</h1>
@@ -874,9 +912,10 @@ dlab serve --dir runs</code></pre></li>
       <h2 id="h-every" data-word="Every {one}">Every stop</h2>
       <button type="button" class="about" aria-expanded="false" aria-controls="about-every" title="How to read this">?</button>
     </div>
-    <p class="lede about-text" id="about-every" hidden>Each column spans the fastest to slowest stop in that slice of the run. Red dots missed the deadline; grey bands are interference. Click to select a stop. Drag to zoom, double-click or Escape to reset. With the chart focused, the arrow keys step through late stops.</p>
+    <p class="lede about-text" id="about-every" hidden>Each column spans the fastest to slowest completed response in that slice of the run. Red dots mark late responses; dense views group them by time and show the slowest late response in each group. Grey bands are interference. Click to select a stop. Drag to zoom, double-click or Escape to reset. With the chart focused, the arrow keys step through late stops.</p>
     <div class="panel">
       <div class="legend" id="every-legend"></div>
+      <p class="note">Displayed times are rounded. Late status uses the recorded miss flag when present; otherwise it uses the unrounded response and deadline.</p>
       <div class="chart" id="every-chart" tabindex="0" aria-label="Every stop. Arrow keys step through late stops." aria-describedby="about-every"></div>
       <details class="table"><summary>Late results as a table</summary><div class="scroll" id="every-table"></div></details>
     </div>
@@ -1087,9 +1126,12 @@ function assembleRuns(files) {
 
 function buildRun(g) {
   const meta = g.results.meta;
-  if (!("deadline_us" in meta)) throw new Error("results meta has no deadline_us");
-  const exactCps = Number(meta.cycles_per_sec) > 0;
-  const cps = exactCps ? Number(meta.cycles_per_sec) : 1e9;
+  if (typeof meta.deadline_us !== "number" || !Number.isFinite(meta.deadline_us) || meta.deadline_us <= 0)
+    throw new Error("results meta has an invalid deadline_us");
+  const exactCps = meta.cycles_per_sec !== undefined && meta.cycles_per_sec !== null;
+  if (exactCps && (typeof meta.cycles_per_sec !== "number" || !Number.isFinite(meta.cycles_per_sec) || meta.cycles_per_sec <= 0))
+    throw new Error("results meta has an invalid cycles_per_sec");
+  const cps = exactCps ? meta.cycles_per_sec : 1e9;
   const rows = g.results.rows.filter((r) => "t_signal" in r).sort((a, b) => a.t_signal - b.t_signal);
   const t0 = rows.length ? rows[0].t_signal : 0;
   // Response times come from the raw cycle stamps: the file's response_us is
@@ -1097,17 +1139,35 @@ function buildRun(g) {
   // flag when the file has one, because JavaScript numbers lose precision above
   // 2^53 cycles (about a month of uptime at 3 GHz) and could flip a boundary case.
   const trials = rows.map((r) => {
-    const resp = exactCps ? (r.t_arrive - r.t_signal) * 1e6 / cps : Number(r.response_us);
+    // Legacy rows without a clock can omit arrival; when it is supplied it
+    // must still be a valid timestamp and not precede the start.
+    const hasArrival = Object.prototype.hasOwnProperty.call(r, "t_arrive");
+    if (!Number.isInteger(r.t_signal) || r.t_signal < 0 ||
+        (hasArrival && (!Number.isInteger(r.t_arrive) || r.t_arrive < 0)) ||
+        (exactCps && !hasArrival))
+      throw new Error("invalid cycle timestamp or missing arrival timestamp");
+    if (hasArrival && r.t_arrive < r.t_signal)
+      throw new Error("arrival timestamp precedes signal timestamp");
+    const safeStamps = Number.isSafeInteger(r.t_signal) && Number.isSafeInteger(r.t_arrive);
+    if (exactCps && !safeStamps && (typeof r.response_us !== "number" || !Number.isFinite(r.response_us) || r.response_us < 0))
+      throw new Error("unsafe cycle timestamps require a finite nonnegative recorded response_us");
+    if (exactCps && !safeStamps && typeof r.miss !== "boolean")
+      throw new Error("unsafe cycle timestamps require the recorded miss flag");
+    const resp = exactCps && safeStamps ? (r.t_arrive - r.t_signal) * 1e6 / cps : Number(r.response_us);
     return { n: Number(r.trial), t: (r.t_signal - t0) / cps, r: resp,
-             miss: typeof r.miss === "boolean" ? r.miss : resp > Number(meta.deadline_us) };
+             miss: typeof r.miss === "boolean" ? r.miss : resp > meta.deadline_us };
   });
-  if (trials.some((t) => !Number.isFinite(t.r) || !Number.isFinite(t.t))) throw new Error("a trial row has a time that is not a number");
+  if (trials.some((t) => !Number.isFinite(t.r) || t.r < 0 || !Number.isFinite(t.t))) throw new Error("a trial row has an invalid time");
   // A run with no trials (the actuator stopped before any stop arrived) has
   // nothing to show; saying "all 0 stops were on time" would be false comfort.
   if (!trials.length) throw new Error("the results file has no trials, so the run did not complete and is not shown");
   let faults = [], warning = null;
+  const unsafeCycles = exactCps && rows.some((r) => !Number.isSafeInteger(r.t_signal) || !Number.isSafeInteger(r.t_arrive));
+  const precisionWarning = unsafeCycles ? "Unsafe cycle timestamp precision: affected response_us values are rounded as recorded and relative timeline positions are approximate; recorded miss flags are preserved." : null;
   const fcps = g.faults ? Number(g.faults.meta.cycles_per_sec) || cps : cps;
-  const unanswered = Number(meta.unanswered) || 0;
+  // Missing or malformed accounting is unknown, never proof of zero loss.
+  const countOrUnknown = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const unanswered = countOrUnknown(meta.unanswered), inFlight = countOrUnknown(meta.in_flight);
   if (g.faults && exactCps && fcps !== cps) {
     // Two clocks mean the files are not from the same run on the same target:
     // show the run, but not interference that cannot be lined up with it.
@@ -1119,10 +1179,10 @@ function buildRun(g) {
     id: g.id, label: meta.label || g.id, source: meta.source || "unknown", deadlineUs: Number(meta.deadline_us),
     generic: !!meta.derived_from,
     gateId: meta.gate || null,             // the two arms of one evidence gate share it
-    trials, faults, faultMeta: g.faults && !warning ? g.faults.meta : null,
+    trials, unanswered, inFlight, faults, faultMeta: g.faults && !warning ? g.faults.meta : null,
     // Starts that never got a response have no time, so they are not in the
     // charts; say so, because they are the worst misses of all.
-    warning: [warning, unanswered ? `${unanswered} started but never got a response at all; these are not in the charts` : null].filter(Boolean).join("; ") || null,
+    warning: [warning, precisionWarning, unanswered === null ? "Unanswered responses were not reported or the count is invalid" : unanswered ? `${unanswered} started but never got a response at all; these are not in the charts` : null].filter(Boolean).join("; ") || null,
     traces: normTraces(g.trace), minimal: g.minimal || null, margin: g.margin || null, gate: g.gate || null,
     files: g.files.slice().sort(),
   };
@@ -1284,6 +1344,7 @@ const state = {
   runs: new Map(), runId: null, compareId: null,
   mode: "demo",               // demo | files | live | report
   live: { base: "", timer: null, stamps: {}, lastOk: 0 },
+  monitor: { data: null, error: null, lastOk: 0, timer: null, inFlight: false, generation: 0 },
   zoom: { every: null, timeline: null },
   refocus: false,
   problems: [],
@@ -1455,12 +1516,357 @@ async function pollLive() {
     state.live.inFlight = false;
   }
 }
+/* LIVE_MONITOR_START */
+function monitorCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? fmtInt(value) : "Unknown";
+}
+function monitorDuration(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? `${value.toFixed(1)} s` : "Unknown";
+}
+// Values are measured in microseconds. Choose a readable unit without ever
+// rounding a positive nanosecond-scale value to zero. When compared with a
+// deadline, add digits if needed to distinguish the displayed response.
+function liveTimeUnit(value) {
+  if (value > 0 && value < 1) return {scale: 1000, name: "ns"};
+  if (value < 1000) return {scale: 1, name: "µs"};
+  if (value < 1e6) return {scale: 1e-3, name: "ms"};
+  return {scale: 1e-6, name: "s"};
+}
+function liveFormatTime(value, reference, digits = 9) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "Unknown";
+  const unit = liveTimeUnit(value), scaled = value * unit.scale;
+  let precision = digits, shown = Number(scaled.toPrecision(precision));
+  if (typeof reference === "number" && Number.isFinite(reference) && reference >= 0 && reference !== value) {
+    const other = liveTimeUnit(reference);
+    const otherShown = Number((reference * other.scale).toPrecision(9)) * (unit.scale / other.scale);
+    while (Number.isFinite(otherShown) && shown === otherShown && precision < 17) {
+      shown = Number(scaled.toPrecision(++precision));
+    }
+    // Scaling can collapse two adjacent floating-point values. Their raw
+    // microsecond representations still distinguish them without overflow.
+    if (Number.isFinite(otherShown) && shown === otherShown) return `${value.toString()} µs`;
+  }
+  return `${shown.toString()} ${unit.name}`;
+}
+function monitorTime(value, reference) { return liveFormatTime(value, reference); }
+function monitorMessage(value) {
+  return typeof value === "string" ? value.slice(0, 500) : "";
+}
+// Expansion state survives the monitor's periodic refresh. Keys use the
+// validated row position, not a selector built from untrusted names.
+const liveChartOpen = new Set();
+function liveAxisTime(us) { return liveFormatTime(us, undefined, 6); }
+function renderLiveChart(item, index, panelWidth, stale) {
+  const name = monitorMessage(item.name) || "Unnamed deadline";
+  const budget = item.budget_us, span = item.sample_span_us;
+  const box = h("div", {class: "live-chart"}, h("h3", {}, `Response time in the recent sample — ${name}`));
+  if (!Array.isArray(item.points)) {
+    box.appendChild(h("p", {class: "note"}, "Live chart data is not available for this deadline."));
+    return box;
+  }
+  if (item.points.length > 300 || !["all", "bucket_max"].includes(item.points_mode)) {
+    box.appendChild(h("p", {class: "note monitor-warning"}, "Chart unavailable: the point count or reduction method is invalid."));
+    return box;
+  }
+  if (!Number.isSafeInteger(item.points_total) || item.points_total < 0 ||
+      !Number.isSafeInteger(item.responses) || item.responses !== item.points_total ||
+      (item.points_mode === "all" && item.points.length !== item.points_total) ||
+      (item.points_mode === "bucket_max" && item.points.length > item.points_total)) {
+    box.appendChild(h("p", {class: "note monitor-warning"}, "Chart unavailable: response and plotted point counts are inconsistent."));
+    return box;
+  }
+  if (typeof budget !== "number" || !Number.isFinite(budget) || budget < 0 ||
+      typeof span !== "number" || !Number.isFinite(span) || span < 0) {
+    box.appendChild(h("p", {class: "note monitor-warning"}, "Chart unavailable: the deadline or sample time range is unknown."));
+    return box;
+  }
+  const points = item.points.filter((p) => p && typeof p.t_us === "number" && Number.isFinite(p.t_us) && p.t_us >= 0 && p.t_us <= span &&
+    typeof p.response_us === "number" && Number.isFinite(p.response_us) && p.response_us >= 0 && typeof p.late === "boolean");
+  if (!points.length) {
+    box.appendChild(h("p", {class: "note"}, item.points.length ? "No valid chart observations are available." : "No matched responses are available for the chart yet."));
+    return box;
+  }
+  const sampleTotal = monitorCount(item.points_total);
+  const detail = item.points_mode === "bucket_max"
+    ? `${fmtInt(points.length)} bucket maxima shown from ${sampleTotal} matched responses. Each point is the slowest response in a consecutive group; not every response is plotted.`
+    : `${fmtInt(points.length)} plotted matched responses from ${sampleTotal} in the sample.`;
+  box.appendChild(h("p", {class: "note"}, detail + ` ${monitorCount(item.sample_events)} retained events span ${liveAxisTime(span)}.`));
+  if (item.sample_event_limit_truncated === true) box.appendChild(h("p", {class: "note monitor-warning"}, "Older sample events were discarded at the event limit."));
+  if (item.sample_bytes_truncated === true) box.appendChild(h("p", {class: "note monitor-warning"}, "Older recording bytes were omitted from this sample."));
+  if (points.length !== item.points.length) box.appendChild(h("p", {class: "note monitor-warning"}, "Invalid chart observations were omitted."));
+  if (stale) box.appendChild(h("p", {class: "note monitor-warning"}, "This chart is a stale or stopped snapshot and may not show the current target state."));
+  const W = Math.max(300, Math.min(900, Number(panelWidth) > 0 ? Number(panelWidth) - 52 : 680));
+  const H = 236, m = {l: 76, r: 16, t: 24, b: 43}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  let ymax = Math.max(budget, ...points.map((p) => p.response_us));
+  if (ymax === 0) ymax = 1; // Only the all-zero case needs an arbitrary axis.
+  const paddedMax = ymax * 1.12;
+  if (Number.isFinite(paddedMax)) ymax = paddedMax;
+  const X = (t) => m.l + (span > 0 ? t / span : 0.5) * iw;
+  const Y = (us) => m.t + ih - (us / ymax) * ih;
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `${name}: response time for ${fmtInt(points.length)} plotted observations, deadline ${monitorTime(budget)}. Each point marks the response start relative to the earliest retained event. Displayed axes and table values are rounded.`});
+  for (const fraction of [0, 0.5, 1]) {
+    const value = ymax * fraction, y = Y(value);
+    svgEl("line", {x1:m.l, x2:W-m.r, y1:y, y2:y, class:"chart-grid"}, svg);
+    svgEl("text", {x:m.l-8, y:y+4, "text-anchor":"end", class:"chart-axis", text:liveAxisTime(value)}, svg);
+  }
+  for (const fraction of [0, 0.5, 1]) {
+    const t = span * fraction, x = m.l + fraction * iw;
+    svgEl("text", {x, y:H-23, "text-anchor":fraction === 0 ? "start" : fraction === 1 ? "end" : "middle",
+      class:"chart-axis", text:liveAxisTime(t)}, svg);
+  }
+  svgEl("line", {x1:m.l, x2:W-m.r, y1:Y(budget), y2:Y(budget), class:"chart-deadline"}, svg);
+  for (const point of points) {
+    const x = X(point.t_us), y = Y(point.response_us);
+    const mark = point.late
+      ? svgEl("polygon", {points:`${x},${y-5} ${x-5},${y+4} ${x+5},${y+4}`, class:"chart-late"}, svg)
+      : svgEl("circle", {cx:x, cy:y, r:3.5, class:"chart-normal"}, svg);
+    svgEl("title", {text:`${liveAxisTime(point.t_us)} in sample: ${monitorTime(point.response_us, budget)}; ${point.late ? "late" : "on time"}`}, mark);
+  }
+  box.appendChild(svg);
+  box.appendChild(h("div", {class:"chart-key"},
+    h("span", {}, h("i", {"aria-hidden":"true"}), "On time"),
+    h("span", {}, h("i", {class:"late", "aria-hidden":"true"}), "Late"),
+    h("span", {}, `Dashed line: deadline ${monitorTime(budget)}`)));
+  box.appendChild(h("p", {class:"note"}, "Each point is positioned at the response start, measured from the earliest retained event in this sample, not the start of the run. Points are not connected across unobserved intervals. Displayed times are rounded."));
+  const key = String(index);
+  const details = h("details", {});
+  if (liveChartOpen.has(key)) details.setAttribute("open", "");
+  details.addEventListener("toggle", () => { if (details.open) liveChartOpen.add(key); else liveChartOpen.delete(key); });
+  const summary = h("summary", {"data-live-focus": `live-chart-${key}`}, "View plotted observations as a table");
+  details.appendChild(summary);
+  const tableRows = points.map((p) => h("tr", {}, h("td", {}, monitorTime(p.t_us)), h("td", {}, monitorTime(p.response_us, budget)), h("td", {}, p.late ? "Late" : "On time")));
+  details.appendChild(h("div", {class:"monitor-table"}, h("table", {},
+    h("caption", {}, `Plotted observations — ${name}`),
+    h("thead", {}, h("tr", {}, ["Time in sample", "Response", "Status"].map((label) => h("th", {scope:"col"}, label)))),
+    h("tbody", {}, tableRows))));
+  box.appendChild(details);
+  return box;
+}
+function renderLiveHistogram(item, index, panelWidth, stale) {
+  const name = monitorMessage(item.name) || "Unnamed deadline";
+  const box = h("div", {class: "live-chart live-histogram"}, h("h3", {}, `Latency distribution — ${name}`));
+  const hist = item.histogram;
+  const bounds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, null];
+  const labels = ["[0%, 25%]", "(25%, 50%]", "(50%, 75%]", "(75%, 100%]",
+    "(100%, 125%]", "(125%, 150%]", "(150%, 200%]", "(200%, ∞)"];
+  const shortLabels = [["0", "≤25"], [">25", "≤50"], [">50", "≤75"], [">75", "≤100"],
+    [">100", "≤125"], [">125", "≤150"], [">150", "≤200"], [">200", "∞"]];
+  let valid = !!hist && typeof hist === "object" && !Array.isArray(hist) && hist.basis === "deadline_fraction" &&
+    Number.isSafeInteger(hist.total) && hist.total >= 0 && Number.isSafeInteger(item.responses) && item.responses === hist.total &&
+    Number.isSafeInteger(item.misses) && item.misses >= 0 && item.misses <= hist.total &&
+    typeof item.budget_us === "number" && Number.isFinite(item.budget_us) && item.budget_us > 0 &&
+    Array.isArray(hist.buckets) && hist.buckets.length === bounds.length;
+  let total = 0, late = 0;
+  if (valid) {
+    for (let i = 0; i < bounds.length; i++) {
+      const bucket = hist.buckets[i];
+      if (!bucket || typeof bucket !== "object" || Array.isArray(bucket) || bucket.upper_fraction !== bounds[i] ||
+          !Number.isSafeInteger(bucket.count) || bucket.count < 0) { valid = false; break; }
+      total += bucket.count;
+      if (i >= 4) late += bucket.count;
+      if (!Number.isSafeInteger(total) || !Number.isSafeInteger(late)) { valid = false; break; }
+    }
+    if (total !== hist.total || late !== item.misses) valid = false;
+  }
+  if (!valid) {
+    box.appendChild(h("p", {class:"note monitor-warning"}, "Distribution unavailable: histogram data is missing or its counts and bounds are inconsistent."));
+    return box;
+  }
+  box.appendChild(h("p", {class:"note"}, `All ${fmtInt(hist.total)} matched completed responses in this retained sample; provisional. Exactly at the deadline is on time. Percentages are of the ${monitorTime(item.budget_us)} deadline.`));
+  if (stale) box.appendChild(h("p", {class:"note monitor-warning"}, "This distribution is a stale or stopped snapshot and may not show the current target state."));
+  const counts = hist.buckets.map((b) => b.count);
+  const max = Math.max(...counts);
+  if (max === 0) {
+    box.appendChild(h("p", {class:"note"}, "No matched completed responses are available in this sample."));
+  } else {
+    const W = Math.max(300, Math.min(900, Number(panelWidth) > 0 ? Number(panelWidth) - 52 : 680));
+    const H = 245, m = {l:48, r:12, t:28, b:58}, iw = W-m.l-m.r, ih = H-m.t-m.b, slot = iw/8;
+    const svg = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":
+      `${name}: distribution of ${fmtInt(hist.total)} matched completed responses in eight deadline-percentage intervals. Exactly at the deadline is on time. Use the table for interval bounds and counts.`});
+    svgEl("text", {x:m.l, y:15, class:"chart-axis", text:"Responses"}, svg);
+    const defs = svgEl("defs", {}, svg), patternId = `live-hist-late-${index}`;
+    const pattern = svgEl("pattern", {id:patternId, width:7, height:7, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)"}, defs);
+    svgEl("rect", {x:0, y:0, width:7, height:7, fill:"var(--critical)"}, pattern);
+    svgEl("line", {x1:0, y1:0, x2:0, y2:7, stroke:"var(--surface)", "stroke-width":2}, pattern);
+    const ticks = max > 1 ? [0, Math.floor(max/2), max] : [0, max];
+    for (const count of ticks) {
+      const y = m.t + ih - (count/max)*ih;
+      svgEl("line", {x1:m.l, x2:W-m.r, y1:y, y2:y, class:"chart-grid"}, svg);
+      const axisCount = count >= 100000 ? count.toExponential(2) : fmtInt(count);
+      svgEl("text", {x:m.l-7, y:y+4, "text-anchor":"end", class:"chart-axis", text:axisCount}, svg);
+    }
+    for (let i = 0; i < counts.length; i++) {
+      const x = m.l + i*slot + slot*0.18, width = slot*0.64, barHeight = (counts[i]/max)*ih;
+      const bar = svgEl("rect", {x, y:m.t+ih-barHeight, width, height:barHeight, class:"hist-bar",
+        fill:i < 4 ? "var(--series-1)" : `url(#${patternId})`}, svg);
+      svgEl("title", {text:`${labels[i]} of deadline: ${fmtInt(counts[i])} ${counts[i] === 1 ? "response" : "responses"}`}, bar);
+      const cx = m.l + (i+0.5)*slot;
+      svgEl("text", {x:cx, y:H-36, "text-anchor":"middle", class:"hist-tick", text:shortLabels[i][0]}, svg);
+      svgEl("text", {x:cx, y:H-23, "text-anchor":"middle", class:"hist-tick", text:shortLabels[i][1]}, svg);
+    }
+    const deadlineX = m.l + 4*slot;
+    svgEl("line", {x1:deadlineX, x2:deadlineX, y1:m.t-3, y2:m.t+ih, class:"hist-deadline"}, svg);
+    svgEl("text", {x:deadlineX+3, y:15, class:"chart-axis", text:"Deadline"}, svg);
+    svgEl("text", {x:W-m.r, y:H-6, "text-anchor":"end", class:"hist-tick", text:"% of deadline"}, svg);
+    box.appendChild(svg);
+    if (max >= 100000) box.appendChild(h("p", {class:"note"}, "Large axis counts are abbreviated; the table shows full counts."));
+  }
+  box.appendChild(h("p", {class:"note"}, "Each interval includes its upper bound and excludes its lower bound, except the first includes zero. Hatched bars are late."));
+  const key = `hist-${index}`, details = h("details", {});
+  if (liveChartOpen.has(key)) details.setAttribute("open", "");
+  details.addEventListener("toggle", () => { if (details.open) liveChartOpen.add(key); else liveChartOpen.delete(key); });
+  details.appendChild(h("summary", {"data-live-focus":`live-hist-${index}`}, "Distribution data as a table"));
+  const rows = labels.map((label, i) => h("tr", {}, h("td", {}, label), h("td", {}, fmtInt(counts[i])),
+    h("td", {}, i < 4 ? "On time" : "Late")));
+  details.appendChild(h("div", {class:"monitor-table"}, h("table", {},
+    h("caption", {}, `Distribution data — ${name}; intervals are percentages of the deadline`),
+    h("thead", {}, h("tr", {}, ["Interval", "Responses", "Status"].map((label) => h("th", {scope:"col"}, label)))),
+    h("tbody", {}, rows))));
+  box.appendChild(details);
+  return box;
+}
+function renderLiveMonitor() {
+  const panel = $("#live-monitor"), status = $("#live-monitor-status"), body = $("#live-monitor-body");
+  panel.hidden = state.mode !== "live";
+  if (panel.hidden) return;
+  const monitor = state.monitor, data = monitor.data;
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  const focusKey = active && typeof active.getAttribute === "function" ? active.getAttribute("data-live-focus") : null;
+  let message = "Waiting for live recording status.";
+  if (monitor.error) message = data && data.state !== "idle" ? "Connection lost — showing stale observations." : "Live recording status is unavailable.";
+  else if (data && data.state === "idle") message = "No active recording reported.";
+  else if (data && data.state === "recording") message = "Recording in progress.";
+  else if (data && data.state === "stale") message = "Recording status is stale — waiting for a fresh update.";
+  else if (data && data.state === "finished") message = "Live monitoring stopped — final recording still needs verification.";
+  else if (data && data.state === "error") message = "Live recording monitor reported an error.";
+  else if (data) message = "Live recording state is unavailable.";
+  if (status.textContent !== message) status.textContent = message;
+  if (!data) {
+    body.replaceChildren(h("p", {class: "note"}, monitor.error
+      ? "The monitoring service could not be reached. No live observations are available."
+      : "Waiting for a recording status from the monitored target."));
+    return;
+  }
+  if (data.state === "idle") {
+    body.replaceChildren(h("p", {class: "note"}, monitor.error
+      ? "The monitoring service could not be reached. No live observations are available."
+      : "No recording status is currently being relayed to this dashboard."));
+    return;
+  }
+  const metrics = [
+    ["Elapsed", monitorDuration(data.elapsed_seconds)],
+    ["Events observed", monitorCount(data.events)],
+    ["Matched responses (sample)", monitorCount(data.responses)],
+    ["Late responses (sample)", monitorCount(data.misses)],
+    ["Dropped (observed)", monitorCount(data.dropped)],
+    ["Waiting in recorder", monitorCount(data.queued)],
+  ];
+  const identity = [monitorMessage(data.label) ? `Recording: ${monitorMessage(data.label)}` : null,
+    monitorMessage(data.session) ? `Session: ${monitorMessage(data.session)}` : null,
+    monitorMessage(data.source) ? `Source reported: ${monitorMessage(data.source)}` : null].filter(Boolean);
+  const children = [];
+  if (identity.length) children.push(h("p", {class: "note"}, identity.join(" · ")));
+  children.push(h("dl", {class: "monitor-metrics"}, metrics.map(([name, value]) =>
+    h("div", {}, h("dt", {}, name), h("dd", {}, value)))));
+  if (data.loss_state === "loss-detected") {
+    children.push(h("p", {class: "note monitor-warning"}, "Event loss has been observed. This run cannot be treated as complete evidence."));
+  } else if (data.loss_state === "unknown" || !Number.isSafeInteger(data.dropped) || data.dropped < 0) {
+    children.push(h("p", {class: "note"}, "Event loss is unknown until it can be inspected; a missing value does not mean zero."));
+  } else {
+    children.push(h("p", {class: "note"}, "Drop counts are observed so far; final recording completeness is not established."));
+  }
+  if (data.discovery_incomplete === true) children.push(h("p", {class: "note monitor-warning"}, "Recorder discovery is incomplete; some components may be missing."));
+  if (data.tail_truncated === true) children.push(h("p", {class: "note monitor-warning"}, "The relay retained only recent recording bytes; earlier events are not represented."));
+  if (data.output_error === true) children.push(h("p", {class: "note monitor-warning"}, "Recorder output failed; these observations are incomplete."));
+  const unopened = Array.isArray(data.components) ? data.components.filter((c) => c && c.opened === false).map((c) => monitorMessage(c.name)).filter(Boolean) : [];
+  if (unopened.length) children.push(h("p", {class: "note monitor-warning"}, `Components not yet opened: ${unopened.join(", ")}.`));
+  if (data.capture_coverage === "discovery") children.push(h("p", {class: "note"}, "Discovery cannot establish that every intended component joined."));
+  const coverage = monitorMessage(data.coverage);
+  children.push(h("p", {class: "note"}, "Provisional response counts and latency statistics describe a recent bounded sample of matched responses. They can change as the sample moves." + (coverage ? ` ${coverage}` : "")));
+  if (Array.isArray(data.deadlines) && data.deadlines.length) {
+    const rows = data.deadlines.slice(0, 32).map((item) => {
+      if (!item || typeof item !== "object") return h("tr", {}, h("td", {colspan: 7}, "Invalid deadline"));
+      const name = monitorMessage(item.name) || "Unnamed deadline";
+      const error = monitorMessage(item.error);
+      return h("tr", {}, h("td", {}, name), h("td", {}, monitorTime(item.budget_us)),
+        h("td", {}, error ? "Unknown" : monitorCount(item.responses)), h("td", {}, error ? "Unknown" : monitorCount(item.misses)),
+        h("td", {}, error ? "Unknown" : monitorTime(item.p50_us, item.budget_us)), h("td", {}, error ? "Unknown" : monitorTime(item.p99_us, item.budget_us)),
+        h("td", {}, error || "Provisional"));
+    });
+    children.push(h("div", {class: "monitor-table"}, h("table", {},
+      h("caption", {}, "Per-deadline sample — provisional"),
+      h("thead", {}, h("tr", {}, ["Deadline", "Budget", "Responses", "Late", "p50", "p99", "Status"].map((label) => h("th", {scope: "col"}, label)))),
+      h("tbody", {}, rows))));
+    children.push(h("p", {class: "note"}, "Unanswered and in-flight requests are unknown in this bounded sample; zero late completed responses does not establish that every request met its deadline."));
+    data.deadlines.slice(0, 32).forEach((item, index) => {
+      if (!item || typeof item !== "object") return;
+      const pairingCaution = monitorMessage(item.pairing_caution);
+      if (pairingCaution) children.push(h("p", {class: "note monitor-warning"}, `${monitorMessage(item.name) || "Deadline"}: ${pairingCaution} This snapshot remains provisional.`));
+      if (monitorMessage(item.error)) return;
+      const caution = monitorMessage(item.p99_caution) || (Number.isSafeInteger(item.responses) && item.responses > 0 && item.responses < 1000
+        ? "p99 from a small sample can be unstable; interpret it with the response count." : "");
+      if (caution) children.push(h("p", {class: "note monitor-warning"}, `${monitorMessage(item.name) || "Deadline"}: ${caution}`));
+      if (Array.isArray(item.points)) children.push(renderLiveChart(item, index, panel.clientWidth, !!monitor.error || data.state !== "recording"));
+      else children.push(h("p", {class: "note"}, "Live chart data is not available for this deadline."));
+      if (item.histogram == null) children.push(h("p", {class: "note"}, "Distribution unavailable: no histogram data was received."));
+      else children.push(renderLiveHistogram(item, index, panel.clientWidth, !!monitor.error || data.state !== "recording"));
+    });
+  }
+  const analyticsError = monitorMessage(data.analytics_error);
+  if (analyticsError) children.push(h("p", {class: "note monitor-warning"}, `Live analytics unavailable: ${analyticsError}`));
+  const error = monitorMessage(data.error);
+  if (error) children.push(h("p", {class: "note monitor-warning"}, error));
+  if (monitor.error && monitor.lastOk) children.push(h("p", {class: "note"}, "The displayed snapshot may no longer reflect the recorder."));
+  children.push(h("p", {class: "note"}, "Live observations are not final evidence. Transfer the finished recording, inspect it for completeness, and run deadline analysis to verify results."));
+  body.replaceChildren(...children);
+  // Preserve keyboard focus on a chart table across the three-second refresh.
+  if (focusKey && typeof body.querySelectorAll === "function") {
+    const next = [...body.querySelectorAll("[data-live-focus]")].find((el) => el.getAttribute("data-live-focus") === focusKey);
+    if (next) next.focus({preventScroll: true});
+  }
+}
+async function pollLiveMonitor() {
+  const monitor = state.monitor;
+  if (state.mode !== "live" || monitor.inFlight) return;
+  const generation = monitor.generation;
+  monitor.inFlight = true;
+  try {
+    const data = await fetchJson(state.live.base + "api/live", 5000);
+    if (generation !== monitor.generation || state.mode !== "live") return;
+    if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.state !== "string") throw new Error("Invalid monitor response");
+    monitor.data = data;
+    monitor.error = null;
+    monitor.lastOk = Date.now();
+    renderLiveMonitor();
+  } catch (error) {
+    if (generation !== monitor.generation || state.mode !== "live") return;
+    monitor.error = error.name === "AbortError" ? "Monitor timed out" : "Monitor unavailable";
+    renderLiveMonitor();
+  } finally {
+    if (generation === monitor.generation) monitor.inFlight = false;
+  }
+}
+/* LIVE_MONITOR_END */
 function startLive() {
   stopLive();
+  renderLiveMonitor();
   pollLive();
+  pollLiveMonitor();
   state.live.timer = setInterval(pollLive, 3000);
+  state.monitor.timer = setInterval(pollLiveMonitor, 3000);
 }
-function stopLive() { if (state.live.timer) clearInterval(state.live.timer); state.live.timer = null; }
+function stopLive() {
+  if (state.live.timer) clearInterval(state.live.timer);
+  if (state.monitor.timer) clearInterval(state.monitor.timer);
+  state.live.timer = null;
+  state.monitor.timer = null;
+  state.monitor.generation++;
+  state.monitor.inFlight = false;
+  state.monitor.data = null;
+  state.monitor.error = null;
+  state.monitor.lastOk = 0;
+}
 
 /* A report made by `dlab report` carries its files inside the page, so it
    opens anywhere (email, chat, a USB stick) with no server. */
@@ -1522,6 +1928,7 @@ function renderAll() {
   for (const el of document.querySelectorAll("[data-word]")) el.textContent = el.dataset.word.replace("{one}", w.one);
   renderSelectors();
   renderSourceStatus();
+  renderLiveMonitor();
   renderBanner();
   renderHero();
   renderCase();
@@ -1611,14 +2018,19 @@ function renderHero() {
     return;
   }
   const s = run.summary;
+  const pending = run.unanswered === null ? "Unanswered count not reported." :
+    run.unanswered > 0 ? `${fmtInt(run.unanswered)} unanswered.` : "No unanswered responses reported.";
   if (s.misses > 0) {
-    hl.replaceChildren(h("span", { class: "late" }, `${fmtInt(s.misses)} of ${fmtInt(s.trials)}`), ` ${words(run).full} arrived late.`);
+    hl.replaceChildren(h("span", { class: "late" }, `${fmtInt(s.misses)} of ${fmtInt(s.trials)}`), ` completed ${words(run).full} arrived late. ${pending}`);
   } else {
-    hl.textContent = `All ${fmtInt(s.trials)} ${words(run).full} arrived on time.`;
+    hl.textContent = `${fmtInt(s.trials)} completed ${words(run).full} arrived on time. ${pending}`;
   }
   lede.textContent = `Run ${run.label}, deadline ${fmtMs(run.deadlineUs, 1)}.`;
   const rows = [
-    ["Miss rate", `${fmtPct(s.missRate)} (95% interval ${fmtPct(s.lo)} to ${fmtPct(s.hi)})`],
+    ["Completed-response miss rate", `${fmtPct(s.missRate)} (95% interval ${fmtPct(s.lo)} to ${fmtPct(s.hi)})`],
+    ["Unanswered", run.unanswered === null ? "Not reported" : fmtInt(run.unanswered)],
+    ["In flight at recording end", run.inFlight === null ? "Not reported" : fmtInt(run.inFlight)],
+    ["Interval context", "The interval assumes independent responses; correlation can reduce its reliability."],
     [`Typical ${words(run).one}`, fmtMs(s.p50)],
     ["Slowest 1%", `${fmtMs(s.p99)} or more`],
     [`Worst ${words(run).one}`, fmtMs(s.max)],
@@ -2015,12 +2427,14 @@ function renderEvery() {
   const X = (t) => m.l + ((t - a) / span) * iw;
   const Y = (us) => m.t + ih - (Math.min(us, yMaxUs) / yMaxUs) * ih;
   const late = inWin.filter((t) => t.miss);
+  const grouped = late.length > 500;
   const sel = selected();
 
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
-    "aria-label": zoomed
-      ? `Zoomed to ${fmtSec(a, span)} to ${fmtSec(b, span)}: ${fmtInt(inWin.length)} ${words(run).many}, ${fmtInt(late.length)} late.`
-      : `Response time of all ${fmtInt(run.summary.trials)} ${words(run).many} over the run, with ${fmtInt(run.summary.misses)} late ${words(run).many} marked.` });
+    "aria-label": (zoomed
+      ? `Zoomed to ${fmtSec(a, span)} to ${fmtSec(b, span)}: ${fmtInt(inWin.length)} completed ${words(run).many}, ${fmtInt(late.length)} late.`
+      : `Response time of ${fmtInt(run.summary.trials)} completed ${words(run).many} over the run, with ${fmtInt(run.summary.misses)} late.`) +
+      (grouped ? " Late markers are grouped by time, showing the slowest actual late response in each group." : " Each late response is marked.") });
   for (const v of ticks(0, yMaxUs / 1000, 5)) {
     svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(v * 1000), y2: Y(v * 1000), class: "gridline" }, svg);
     svgEl("text", { x: m.l - 8, y: Y(v * 1000) + 4, "text-anchor": "end", class: "tick", text: v + " ms" }, svg);
@@ -2036,14 +2450,14 @@ function renderEvery() {
     svgEl("rect", { x: x0, y: m.t, width: Math.max(1, x1 - x0), height: ih, class: "fault-band" }, fg);
   }
 
-  const cols = Math.max(40, Math.min(Math.floor(iw / 2), inWin.length || 1));
-  const bins = Array.from({ length: cols }, () => ({ min: Infinity, max: -Infinity, n: 0, late: 0, first: null, last: null, slowest: null }));
+  const cols = Math.max(40, Math.min(500, Math.floor(iw / 2), inWin.length || 1));
+  const bins = Array.from({ length: cols }, () => ({ min: Infinity, max: -Infinity, n: 0, late: 0, lateSlowest: null, first: null, last: null, slowest: null }));
   for (const tr of inWin) {
     const i = Math.min(cols - 1, Math.floor(((tr.t - a) / span) * cols));
     const bn = bins[i];
     bn.min = Math.min(bn.min, tr.r); bn.n++;
     if (tr.r > bn.max) { bn.max = tr.r; bn.slowest = tr; }
-    if (tr.miss) bn.late++;
+    if (tr.miss) { bn.late++; if (!bn.lateSlowest || tr.r > bn.lateSlowest.r) bn.lateSlowest = tr; }
     if (bn.first === null) bn.first = tr.n; bn.last = tr.n;
   }
   let d = "";
@@ -2086,15 +2500,20 @@ function renderEvery() {
     onClick: (e, px) => { const bn = binAt(px); if (bn.n) selectTrial(bn.slowest); },
   });
 
-  // Late stops: dots, focusable when there are few enough to tab through.
+  // For dense runs show one actual slowest late result per occupied time bin.
+  // The bin tooltip and table retain counts; no representative is fabricated.
+  const drawnLate = grouped ? bins.filter((bn) => bn.lateSlowest).map((bn) => ({trial: bn.lateSlowest, count: bn.late}))
+                            : late.map((trial) => ({trial, count: 1}));
+  if (grouped) $("#every-legend").append(h("span", {}, `Late dots grouped by time; each shows the slowest of its group (${fmtInt(late.length)} late in view)`));
   const missG = svgEl("g", {}, svg);
-  const focusable = late.length <= 300;
-  for (const t of late) {
+  const focusable = !grouped && late.length <= 300;
+  for (const item of drawnLate) {
+    const t = item.trial;
     const isSel = sel && sel.n === t.n;
     const c = svgEl("circle", { cx: X(t.t), cy: Y(t.r), r: isSel ? 5 : 4, class: "miss-dot", style: "cursor:pointer",
       tabindex: focusable ? 0 : null, role: focusable ? "button" : null,
       "aria-label": focusable ? `Late ${words(run).one}, trial ${t.n}, ${fmtMs(t.r)}, ${fmtGap(t.r - run.deadlineUs)} over the deadline` : null }, missG);
-    const rows = [["Response", fmtMs(t.r)], ["Over by", fmtGap(t.r - run.deadlineUs)], ["At", t.t.toFixed(2) + " s"]];
+    const rows = [["Response", fmtMs(t.r)], ["Over by", fmtGap(t.r - run.deadlineUs)], ["At", t.t.toFixed(2) + " s"], ...(grouped ? [["Late in time group", fmtInt(item.count)]] : [])];
     c.addEventListener("mousemove", (e) => showTip(e, rows, `Late ${words(run).one}, trial ${fmtInt(t.n)}`));
     c.addEventListener("mouseleave", hideTip);
     c.addEventListener("focus", () => showTipAt(c, rows, `Late ${words(run).one}, trial ${fmtInt(t.n)}`));
@@ -2112,7 +2531,7 @@ function renderEvery() {
 
   // Restore focus to the selected dot after a keyboard selection.
   if (state.refocus && sel) {
-    const i = late.findIndex((t) => t.n === sel.n);
+    const i = drawnLate.findIndex((item) => item.trial.n === sel.n);
     const dot = i >= 0 ? missG.children[i] : null;
     if (dot && focusable) dot.focus(); else box.focus();
     state.refocus = false;
@@ -2124,11 +2543,11 @@ function renderEvery() {
   if (!all.length) { tb.replaceChildren(h("p", {}, `No late ${words(run).many} in this run.`)); return; }
   const shown = all.slice(0, 500);
   tb.replaceChildren(h("table", {},
-    h("thead", {}, h("tr", {}, h("th", {}, "Trial"), h("th", {}, "Time in run"), h("th", {}, "Response"), h("th", {}, "Over deadline by"), h("th", {}, ""))),
+    h("thead", {}, h("tr", {}, h("th", {}, "Trial"), h("th", {}, "Time in run"), h("th", {}, "Response"), h("th", {}, "Deadline"), h("th", {}, "Over deadline by"), h("th", {}, ""))),
     h("tbody", {}, shown.map((t) => {
       const btn = h("button", { type: "button", "aria-label": `Select trial ${t.n}` }, sel && sel.n === t.n ? "Selected" : "Select");
       btn.addEventListener("click", () => selectTrial(t));
-      return h("tr", {}, h("td", {}, fmtInt(t.n)), h("td", {}, t.t.toFixed(2) + " s"), h("td", {}, fmtMs(t.r)), h("td", {}, fmtGap(t.r - run.deadlineUs)), h("td", {}, btn));
+      return h("tr", {}, h("td", {}, fmtInt(t.n)), h("td", {}, t.t.toFixed(2) + " s"), h("td", {}, liveFormatTime(t.r, run.deadlineUs)), h("td", {}, liveFormatTime(run.deadlineUs, t.r)), h("td", {}, fmtGap(t.r - run.deadlineUs)), h("td", {}, btn));
     })),
   ), ...(all.length > shown.length ? [h("p", {}, `Showing the first ${shown.length} of ${fmtInt(all.length)}.`)] : []));
 }
@@ -2138,8 +2557,13 @@ function renderEvery() {
    ===================================================================== */
 function renderTail() {
   const run = current(), other = compared(), box = $("#tail-chart");
-  const series = [run, other].filter(Boolean);
-  $("#tail-legend").replaceChildren(...series.map((r, i) => h("span", {}, h("i", { style: `background:var(--series-${i + 1})` }), r.label)));
+  // A miss-rate label refers to its own deadline; do not put it on another budget's line.
+  const comparable = other && run && other.deadlineUs === run.deadlineUs;
+  const series = [run, comparable ? other : null].filter(Boolean);
+  $("#tail-legend").replaceChildren(...series.map((r, i) => h("span", {}, h("i", { style: `background:var(--series-${i + 1})` }), r.label)),
+    ...(other && !comparable ? [h("span", {}, "Comparison omitted: different deadlines")] : []),
+    ...(series.some((r) => Math.floor(r.summary.sorted.length / 1500) > 1) ? [h("span", {}, "Tail steps reduced for display; hover and table use all recorded completed-response values at selected thresholds.")] : []),
+    h("span", {}, "Completed responses only; unanswered responses are not plotted. Displayed times are rounded."));
   if (!run) { box.replaceChildren(); $("#compare-panel").replaceChildren(); return; }
 
   const W = Math.max(320, box.clientWidth), H = 300, m = { l: 54, r: 16, t: 14, b: 34 };
@@ -2165,15 +2589,23 @@ function renderTail() {
 
   const curves = series.map((r, i) => {
     const s = r.summary.sorted, n = s.length;
-    // Step curve of P(response >= x). Thin out to ~1,500 points; keep the tail exact.
+    // P(response > x) just after every chosen distinct value. Equal values
+    // leave together; sampling preserves the exact count at each shown step.
     const pts = [];
     const stride = Math.max(1, Math.floor(n / 1500));
-    for (let k = 0; k < n; k++) {
-      if (k % stride && k < n - 200) continue;
-      pts.push([s[k], (n - k) / n]);
+    let k = 0, next = 0;
+    while (k < n) {
+      let end = k + 1;
+      while (end < n && s[end] === s[k]) end++;
+      if (k >= next || end >= n - 200) { pts.push([s[k], (n - end) / n]); next = k + stride; }
+      k = end;
     }
     let d = `M${X(0).toFixed(1)} ${Y(1).toFixed(1)}`;
-    for (const [x, p] of pts) d += `H${X(x).toFixed(1)}V${Y(p).toFixed(1)}`;
+    for (const [x, p] of pts) {
+      d += `H${X(x).toFixed(1)}`;
+      // Zero has no position on a log axis; do not draw it at the lowest tick.
+      if (p > 0) d += `V${Y(p).toFixed(1)}`;
+    }
     d += `H${X(s[n - 1]).toFixed(1)}`;
     svgEl("path", { d, class: `line-${i + 1}` }, svg);
     return { run: r, sorted: s };
@@ -2193,7 +2625,7 @@ function renderTail() {
     const sm = c.run.summary;
     const p = sm.misses / sm.trials;
     const y = p > 0 ? Y(p) : m.t + ih - 4;
-    const txt = p > 0 ? `${c.run.label}: ${fmtPct(p)} late` : `${c.run.label}: none late`;
+    const txt = p > 0 ? `${c.run.label}: ${fmtPct(p)} late among completed` : `${c.run.label}: none late among completed`;
     const xd = X(run.deadlineUs), right = fits(xd, txt);
     svgEl("text", { x: right ? xd + 6 : xd - 6, y: place(y - 6), "text-anchor": right ? "start" : "end", class: "label", text: txt, fill: "var(--ink-2)" }, svg);
     if (p > 0) svgEl("circle", { cx: X(run.deadlineUs), cy: y, r: 4, class: `hover-dot-${i + 1}` }, svg);
@@ -2203,11 +2635,11 @@ function renderTail() {
   const sel = selected();
   if (sel && sel.r <= xMaxUs) {
     const s = run.summary.sorted, n = s.length;
-    let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (s[mid] < sel.r) lo = mid + 1; else hi = mid; }
+    let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (s[mid] <= sel.r) lo = mid + 1; else hi = mid; }
     const p = (n - lo) / n;
     svgEl("line", { x1: X(sel.r), x2: X(sel.r), y1: m.t, y2: m.t + ih, class: "sel-line" }, svg);
-    svgEl("circle", { cx: X(sel.r), cy: Y(p), r: 7, class: "sel-ring" }, svg);
-    const selTxt = `Selected ${words(run).one}: ${fmtPct(p, 3)} as slow or slower`;
+    if (p > 0) svgEl("circle", { cx: X(sel.r), cy: Y(p), r: 7, class: "sel-ring" }, svg);
+    const selTxt = p > 0 ? `Selected ${words(run).one}: ${fmtPct(p, 3)} strictly slower` : "No completed responses strictly slower (zero is not shown on the log axis)";
     const right = !fits(X(sel.r), selTxt);
     svgEl("text", { x: right ? X(sel.r) - 6 : X(sel.r) + 6, y: place(m.t + ih - 8), "text-anchor": right ? "end" : "start", class: "label",
       text: selTxt }, svg);
@@ -2224,7 +2656,7 @@ function renderTail() {
     cross.setAttribute("x1", X(us)); cross.setAttribute("x2", X(us)); cross.setAttribute("visibility", "visible");
     const rows = curves.map((c, i) => {
       const n = c.sorted.length;
-      let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (c.sorted[mid] < us) lo = mid + 1; else hi = mid; }
+      let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (c.sorted[mid] <= us) lo = mid + 1; else hi = mid; }
       const p = (n - lo) / n;
       dots[i].setAttribute("cx", X(us)); dots[i].setAttribute("cy", Y(p)); dots[i].setAttribute("visibility", p > 0 ? "visible" : "hidden");
       return [c.run.label, p > 0 ? `${fmtPct(p, 3)} slower (${fmtInt(n - lo)})` : "none slower"];
@@ -2232,7 +2664,25 @@ function renderTail() {
     showTip(e, rows, `Slower than ${fmtMs(us)}`);
   });
   hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); });
-  box.replaceChildren(svg);
+  const tables = curves.map((c) => {
+    const values = c.sorted, n = values.length, limit = Math.min(500, n), rows = [];
+    let previous = null;
+    for (let i = 0; i < limit; i++) {
+      const index = limit === 1 ? 0 : Math.floor(i * (n - 1) / (limit - 1));
+      const value = values[index];
+      if (previous !== null && value === previous) continue;
+      previous = value;
+      let lo = 0, hi = n;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (values[mid] <= value) lo = mid + 1; else hi = mid; }
+      rows.push(h("tr", {}, h("td", {}, fmtMs(value)), h("td", {}, fmtInt(n - lo)), h("td", {}, fmtInt(n)), h("td", {}, fmtPct((n - lo) / n, 3))));
+    }
+    return h("section", {}, h("h4", {}, c.run.label),
+      h("table", {}, h("caption", {}, "Completed response thresholds and strictly slower counts"),
+        h("thead", {}, h("tr", {}, ["Threshold", "Slower", "Completed", "Share slower"].map((name) => h("th", {scope: "col"}, name)))), h("tbody", {}, rows)),
+      n > limit ? h("p", {class: "note"}, `Up to 500 sampled thresholds from ${fmtInt(n)} completed responses; each count uses the full completed set.`) : null);
+  });
+  box.replaceChildren(svg, h("details", {class: "table"}, h("summary", {}, "Tail data as a table"),
+    h("p", {class: "note"}, "Zero cannot be plotted on the logarithmic axis. Unanswered responses are not included."), ...tables));
 
   renderCompare(run, other);
 }
@@ -2272,14 +2722,15 @@ function renderCompare(run, other) {
         h("th", {}, h("span", { class: "swatch", style: "background:var(--series-1)" }), run.label),
         h("th", {}, h("span", { class: "swatch", style: "background:var(--series-2)" }), other.label))),
       h("tbody", {},
-        row(cap(words(run).many), fmtInt(a.trials), fmtInt(b.trials)),
-        row("Late", fmtInt(a.misses), fmtInt(b.misses)),
-        row("Miss rate", fmtPct(a.missRate), fmtPct(b.missRate)),
+        row("Completed responses", fmtInt(a.trials), fmtInt(b.trials)),
+        row("Late among completed", fmtInt(a.misses), fmtInt(b.misses)),
+        row("Unanswered", run.unanswered === null ? "Not reported" : fmtInt(run.unanswered), other.unanswered === null ? "Not reported" : fmtInt(other.unanswered)),
+        row("Completed-response miss rate", fmtPct(a.missRate), fmtPct(b.missRate)),
         row("Typical", fmtMs(a.p50), fmtMs(b.p50)),
         row("Slowest 1%", fmtMs(a.p99), fmtMs(b.p99)),
         row("Worst", fmtMs(a.max), fmtMs(b.max)),
       )),
-    h("p", { style: "margin:14px 0 6px" }, `Change in miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}).`),
+    h("p", { style: "margin:14px 0 6px" }, `Change in completed-response miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}). The interval assumes independent responses and can be unreliable for correlated observations.`),
     ...comparisonVerdict(run, other),
   );
 }
@@ -2420,9 +2871,15 @@ function renderTimeline() {
     },
   });
   chart.replaceChildren(svg);
+  let spanCount = 0;
+  const spanRows = [];
+  for (const lane of tr.lanes) for (const sp of lane.spans) {
+    spanCount++;
+    if (spanRows.length < 500) spanRows.push(h("tr", {}, h("td", {}, lane.name), h("td", {}, sp.state), h("td", {}, fmtMs(sp.t0)), h("td", {}, fmtMs(sp.t1))));
+  }
   panel.append(h("details", { class: "table" }, h("summary", {}, "Thread activity as a table"),
-    h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Thread"), h("th", {}, "State"), h("th", {}, "From"), h("th", {}, "To"))),
-      h("tbody", {}, tr.lanes.flatMap((l) => l.spans.map((sp) => h("tr", {}, h("td", {}, l.name), h("td", {}, sp.state), h("td", {}, fmtMs(sp.t0)), h("td", {}, fmtMs(sp.t1))))))))));
+    h("div", { class: "scroll" }, h("table", {}, h("caption", {}, "Thread activity from the selected trace"), h("thead", {}, h("tr", {}, h("th", {scope:"col"}, "Thread"), h("th", {scope:"col"}, "State"), h("th", {scope:"col"}, "From"), h("th", {scope:"col"}, "To"))),
+      h("tbody", {}, spanRows))), spanCount > spanRows.length ? h("p", {class: "note"}, `Showing ${fmtInt(spanRows.length)} of ${fmtInt(spanCount)} spans.`) : null));
 }
 
 /* =====================================================================
@@ -2474,21 +2931,37 @@ function renderMargin() {
     return;
   }
   const mg = run.margin;
+  if (!mg || typeof mg !== "object" || Array.isArray(mg) || typeof mg.deadline_us !== "number" || !Number.isFinite(mg.deadline_us) || mg.deadline_us <= 0 || !Array.isArray(mg.messages)) {
+    body.replaceChildren(emptyState("Margin data unavailable", "A positive deadline and a valid message list are required."));
+    return;
+  }
+  if (!mg.messages.length) {
+    body.replaceChildren(emptyState("No measured margins", "The measurement contains no eligible messages."));
+    return;
+  }
+  if (mg.messages.some((msg) => !msg || typeof msg !== "object" || Array.isArray(msg) ||
+      [msg.message, msg.from, msg.to].some((name) => typeof name !== "string" || !name.trim()) ||
+      typeof msg.margin_us !== "number" || !Number.isFinite(msg.margin_us) || msg.margin_us < 0)) {
+    body.replaceChildren(emptyState("Margin data unavailable", "Each message needs valid labels and a finite nonnegative measured margin."));
+    return;
+  }
   const msgs = mg.messages.slice().sort((a, b) => a.margin_us - b.margin_us);
+  // Keep the displayed SVG and table bounded, using actual tightest values.
+  const displayedMsgs = msgs.slice(0, 500);
   const panel = h("div", { class: "panel" }); const chart = h("div", { class: "chart" });
   panel.append(chart); body.replaceChildren(panel);
   const W = Math.max(320, chart.clientWidth || body.clientWidth - 34);
   const rowH = 44, labelW = Math.min(260, W * 0.42), m = { l: labelW, r: 90, t: 8, b: 26 };
-  const H = m.t + msgs.length * rowH + m.b, iw = W - m.l - m.r;
-  const maxV = mg.deadline_us;
+  const H = m.t + displayedMsgs.length * rowH + m.b, iw = W - m.l - m.r;
+  const maxV = displayedMsgs.reduce((max, msg) => Math.max(max, msg.margin_us), mg.deadline_us);
   const X = (us) => m.l + (us / maxV) * iw;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Extra delay each message can absorb before stops start missing the deadline." });
   for (const v of ticks(0, maxV / 1000, 5)) {
     svgEl("line", { x1: X(v * 1000), x2: X(v * 1000), y1: m.t, y2: H - m.b, class: "gridline" }, svg);
     svgEl("text", { x: X(v * 1000), y: H - 8, "text-anchor": "middle", class: "tick", text: v + " ms" }, svg);
   }
-  const tightest = msgs[0].margin_us;
-  msgs.forEach((msg, i) => {
+  const tightest = displayedMsgs[0].margin_us;
+  displayedMsgs.forEach((msg, i) => {
     const y = m.t + i * rowH;
     const tight = msg.margin_us === tightest && msgs.length > 1;
     svgEl("text", { x: 0, y: y + 18, class: "label-strong", text: msg.message }, svg);
@@ -2499,7 +2972,15 @@ function renderMargin() {
     svgEl("text", { x: X(msg.margin_us) + 8, y: y + 24, class: tight ? "label-strong" : "label", text: fmtMs(msg.margin_us) + (tight ? "  tightest" : "") }, svg);
   });
   chart.replaceChildren(svg);
-  panel.append(h("p", { class: "note" }, `Steps of ${mg.step_us || 50} \u00B5s, ${mg.replays_per_step || 10} replays each.`));
+  if (msgs.length > displayedMsgs.length) panel.append(h("p", {class: "note"}, `Showing ${fmtInt(displayedMsgs.length)} of ${fmtInt(msgs.length)} messages; tightest first.`));
+  const step = typeof mg.step_us === "number" && Number.isFinite(mg.step_us) && mg.step_us > 0 ? `${mg.step_us} µs` : "unknown";
+  const replays = Number.isSafeInteger(mg.replays_per_step) && mg.replays_per_step > 0 ? String(mg.replays_per_step) : "unknown";
+  panel.append(h("p", { class: "note" }, `Step size: ${step}; replays per step: ${replays}.`));
+  panel.append(h("details", {class: "table"}, h("summary", {}, "Message margins as a table"),
+    h("div", {class: "scroll"}, h("table", {}, h("caption", {}, "Measured message margins"),
+      h("thead", {}, h("tr", {}, ["Message", "From", "To", "Margin", "Share of deadline"].map((name) => h("th", {scope:"col"}, name)))),
+      h("tbody", {}, displayedMsgs.map((msg) => h("tr", {}, h("td", {}, msg.message), h("td", {}, msg.from), h("td", {}, msg.to), h("td", {}, fmtMs(msg.margin_us)), h("td", {}, fmtPct(msg.margin_us / mg.deadline_us, 0))))))),
+    msgs.length > displayedMsgs.length ? h("p", {class: "note"}, `Showing ${fmtInt(displayedMsgs.length)} of ${fmtInt(msgs.length)} messages; tightest first.`) : null));
 }
 
 /* =====================================================================
@@ -2844,14 +3325,14 @@ function renderHome() {
     box.replaceChildren(keepOpen(box, h("details", { class: "runs" },
       h("summary", {}, `All ${fmtInt(measured.length)} runs measured on QNX, with their numbers`),
       h("div", { class: "panel" }, h("div", { class: "scroll" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", {}, "Run"), h("th", {}, "Trials"), h("th", {}, "Late"), h("th", {}, "Miss rate (95% interval)"), h("th", {}, "Worst"), h("th", {}, ""))),
+        h("thead", {}, h("tr", {}, h("th", {}, "Run"), h("th", {}, "Completed"), h("th", {}, "Late (completed)"), h("th", {}, "Unanswered"), h("th", {}, "Completed miss rate (95% interval)"), h("th", {}, "Worst completed"), h("th", {}, ""))),
         h("tbody", {}, measured.map((r) => {
           const s = r.summary;
-          return h("tr", {}, h("td", {}, r.label), h("td", {}, fmtInt(s.trials)), h("td", {}, fmtInt(s.misses)),
+          return h("tr", {}, h("td", {}, r.label), h("td", {}, fmtInt(s.trials)), h("td", {}, fmtInt(s.misses)), h("td", {}, r.unanswered === null ? "Not reported" : fmtInt(r.unanswered)),
             h("td", {}, `${fmtPct(s.missRate)} (${fmtPct(s.lo)} to ${fmtPct(s.hi)})`), h("td", {}, fmtMs(s.max)),
             h("td", {}, h("a", { href: labHref({ run: r.id }, "") }, "Open in lab")));
         })))),
-        h("p", { class: "note" }, "Measured on QNX. QEMU timings show relative effects only.")))));
+        h("p", { class: "note" }, "Measured on QNX. QEMU timings show relative effects only. The intervals assume independent responses and may be unreliable for correlated observations.")))));
   }
 
   // Replay of the stop the evidence is about

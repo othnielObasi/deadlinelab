@@ -26,6 +26,8 @@ Raw target recordings and results retain their QNX origin. Derived reports, read
 | `minimal-fixed.json`, `margin-fixed.json`, `shrink-trial1839/` | `dlab shrink --plan plan.txt --recording recording-fixed.dlr --run 'bash scripts/shrink-run.sh ...'`: the causes, the margins and every experiment's plan, results and wake-up log; `make check` recomputes them | 7c |
 | `lock-<name>/pass`, `lock-<name>/injected-regression` | `sh lock-check.sh <name>.plan.txt <variant>` on the target for each lock in `../locks/`: on the committed build, and on a build broken as `injected-regression.diff` shows | 7b |
 | `proposal.json`, `proposal-request.json` | `dlab propose` with `--provider openai`: the AI diagnostician's answer, and exactly what was sent (`--dry-run`) | 7b |
+| `live-chart-qemu/` | QNX 8.0 QEMU recorder, SFTP relay and provisional live-chart observations; see its [README](live-chart-qemu/README.md) | Functional end-to-end test |
+| `live-recorder-qemu/` | QNX 8.0 QEMU live-recorder smoke test, raw recording, provisional snapshots, source snapshot and logs; see its [README](live-recorder-qemu/README.md) | Functional smoke test |
 | `recording-overhead-qemu/` | Two paired e-stop baseline/preload runs, raw recordings, reproducible source snapshot, and native recorder checks on QNX 8.0 QEMU; see [results](../docs/RESULTS.md#qnx-qemu-recorder-checks) | 7 |
 
 The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH: copy files as `qnxuser` and run the scripts with `sudo`.

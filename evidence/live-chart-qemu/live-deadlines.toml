@@ -1,0 +1,12 @@
+[[deadline]]
+name="marks"
+budget_us=1000000
+pair="order"
+[deadline.start]
+component="live-native"
+event="mark"
+code=77
+[deadline.end]
+component="live-native"
+event="mark"
+code=77
