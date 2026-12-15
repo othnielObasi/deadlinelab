@@ -154,6 +154,9 @@ button.primary:hover { opacity: 0.9; }
 .source {
   display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2);
 }
+#monitor-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; font-size: 12px; color: var(--ink-2); background: transparent; border-radius: 999px; }
+#monitor-toggle::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+#monitor-toggle[hidden] { display: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .dot.live { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
 .dot.demo { background: var(--warning); }
@@ -171,7 +174,16 @@ body[data-empty="true"] #view-lab .hero { grid-template-columns: 1fr; min-height
 
 /* ---------- provisional live recording monitor ---------- */
 .live-monitor { max-width: 1148px; margin: 18px auto 0; border-left: 4px solid var(--series-1); }
-.live-monitor[hidden] { display: none; }
+.live-monitor[hidden] { display: none !important; }
+/* An idle target is a compact status, not a provisional recording. */
+.live-monitor[data-idle="true"] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 10px 14px; border-left-color: var(--rule); }
+.live-monitor[data-idle="true"] .monitor-title h2 { font-size: 14px; }
+.live-monitor[data-idle="true"] .monitor-provisional { display: none; }
+.live-monitor[data-idle="true"] .monitor-status { margin: 0; font-size: 13px; font-weight: 400; }
+.live-monitor[data-idle="true"] #live-monitor-body { margin-left: auto; max-width: 100%; }
+.monitor-setup { max-width: 46ch; font-size: 13px; }
+.monitor-setup summary { cursor: pointer; color: var(--series-1); font-weight: 600; }
+.monitor-setup .note { margin: 6px 0 0; }
 .monitor-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
 .monitor-title h2 { font-size: 20px; }
 .monitor-provisional { color: var(--warning); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
@@ -244,6 +256,8 @@ details.table .scroll { max-height: 280px; overflow: auto; margin-top: 8px; }
   letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance;
 }
 .hero h1 .late { color: var(--critical); }
+.hero-accounting { display: block; margin-top: 6px; color: var(--ink-2); font-size: 13px; }
+.hero-accounting.warning { color: var(--warning); font-weight: 600; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 18px 0 0; font-size: 14px; }
 .facts dt { color: var(--ink-3); }
 .facts dd { margin: 0; }
@@ -613,6 +627,10 @@ details.runs[open] > summary { margin-bottom: 12px; }
 body[data-view="lab"] .gh { padding: 0 7px; }
 body[data-view="lab"] .gh-text { display: none; }   /* the lab's bar also holds the run selectors */
 @media (max-width: 1180px) and (min-width: 761px) { .bar { gap: 8px 12px; } .field select { max-width: 150px; } }
+@media (min-width: 1181px) {
+  body[data-view="lab"] .bar { gap: 8px 10px; }
+  body[data-view="lab"] .lab-only .field select { max-width: 220px; }
+}
 #compare-panel th { white-space: normal; vertical-align: bottom; }
 
 @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -641,10 +659,22 @@ footer p { margin: 4px 0; max-width: 90ch; }
   .stages { grid-template-columns: 1fr; }
   .causes li { grid-template-columns: 34px 1fr; }
   .causes .when { grid-column: 2; text-align: left; }
-  .bar { gap: 8px 12px; position: static; }
+  .bar {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center; gap: 7px 10px; padding: 8px 12px; position: static;
+  }
+  .brand { width: auto; min-width: 0; grid-column: 1; grid-row: 1; font-size: 16px; }
+  .views { grid-column: 2; grid-row: 1; gap: 10px; margin: 0; }
+  #theme-toggle { grid-column: 3; grid-row: 1; }
+  .lab-only { display: grid; grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .lab-only > .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; font-size: 12px; }
+  .lab-only > .field select { width: 100%; min-width: 0; max-width: none; }
+  #source-status { grid-column: 1; grid-row: 3; min-width: 0; }
+  #monitor-toggle { grid-column: 2; grid-row: 3; justify-self: end; }
+  .gh { grid-column: 3; grid-row: 3; justify-self: end; }
+  #load-files { grid-column: 1 / -1; grid-row: 4; justify-self: start; }
   .case { position: static; }
   #view-lab section { scroll-margin-top: 150px; }
-  .brand { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
@@ -671,15 +701,16 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <label class="field">Compare with <select id="compare-select" aria-label="Run to compare with"></select></label>
   </span>
   <span class="source" id="source-status" aria-live="polite"><span class="dot"></span><span>Starting</span></span>
+  <button type="button" id="monitor-toggle" aria-controls="live-monitor" aria-expanded="false" hidden>Monitor · checking</button>
   <button type="button" id="load-files">Load files</button>
   <input type="file" id="file-input" multiple accept=".jsonl,.json" hidden>
   <a class="gh" id="gh-link" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub" hidden><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
   <button type="button" id="theme-toggle" aria-label="Switch colour theme">Dark</button>
 </header>
 
-<p class="banner" id="banner" hidden></p>
+<aside class="banner" id="banner" aria-label="Run notices" hidden></aside>
 
-<aside id="live-monitor" class="panel live-monitor" hidden aria-labelledby="live-monitor-title">
+<aside id="live-monitor" class="panel live-monitor" hidden tabindex="-1" aria-labelledby="live-monitor-title">
   <div class="monitor-title"><h2 id="live-monitor-title">Live recording</h2><span class="monitor-provisional">Provisional</span></div>
   <p id="live-monitor-status" class="monitor-status" role="status"></p>
   <div id="live-monitor-body"></div>
@@ -881,6 +912,7 @@ dlab serve --dir runs</code></pre></li>
       <h1 id="headline">Loading runs</h1>
       <p class="lede" id="hero-lede"></p>
       <dl class="facts" id="hero-facts"></dl>
+      <div id="lab-run-notices"></div>
     </div>
     <div class="panel replay" aria-label="Stop replay">
       <div class="chart" id="track"></div>
@@ -1168,6 +1200,7 @@ function buildRun(g) {
   // Missing or malformed accounting is unknown, never proof of zero loss.
   const countOrUnknown = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
   const unanswered = countOrUnknown(meta.unanswered), inFlight = countOrUnknown(meta.in_flight);
+  const unansweredStatus = meta.unanswered == null ? "missing" : unanswered === null ? "invalid" : "reported";
   if (g.faults && exactCps && fcps !== cps) {
     // Two clocks mean the files are not from the same run on the same target:
     // show the run, but not interference that cannot be lined up with it.
@@ -1179,10 +1212,14 @@ function buildRun(g) {
     id: g.id, label: meta.label || g.id, source: meta.source || "unknown", deadlineUs: Number(meta.deadline_us),
     generic: !!meta.derived_from,
     gateId: meta.gate || null,             // the two arms of one evidence gate share it
-    trials, unanswered, inFlight, faults, faultMeta: g.faults && !warning ? g.faults.meta : null,
+    trials, unanswered, inFlight, unansweredStatus, otherWarnings: [warning, precisionWarning].filter(Boolean), faults, faultMeta: g.faults && !warning ? g.faults.meta : null,
     // Starts that never got a response have no time, so they are not in the
     // charts; say so, because they are the worst misses of all.
-    warning: [warning, precisionWarning, unanswered === null ? "Unanswered responses were not reported or the count is invalid" : unanswered ? `${unanswered} started but never got a response at all; these are not in the charts` : null].filter(Boolean).join("; ") || null,
+    warning: [warning, precisionWarning,
+      unansweredStatus === "missing" ? "Unanswered-response count was not reported" :
+      unansweredStatus === "invalid" ? "Unanswered-response count is invalid" :
+      unanswered ? `${unanswered} started but never got a response at all; these are not in the charts` : null
+    ].filter(Boolean).join("; ") || null,
     traces: normTraces(g.trace), minimal: g.minimal || null, margin: g.margin || null, gate: g.gate || null,
     files: g.files.slice().sort(),
   };
@@ -1728,14 +1765,42 @@ function renderLiveHistogram(item, index, panelWidth, stale) {
 }
 function renderLiveMonitor() {
   const panel = $("#live-monitor"), status = $("#live-monitor-status"), body = $("#live-monitor-body");
-  panel.hidden = state.mode !== "live";
-  if (panel.hidden) return;
+  const toggle = typeof document !== "undefined" && typeof document.getElementById === "function" ? document.getElementById("monitor-toggle") : null;
+  if (state.mode !== "live") {
+    panel.hidden = true;
+    if (toggle) toggle.hidden = true;
+    return;
+  }
   const monitor = state.monitor, data = monitor.data;
+  const idle = !!(data && data.state === "idle" && !monitor.error);
+  const checking = !data && !monitor.error;
+  const collapsible = idle || checking;
+  if (panel.dataset) panel.dataset.idle = idle ? "true" : "false";
+  if (toggle) {
+    if (!monitor.toggleBound) {
+      toggle.addEventListener("click", () => { state.monitor.idleOpen = !state.monitor.idleOpen; renderLiveMonitor(); });
+      monitor.toggleBound = true;
+    }
+    const focused = typeof document !== "undefined" && document.activeElement === toggle;
+    toggle.hidden = !collapsible;
+    if (collapsible) {
+      toggle.textContent = idle ? "Monitor · idle" : "Checking…";
+      const label = idle ? "No active recording. Show connection instructions." : "Checking recording status. Show monitor.";
+      toggle.setAttribute("aria-label", label);
+      toggle.setAttribute("title", label);
+      toggle.setAttribute("aria-expanded", monitor.idleOpen ? "true" : "false");
+      panel.hidden = !monitor.idleOpen;
+    } else {
+      panel.hidden = false;
+      if (focused && typeof panel.focus === "function") panel.focus({preventScroll: true});
+    }
+  } else panel.hidden = false;
+  if (panel.hidden) return;
   const active = typeof document !== "undefined" ? document.activeElement : null;
   const focusKey = active && typeof active.getAttribute === "function" ? active.getAttribute("data-live-focus") : null;
   let message = "Waiting for live recording status.";
   if (monitor.error) message = data && data.state !== "idle" ? "Connection lost — showing stale observations." : "Live recording status is unavailable.";
-  else if (data && data.state === "idle") message = "No active recording reported.";
+  else if (data && data.state === "idle") message = "No active recording.";
   else if (data && data.state === "recording") message = "Recording in progress.";
   else if (data && data.state === "stale") message = "Recording status is stale — waiting for a fresh update.";
   else if (data && data.state === "finished") message = "Live monitoring stopped — final recording still needs verification.";
@@ -1749,9 +1814,11 @@ function renderLiveMonitor() {
     return;
   }
   if (data.state === "idle") {
-    body.replaceChildren(h("p", {class: "note"}, monitor.error
-      ? "The monitoring service could not be reached. No live observations are available."
-      : "No recording status is currently being relayed to this dashboard."));
+    body.replaceChildren(monitor.error
+      ? h("p", {class: "note"}, "The monitoring service could not be reached. No live observations are available.")
+      : h("p", {class: "note monitor-setup"}, "How to connect: No recording status is currently being relayed. Start the target recorder with ",
+          h("code", {}, "--live"), " and run ", h("code", {}, "dlab live-follow"),
+          " on the dashboard host. See docs/LIVE-MONITORING.md."));
     return;
   }
   const metrics = [
@@ -1965,15 +2032,20 @@ function renderSourceStatus(error) {
     const err = error || (state.liveError ? (state.live.lastOk ? "Connection lost, showing last data received" : "Cannot reach the server") : null);
     const age = Math.round((Date.now() - state.live.lastOk) / 1000);
     dot = err ? "error" : state.live.lastOk ? "live" : "";
-    text = err ? err : state.live.lastOk ? `Live, updated ${age < 2 ? "just now" : age + " s ago"}` : "Connecting";
+    const detail = err ? `Dashboard: ${err}` : state.live.lastOk ? `Dashboard connected, updated ${age < 2 ? "just now" : age + " s ago"}` : "Connecting to the dashboard";
+    text = err ? err : state.live.lastOk ? "Connected" : "Connecting";
+    if (typeof el.setAttribute === "function") el.setAttribute("aria-label", detail);
+    el.title = detail;
+  } else {
+    if (typeof el.removeAttribute === "function") el.removeAttribute("aria-label");
+    el.title = "";
   }
   el.replaceChildren(h("span", { class: "dot " + dot }), h("span", {}, text));
 }
 
 function renderBanner() {
   const el = $("#banner");
-  const runs = [...state.runs.values()];
-  const unmeasured = runs.filter((r) => !isMeasured(r));
+  const selected = state.runId && state.runs.get(state.runId);
   const msgs = [];
   if (state.mode === "live" && state.liveError && state.live.lastOk) {
     const at = new Date(state.live.lastOk).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -1981,15 +2053,40 @@ function renderBanner() {
   }
   if (state.mode === "demo") {
     msgs.push(h("strong", {}, "Synthetic demo data. "), "Nothing on this page was measured on QNX. Load result files from your target, or run ", h("code", {}, "dlab serve"), " to see real runs.");
-  } else if (unmeasured.length) {
-    msgs.push(h("strong", {}, "Not measured on QNX: "), unmeasured.map((r) => r.label).join(", "), ". These runs are shown for checking the tools only and must not be reported as results.");
+  } else if (currentView() === "lab" && selected && !isMeasured(selected)) {
+    msgs.push(h("strong", {}, "Not measured on QNX: "), selected.label, ". This run is shown for checking the tools only and must not be reported as a QNX result.");
   }
-  // Runs measured on QNX need no banner: the evidence section names the target.
-  const notes = runs.filter((r) => r.warning).map((r) => `${r.label}: ${r.warning}`);
-  if (notes.length) msgs.push(" ", h("strong", {}, "Note: "), notes.join("; "), ".");
   if (state.problems.length) msgs.push(" ", h("strong", {}, `${state.problems.length} file problem${state.problems.length === 1 ? "" : "s"}: `), state.problems.join("; "), ".");
   el.hidden = msgs.length === 0;
   el.replaceChildren(...msgs);
+
+  // Run-specific measurement notes belong to the primary selected run.
+  // Never aggregate warnings from unselected or comparison runs here.
+  const holder = $("#lab-run-notices");
+  const previous = typeof holder.querySelector === "function" ? holder.querySelector("details.run-notices") : null;
+  const wasOpen = !!(previous && previous.open);
+  const previousSummary = previous && typeof previous.querySelector === "function" ? previous.querySelector("summary") : null;
+  const restoreFocus = typeof document !== "undefined" && previousSummary && document.activeElement === previousSummary;
+  if (!selected) { holder.replaceChildren(); return; }
+  const answer = selected.unansweredStatus === "invalid" ? "Invalid" :
+    Number.isSafeInteger(selected.unanswered) && selected.unanswered >= 0 ? String(selected.unanswered) : "Not reported";
+  const flight = Number.isSafeInteger(selected.inFlight) && selected.inFlight >= 0 ? String(selected.inFlight) : "Not reported";
+  const children = [
+    h("p", {class: "note"}, `Selected run: ${selected.label}. Unanswered responses: ${answer}. In flight at recording end: ${flight}.`),
+    h("p", {class: "note"}, "The 95% interval assumes independent responses; correlation can reduce reliability."),
+  ];
+  if (selected.warning) {
+    children.push(h("p", {class: "note"}, selected.warning));
+    if (selected.unansweredStatus === "missing" || selected.unansweredStatus === "invalid")
+      children.push(h("p", {class: "note"}, "Unknown is not zero; timing charts show completed responses only."));
+  }
+  const label = selected.warning ? "Measurement details · data note" : "Measurement details";
+  const details = h("details", {class: "table run-notices", open: wasOpen ? "" : null}, h("summary", {}, label), ...children);
+  holder.replaceChildren(details);
+  if (restoreFocus && typeof details.querySelector === "function") {
+    const summary = details.querySelector("summary");
+    if (summary) summary.focus({preventScroll: true});
+  }
 }
 function showProblems(list) { state.problems = list; renderBanner(); }
 
@@ -2018,19 +2115,21 @@ function renderHero() {
     return;
   }
   const s = run.summary;
-  const pending = run.unanswered === null ? "Unanswered count not reported." :
-    run.unanswered > 0 ? `${fmtInt(run.unanswered)} unanswered.` : "No unanswered responses reported.";
+  const pending = run.unansweredStatus === "invalid" ? "Unanswered count is invalid." :
+    run.unanswered === null ? "Unanswered count not reported." :
+    run.unanswered > 0 ? `${fmtInt(run.unanswered)} unanswered.` : "";
+  const accessibleScope = h("span", { class: "visually-hidden" }, " (completed responses only)");
   if (s.misses > 0) {
-    hl.replaceChildren(h("span", { class: "late" }, `${fmtInt(s.misses)} of ${fmtInt(s.trials)}`), ` completed ${words(run).full} arrived late. ${pending}`);
+    hl.replaceChildren(h("span", { class: "late" }, `${fmtInt(s.misses)} of ${fmtInt(s.trials)}`),
+      ` ${words(run).full} arrived late.`, accessibleScope);
   } else {
-    hl.textContent = `${fmtInt(s.trials)} completed ${words(run).full} arrived on time. ${pending}`;
+    hl.replaceChildren(`${fmtInt(s.trials)} ${words(run).full} arrived on time.`, accessibleScope);
   }
-  lede.textContent = `Run ${run.label}, deadline ${fmtMs(run.deadlineUs, 1)}.`;
+  lede.replaceChildren(`Run ${run.label}, deadline ${fmtMs(run.deadlineUs, 1)}.`,
+    pending ? h("span", { class: `hero-accounting${run.unanswered > 0 || run.unansweredStatus === "invalid" ? " warning" : ""}` },
+      `Completed ${words(run).many} only. ${pending}`) : null);
   const rows = [
-    ["Completed-response miss rate", `${fmtPct(s.missRate)} (95% interval ${fmtPct(s.lo)} to ${fmtPct(s.hi)})`],
-    ["Unanswered", run.unanswered === null ? "Not reported" : fmtInt(run.unanswered)],
-    ["In flight at recording end", run.inFlight === null ? "Not reported" : fmtInt(run.inFlight)],
-    ["Interval context", "The interval assumes independent responses; correlation can reduce its reliability."],
+    ["Miss rate (completed)", `${fmtPct(s.missRate)} (95% interval ${fmtPct(s.lo)} to ${fmtPct(s.hi)})`],
     [`Typical ${words(run).one}`, fmtMs(s.p50)],
     ["Slowest 1%", `${fmtMs(s.p99)} or more`],
     [`Worst ${words(run).one}`, fmtMs(s.max)],
@@ -2696,10 +2795,7 @@ function verdictChip(label, verified = false) {
 
 /* Why a two-run comparison stays Unconfirmed, in words true for these runs. */
 function compareReason(a, b) {
-  const replays = [a, b].filter((r) => r.id.startsWith("replay-")).length;
-  if (replays === 2) return "Both runs replay the same recorded failure, but a verdict also needs the evidence gate's interleaved runs and solo confirmation. See Fix verdict.";
-  if (replays === 1) return "One run is a replay and the other a live run, so they are not like for like.";
-  return "Live runs, not replays of the same failure, so this is not a controlled experiment. See Fix verdict.";
+  return "The relationship between these runs has not been independently verified. This comparison is descriptive; a fix verdict requires a verified evidence gate. See Fix verdict.";
 }
 
 function renderCompare(run, other) {
@@ -2710,8 +2806,23 @@ function renderCompare(run, other) {
     return;
   }
   const a = run.summary, b = other.summary;
+  const comparatorWarnings = [];
+  if (typeof other.warning === "string" && other.warning.trim()) {
+    comparatorWarnings.push(other.warning.trim());
+  } else if (other.unansweredStatus === "invalid") {
+    comparatorWarnings.push("Unanswered-response count is invalid.");
+  } else if (other.unansweredStatus === "missing") {
+    comparatorWarnings.push("Unanswered-response count was not reported.");
+  } else if (Number.isSafeInteger(other.unanswered) && other.unanswered > 0) {
+    comparatorWarnings.push(`${fmtInt(other.unanswered)} responses were unanswered.`);
+  }
+  if (other.source !== "qnx-target") {
+    const source = typeof other.source === "string" && other.source.trim() ? other.source.trim().slice(0, 120) : "unknown";
+    comparatorWarnings.push(`Source reported: ${source}; not identified as a QNX target.`);
+  }
+  const comparatorNote = comparatorWarnings.length ? h("p", { class: "note" }, h("strong", {}, "Compared run: "), comparatorWarnings.join(" ")) : null;
   if (run.deadlineUs !== other.deadlineUs) {
-    panel.replaceChildren(h("div", { class: "empty" }, h("strong", {}, "These runs use different deadlines"), "Compare runs that share a deadline."));
+    panel.replaceChildren(h("div", { class: "empty" }, h("strong", {}, "These runs use different deadlines"), "Compare runs that share a deadline."), ...(comparatorNote ? [comparatorNote] : []));
     return;
   }
   const [d, dlo, dhi] = newcombe(a.misses, a.trials, b.misses, b.trials);
@@ -2724,12 +2835,15 @@ function renderCompare(run, other) {
       h("tbody", {},
         row("Completed responses", fmtInt(a.trials), fmtInt(b.trials)),
         row("Late among completed", fmtInt(a.misses), fmtInt(b.misses)),
-        row("Unanswered", run.unanswered === null ? "Not reported" : fmtInt(run.unanswered), other.unanswered === null ? "Not reported" : fmtInt(other.unanswered)),
+        row("Unanswered",
+          run.unansweredStatus === "invalid" ? "Invalid" : run.unanswered === null ? "Not reported" : fmtInt(run.unanswered),
+          other.unansweredStatus === "invalid" ? "Invalid" : other.unanswered === null ? "Not reported" : fmtInt(other.unanswered)),
         row("Completed-response miss rate", fmtPct(a.missRate), fmtPct(b.missRate)),
         row("Typical", fmtMs(a.p50), fmtMs(b.p50)),
         row("Slowest 1%", fmtMs(a.p99), fmtMs(b.p99)),
         row("Worst", fmtMs(a.max), fmtMs(b.max)),
       )),
+    ...(comparatorNote ? [comparatorNote] : []),
     h("p", { style: "margin:14px 0 6px" }, `Change in completed-response miss rate: ${fmtSignedPct(d)} (95% interval ${fmtSignedPct(dlo)} to ${fmtSignedPct(dhi)}). The interval assumes independent responses and can be unreliable for correlated observations.`),
     ...comparisonVerdict(run, other),
   );

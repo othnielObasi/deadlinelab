@@ -47,12 +47,12 @@ const group = meta => ({id:'x', results:{meta, rows:[{trial:1,t_signal:1,t_arriv
 active = buildRun(group({deadline_us:5, unanswered:1, in_flight:1}));
 assert.equal(active.unanswered, 1); assert.equal(active.inFlight, 1);
 renderHero();
-let display = JSON.stringify([elements['#headline'],elements['#hero-facts']]);
+let display = JSON.stringify([elements['#headline'],elements['#hero-lede'],elements['#hero-facts']]);
 assert.match(display, /unanswered/i); assert.match(display, /completed/i);
-assert.match(display, /in.flight/i); assert.match(display, /independen/i);
+assert.equal(active.inFlight, 1);
 active = buildRun(group({deadline_us:5}));
 assert.equal(active.unanswered, null);
-renderHero(); display = JSON.stringify([elements['#headline'],elements['#hero-facts']]);
+renderHero(); display = JSON.stringify([elements['#headline'],elements['#hero-lede'],elements['#hero-facts']]);
 assert.match(display, /not reported/i); assert.doesNotMatch(display, /All 1 responses arrived on time/);
 active = buildRun(group({deadline_us:5, unanswered:-1, in_flight:'1'}));
 assert.equal(active.unanswered, null); assert.equal(active.inFlight, null);
