@@ -435,16 +435,18 @@ def cmd_serve(args: argparse.Namespace) -> int:
         return 2
     runs_dir.mkdir(parents=True, exist_ok=True)
     try:
-        server = make_server(runs_dir, args.host, args.port, dashboard, tuple(args.allow_host))
+        server = make_server(runs_dir, args.host, args.port, dashboard, tuple(args.allow_host),
+                             auth_file=args.auth_file, tls_cert=args.tls_cert, tls_key=args.tls_key)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     host, port = server.server_address[:2]
     shown = {"0.0.0.0": "127.0.0.1", "::": "[::1]"}.get(host, f"[{host}]" if ":" in host else host)
-    print(f"DeadlineLab: http://{shown}:{port}/  (production mode: live data only)")
+    scheme = "https" if args.tls_cert else "http"
+    print(f"DeadlineLab: {scheme}://{shown}:{port}/  (live data only)")
+    print("Dashboard authentication is " + ("enabled." if args.auth_file else "disabled; local access only."))
     if args.host not in ("127.0.0.1", "localhost", "::1"):
-        print("warning: there is no sign-in yet. Anyone who can reach this address can see every run.")
-        print("  Other machines can open it by this machine's IP address; to use its name, add --allow-host NAME.")
+        print("  For access by machine name, add --allow-host NAME and use a matching TLS certificate.")
     print(f"Watching {runs_dir.resolve()} for results-<mode>.jsonl and related files. Ctrl+C to stop.")
     try:
         server.serve_forever()
@@ -460,7 +462,12 @@ def cmd_deadlines(args: argparse.Namespace) -> int:
     from .recording import inspect, load_recording
 
     rec = load_recording(args.recording)
+    report = inspect(rec)
     if args.suggest:
+        if not report.complete:
+            print("warning: the recording is incomplete; these flows are for diagnosis only:", file=sys.stderr)
+            for problem in report.problems:
+                print(f"  - {problem}", file=sys.stderr)
         rows = flows(rec)
         if not rows:
             print("The recording has no messages. Was recording on (DLAB_RECORD=1, or the preload library)?")
@@ -475,7 +482,7 @@ def cmd_deadlines(args: argparse.Namespace) -> int:
         if len(rows) > args.limit:
             print(f"  ... and {len(rows) - args.limit} more (--limit)")
         print("\nNext: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING")
-        return 0
+        return 0 if report.complete else 1
     if not args.spec:
         print("error: give a deadline file, or --suggest to see what the recording holds", file=sys.stderr)
         return 2
@@ -484,23 +491,40 @@ def cmd_deadlines(args: argparse.Namespace) -> int:
     except DeadlineError as exc:
         print(f"error: {args.spec}: {exc}", file=sys.stderr)
         return 2
-    report = inspect(rec)
     warn = _source_warning(str(rec.meta.get("source", "")))
     if warn:
         print(warn)
     if not report.complete:
-        print("warning: the recording is incomplete, so some responses may be missing:")
+        print("error: the recording is incomplete, so deadline results cannot be trusted:", file=sys.stderr)
         for problem in report.problems:
-            print(f"  - {problem}")
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    worst = 0
+            print(f"  - {problem}", file=sys.stderr)
+        print("  Inspect it with dlab inspect-recording, or use --suggest for diagnosis.", file=sys.stderr)
+        return 2
+
+    # Validate all deadlines before writing any output: otherwise a later
+    # incomplete measurement could leave earlier results looking usable.
+    results = []
     for spec in specs:
+        for matcher in (spec.start, spec.end):
+            if matcher.type is not None or matcher.io is not None:
+                if any(ev.component == matcher.component and ev.kind == matcher.event
+                       and ev.full_length >= 2 and len(ev.payload) < 2 for ev in rec.events):
+                    print(f"error: incomplete payload prevents identifying events for {spec.name}", file=sys.stderr)
+                    return 2
         try:
             res = measure(rec, spec)
         except DeadlineError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
+        if res.unreadable_ids:
+            print(f"error: incomplete payload or short messages prevent reading {res.unreadable_ids} "
+                  f"matching IDs for {spec.name}; no results written", file=sys.stderr)
+            return 2
+        results.append((spec, res))
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    worst = 0
+    for spec, res in results:
         path = write_results(res, rec, out_dir / f"results-{spec.name}.jsonl")
         n = len(res.trials)
         print(f"\n{spec.name}: {spec.start.component} {spec.start.event} -> {spec.end.component} {spec.end.event}, "
@@ -1008,6 +1032,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dashboard", help="path to dashboard/index.html (default: the repository copy)")
     p.add_argument("--allow-host", action="append", default=[], metavar="NAME",
                    help="also answer to this host name (for example the target lab PC's name); repeatable")
+    p.add_argument("--auth-file", metavar="PATH", help="password verifier created by python -m dlab.web_auth")
+    p.add_argument("--tls-cert", metavar="PATH", help="PEM TLS certificate chain")
+    p.add_argument("--tls-key", metavar="PATH", help="PEM TLS private key")
     p.set_defaults(func=cmd_serve)
     return parser
 

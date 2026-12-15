@@ -82,3 +82,18 @@ Unmodified, recorded doing I/O to the disk and a serial port.
 
 - **I/O to real drivers: [QNX's own `dd`](../examples/posix-io/README.md), unmodified, reading the disk (`/dev/hd0`) and writing a serial port (`/dev/ser1`).** 8,670 events, none dropped, each read and write named by its device. Disk reads: 3 of 2,000 over 1 ms; typical 12.8 µs, slowest 1% 489.8 µs, worst 4,497.0 µs. Serial writes of 64 bytes: typical 1,764.3 µs, worst 3,015.9 µs. `dd` reports 0.093 s and 0.194 s for the two copies; the recorded spans of its I/O are 92.2 ms and 193.7 ms  
   Evidence: [io/](../evidence/io)
+
+## QNX QEMU recorder checks
+
+On 15 December 2026, the updated target source was built with QNX SDP 8.0 and run on QNX 8.0 x86_64 in QEMU/KVM. The [evidence folder](../evidence/recording-overhead-qemu/) retains the exact source archive and hashes, build log, target description, raw results, recordings and the recomputed report.
+
+Two pairs of the fixed-priority e-stop workload used 1,000 trials per run, a 10 ms period and the same seed. Pair 1 ran baseline first; pair 2 ran the preload-recorded case first. The recordings had no reported loss or gaps.
+
+| Pair | Baseline p50 / p99 | Recorded p50 / p99 |
+| --- | --- | --- |
+| 1 | 517.8 / 1,665.5 µs | 515.2 / 757.5 µs |
+| 2 | 545.7 / 653.7 µs | 558.4 / 1,575.7 µs |
+
+The substantial variation between these runs does not establish a general or causal overhead bound. Measure a representative workload in its own environment; see [the procedure](RECORDING-OVERHEAD.md).
+
+The same QNX build also ran two simultaneous isolated recorder sessions. Duplicate session and output ownership were rejected; empty discovery and a missing expected component returned incomplete. The recording wrapper separately captured an explicitly expected component and returned exit 3 when that component was missing. Two later wrapper runs used distinct random session names; both entry points rejected an injected entropy failure, and the random-session e-stop path completed 100 trials. In each session, the native probe delivered both contiguous and vectored 100-byte replies, recorded all 100 bytes on the server side and retained the sender-side 48-byte limit. [Raw recordings and logs](../evidence/recording-overhead-qemu/) · [Native test source](../target/tests/qnx_session_probe.c) · [Test runner](../target/tests/qnx_session_test.sh)

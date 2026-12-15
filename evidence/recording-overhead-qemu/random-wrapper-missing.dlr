@@ -1,0 +1,2 @@
+{"meta":{"kind":"recording","version":2,"label":"true","cycles_per_sec":3292390017,"payload_max":1024,"source":"qnx-target","components":["missing_probe"]}}
+{"summary":{"missing_probe":{"events":0,"dropped":0,"unread":0,"opened":false}}}

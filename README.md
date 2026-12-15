@@ -14,7 +14,7 @@ DeadlineLab records and evaluates the timing of real-time software on QNX 8.0. I
 
 - A QNX 8.0 target and QNX SDP 8.0 with `qcc`. The published target measurements use x86_64 QEMU with KVM; the build also supports Raspberry Pi 5 (`aarch64le`), which has not been tested on a physical board.
 - A Bash-compatible development host with Python 3.11+, SSH access to the target and the QNX SDK environment configured. The quick start below builds for the evaluated x86_64 target using `qcc -Vgcc_ntox86_64`.
-- A dedicated target and recording session. Recorder startup discovers and removes matching `dlab-*` shared-memory ring names, so independent concurrent recordings can interfere. The installer runs a recorder self-test and has the same constraint.
+- A QNX target suitable for the workload. The recording wrapper creates a separate `DLAB_SESSION` namespace by default; explicitly named sessions must be unique among active recorders. The e-stop sample itself uses shared workload paths and must be run one instance at a time. Session lock files persist in `/tmp`; clean them only during quiescent maintenance when all recorders and producers are stopped and no recorder can start.
 
 ### Install and record
 
@@ -36,7 +36,7 @@ For an aarch64 build, use `make target QCC_VARIANT=gcc_ntoaarch64le ARCH=aarch64
 sh /tmp/dlab-bin/dlab-record.sh -o /tmp/my-run.dlr -- ./your-program
 ```
 
-Copy the recording back to the host, inspect it for completeness and explore the observed message flows:
+When component names are known, add `--components name1,name2` before `--` to require each listed component to join and record events. Then copy the recording back to the host, inspect it for completeness and explore the observed message flows:
 
 ```sh
 scp -i ~/.ssh/my-key qnxuser@my-target:/tmp/my-run.dlr ./my-run.dlr
@@ -53,7 +53,7 @@ dlab report runs/results-*.jsonl -o report.html
 dlab serve --dir runs
 ```
 
-`dlab deadlines` exits with code 3 for a late or unanswered response. Run `inspect-recording` separately: the deadline command warns about incomplete recordings but does not itself reject them solely for being incomplete. For a guided QNX example with expected output, see the [codelab](docs/CODELAB.md).
+`dlab deadlines` exits with code 3 for a late or unanswered response. It rejects incomplete recordings and missing captured bytes required for deadline matching before writing results. A complete discovery-mode recording does not prove that every intended producer joined. Use `inspect-recording` to diagnose loss and gaps; `deadlines --suggest` can display diagnostic flows but exits nonzero for incomplete input. For a guided QNX example with expected output, see the [codelab](docs/CODELAB.md).
 
 ## Capabilities and scope
 
@@ -64,7 +64,7 @@ dlab serve --dir runs
 | Reproduce and reduce | The e-stop workflow replays a recorded failure and reduces the scenario to contributing events. An isolated native executor supports multiple senders and application-specific private stand-ins, with fidelity checks for timing, requests, replies and observed state. |
 | Evaluate and lock | The e-stop evidence gate has accepted fixes and produced a regression lock. Private stand-in experiments have interleaved gates and scenario locks; the ADAS gate is still Unconfirmed and has no accepted application-equivalence lock. |
 
-The recorder captures up to 48 payload bytes by default. Larger send-payload capture is opt-in; reply capture remains limited to 48 bytes. Captured payloads may contain sensitive application data. Incomplete payloads, dropped events, unsupported calls and external state can limit replay or analysis. See [recording your system](docs/YOUR-SYSTEM.md), [private stand-ins](docs/continuity/STAND_IN_REPLAY.md) and [general replay status](docs/NEXT-REPLAY-ANY-SYSTEM.md) for requirements and limits. The isolated executor is built separately with `make -C target isolated-replay` and requires its own deployment and explicit private-stand-in authorization.
+The recorder captures up to 48 payload bytes by default. `DLAB_CAPTURE` can opt sends and explicitly sized `MsgReply`/`MsgReplyv` events into capture up to 1,024 bytes. Sender-side returned reply buffers remain limited to 48 bytes because their actual returned length is not available. Captured payloads may contain sensitive application data. Incomplete payloads, dropped events, unsupported calls and external state can limit replay or analysis. See [recording your system](docs/YOUR-SYSTEM.md), [private stand-ins](docs/continuity/STAND_IN_REPLAY.md) and [general replay status](docs/NEXT-REPLAY-ANY-SYSTEM.md) for requirements and limits. The isolated executor is built separately with `make -C target isolated-replay` and requires its own deployment and explicit private-stand-in authorization.
 
 ## What it showed on QNX 8.0
 
@@ -141,7 +141,7 @@ The [QNX timing workflow](.github/workflows/qnx-timing.yml) is configured for pu
 - [Evaluation results](docs/RESULTS.md) and [evidence index](evidence/README.md): measurements, conditions and raw files.
 - [Private stand-in replay](docs/continuity/STAND_IN_REPLAY.md) and [general replay status](docs/NEXT-REPLAY-ANY-SYSTEM.md): executor, fidelity checks and remaining scope.
 - [E-stop phases 1](docs/PHASE1.md), [2](docs/PHASE2.md) and [3](docs/PHASE3.md): the scenario workflow.
-- [Dashboard](docs/DASHBOARD.md), [ADAS example](examples/adas-pipeline/README.md) and [driver I/O example](examples/posix-io/README.md).
+- [Dashboard](docs/DASHBOARD.md), [recording-overhead measurement](docs/RECORDING-OVERHEAD.md), [ADAS example](examples/adas-pipeline/README.md) and [driver I/O example](examples/posix-io/README.md).
 
 ## Contributing
 

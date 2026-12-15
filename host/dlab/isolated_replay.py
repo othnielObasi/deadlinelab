@@ -3,7 +3,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .fidelity import compare_observations
+from .fidelity import InvalidPayloadError, compare_observations
 
 MAX_OPERATIONS = 64
 MAX_PAYLOAD = 1024
@@ -28,7 +28,12 @@ def run_isolated_replay(plan, *, destination, executor, tolerance_ns):
     operations = plan.get('operations') if isinstance(plan, dict) else None
     if not isinstance(operations, list) or not 1 <= len(operations) <= MAX_OPERATIONS:
         raise ValueError(f'isolated replay requires 1 to {MAX_OPERATIONS} operations')
-    compare_observations(plan, [], tolerance_ns=tolerance_ns)
+    try:
+        compare_observations(plan, [], tolerance_ns=tolerance_ns)
+    except InvalidPayloadError as exc:
+        # Preserve the echo command's documented diagnostic while rejecting
+        # malformed payloads before any native executor is launched.
+        raise ValueError('invalid echo payload') from exc
     first = operations[0]
     sender_fields = ('component', 'pid', 'tid', 'policy', 'priority', 'generation')
     sender = tuple(first.get(field) for field in sender_fields)

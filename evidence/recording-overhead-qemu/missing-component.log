@@ -1,0 +1,3 @@
+dlab-recorder: component never_joined has no captured events
+dlab-recorder: 0 events, 0 dropped, 0 unread -> /tmp/dlab-overhead-run.0AVW16/missing-component.dlr
+dlab-recorder: recording incomplete: expected or discovered components have no events

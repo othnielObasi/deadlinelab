@@ -1,0 +1,3 @@
+QNX target in QEMU/KVM: QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+Host: Linux 6.8.0-146-generic
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)

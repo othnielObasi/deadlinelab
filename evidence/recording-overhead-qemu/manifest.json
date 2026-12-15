@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "application": "e-stop fixed-priority, 1000 trials, 10ms period, seed 42; preload capture",
+  "target": "QNX 8.0.0 x86_64 QEMU/KVM; see target.txt",
+  "revision": "working-tree target source sha256 manifest 446c50c764c8b62b9f9a08cfc7cc4da6d077e8ccb3b7688a7dfc9a67ec6cce48",
+  "pairs": [
+    {
+      "order": "baseline-first",
+      "baseline": "block-1-baseline.jsonl",
+      "recorded": "block-1-recorded.jsonl",
+      "recording": "block-1-recording.dlr"
+    },
+    {
+      "order": "recorded-first",
+      "recorded": "block-2-recorded.jsonl",
+      "recording": "block-2-recording.dlr",
+      "baseline": "block-2-baseline.jsonl"
+    }
+  ]
+}

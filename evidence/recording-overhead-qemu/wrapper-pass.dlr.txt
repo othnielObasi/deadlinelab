@@ -1,0 +1,115 @@
+A readable view of evidence/recording-overhead-qemu/wrapper-pass.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/recording-overhead-qemu/wrapper-pass.dlr --events 80
+  dlab deadlines --suggest evidence/recording-overhead-qemu/wrapper-pass.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+
+
+Recording ls: 159 events, 0 trials marked
+  qnx_wrapper_probe       159 events  dropped 0  gaps 0  over 3 ms  (attach 66, detach 62, open 1, send 15, send_done 15)
+Complete: no drops, no gaps.
+
+First 80 of 159 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.017  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.020  qnx_wrapper_probe     1  send      0x0100     56  connect fd 0x40000000
+       0.033  qnx_wrapper_probe     1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.034  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.034  qnx_wrapper_probe     1  send      0x0100     56  connect fd 0x40000001
+       0.050  qnx_wrapper_probe     1  send_done      -   1556  reply on connection 0x40000001, status 3
+       0.050  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.051  qnx_wrapper_probe     1  attach         -     20  mark 3
+       0.051  qnx_wrapper_probe     1  send      0x0074     45  message on connection 3
+       0.065  qnx_wrapper_probe     1  send_done      -      0  reply on connection 3, status 0
+       0.065  qnx_wrapper_probe     1  open           -      4  open /dev (fd 3)
+       0.080  qnx_wrapper_probe     1  attach         -     20  mark 4
+       0.094  qnx_wrapper_probe     1  send      0x0100     42  connect fd 0x40000000
+       0.108  qnx_wrapper_probe     1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.109  qnx_wrapper_probe     1  attach         -     20  mark 5
+       0.109  qnx_wrapper_probe     1  send      0x0100     44  connect fd 5
+       0.123  qnx_wrapper_probe     1  send_done      -   1556  reply on connection 5, status 0
+       0.124  qnx_wrapper_probe     1  attach         -     20  mark 6
+       0.124  qnx_wrapper_probe     1  send      0x0100     44  connect fd 6
+       0.159  qnx_wrapper_probe     1  send_done      -   1556  reply on connection 6, status 0
+       0.159  qnx_wrapper_probe     1  send      0x0101     16  read fd 5
+       0.176  qnx_wrapper_probe     1  send_done      -   4096  reply on connection 5, status 32
+       0.195  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.223  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.224  qnx_wrapper_probe     1  send      0x0101     16  read fd 5
+       0.230  qnx_wrapper_probe     1  send_done      -   4096  reply on connection 5, status 0
+       0.231  qnx_wrapper_probe     1  send      0x0101     16  read fd 6
+       0.237  qnx_wrapper_probe     1  send_done      -   4096  reply on connection 6, status 1688
+       0.244  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.347  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.358  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.362  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.362  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.367  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.381  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.696  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.705  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.708  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.708  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.713  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.724  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.762  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.771  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.788  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.848  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.915  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.924  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       0.957  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       0.964  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.009  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.016  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.059  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.067  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.160  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.204  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.251  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.260  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.275  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.281  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.303  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.308  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.322  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.328  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.331  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.331  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.335  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.339  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.423  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.432  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.502  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.517  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.544  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.566  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.582  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.597  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.611  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.619  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+       1.652  qnx_wrapper_probe     1  detach         -      0  mark 1073741825
+       1.657  qnx_wrapper_probe     1  attach         -     20  mark 1073741825
+
+Message flows in wrapper-pass.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  qnx_wrapper_probe        attach     0x0000       66     20
+  qnx_wrapper_probe        detach          -       62      0
+  qnx_wrapper_probe        send       0x0100        3     48  connect
+  qnx_wrapper_probe        send       0x0101        2     16  read fd 5
+  qnx_wrapper_probe        send       0x0101        2     16  read fd 6
+  qnx_wrapper_probe        open            -        1      4  open /dev
+  qnx_wrapper_probe        send       0x0074        1     45
+  qnx_wrapper_probe        send       0x0116        1      4  close /dev
+  qnx_wrapper_probe        send       0x0116        1      4  close fd 4
+  qnx_wrapper_probe        send       0x0116        1      4  close fd 5
+  qnx_wrapper_probe        send       0x0116        1      4  close fd 6
+  qnx_wrapper_probe        send       0x0100        1     44  connect fd 5
+  qnx_wrapper_probe        send       0x0100        1     44  connect fd 6
+  qnx_wrapper_probe        send       0x0102        1     48  write fd 1
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

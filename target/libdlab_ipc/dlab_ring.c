@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -143,16 +144,45 @@ int dlab_ring_pop(dlab_ring_t *r, dlab_event_t *out)
     return 1;
 }
 
+/* A session is a namespace shared by exactly one recorder and its producers.
+   Keep the legacy namespace when no session is configured. */
+int dlab_ring_prefix(char *buf, size_t len)
+{
+    const char *session = getenv("DLAB_SESSION");
+    int n;
+    if (!session) {
+        n = snprintf(buf, len, "/dlab-");
+    } else {
+        size_t size = strlen(session);
+        if (size == 0 || size > 16) { errno = EINVAL; return -1; }
+        for (size_t i = 0; i < size; i++) {
+            char c = session[i];
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '_')) {
+                errno = EINVAL;
+                return -1;
+            }
+        }
+        n = snprintf(buf, len, "/dlabs-%s-", session);
+    }
+    if (n < 0 || (size_t)n >= len) { errno = ENAMETOOLONG; return -1; }
+    return 0;
+}
+
 void dlab_ring_name(char *buf, size_t len, const char *component)
 {
-    snprintf(buf, len, "/dlab-%s", component);
+    char prefix[32];
+    if (dlab_ring_prefix(prefix, sizeof prefix) != 0) {
+        if (len) buf[0] = '\0';
+        return;
+    }
+    snprintf(buf, len, "%s%s", prefix, component);
 }
 
 dlab_ring_t *dlab_ring_create_shm_capture(const char *name, uint32_t capacity, const char *component, uint64_t cycles_per_sec, uint32_t capture)
 {
     size_t bytes = dlab_ring_bytes_capture(capacity, capture);
     if (!bytes) { errno = EINVAL; return NULL; }
-    shm_unlink(name);   /* a stale ring from an earlier run must not be reused */
     int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
     if (fd == -1) {
         return NULL;

@@ -11,7 +11,7 @@ It is one application with two views that share the same data, theme and top bar
 
 The Overview's Results section lists only runs measured on a QNX target. To update the pipeline status or add links to the repository, video and codelab, edit the `PIPELINE` and `LINKS` constants near the end of the file; empty links are not shown.
 
-## Standalone and production-ready
+## Standalone and served modes
 
 The page is fully self-contained: one HTML file with its script, styles and font inside it. It makes no requests to any other site, so it works on isolated lab networks. A test fails if an external link is ever added.
 
@@ -33,7 +33,28 @@ Response times are computed from the raw `ClockCycles()` stamps, exactly as the 
 
 The server ships its own copy of the page inside the Python package (`host/dlab/web/index.html`), so `pip install` works without the repository. `make web` refreshes that copy from `dashboard/index.html`; `make host` and `make test` run it automatically, and a test fails if the two copies differ.
 
-**Not yet production features:** there is no sign-in, so bind to 127.0.0.1 (the default) unless the network is trusted. Multi-user access, run history at scale and streaming during a run are planned; see the PRD.
+**Network access:** local serving defaults to `127.0.0.1` without sign-in. Non-loopback binding requires an authentication file and TLS. The optional built-in account is a single shared account; it does not provide roles, per-user audit or rate limiting. Use a suitable managed access gateway when those capabilities are needed.
+
+## Authenticated HTTPS for a shared dashboard
+
+The default `dlab serve` binds to loopback and does not require a sign-in. For a non-loopback listener, create a single-account credential file outside the repository and supply a TLS certificate and private key:
+
+```sh
+mkdir -p ~/.config/deadlinelab
+umask 077
+python -m dlab.web_auth ~/.config/deadlinelab/dashboard-auth.json --username engineer
+dlab serve --dir runs --host 0.0.0.0 --allow-host lab.example \
+  --auth-file ~/.config/deadlinelab/dashboard-auth.json \
+  --tls-cert /path/to/certificate-chain.pem --tls-key /path/to/private-key.pem
+```
+
+The first command prompts for a password and does not overwrite an existing credential file. Use a certificate trusted by clients and valid for the address they open; protect the credential file and private key with operating-system access controls. The built-in login uses HTTP Basic over TLS for non-loopback access. It is a single shared account without per-user audit, roles or rate limiting; use an appropriate managed gateway if those are required. A reverse proxy exposing the local server also needs its own authentication and TLS configuration.
+
+## Verify evidence
+
+In served mode, **Verify available evidence** asks the local server to recompute supported evidence in the selected run directory. It can inspect recordings and their loss and payload completeness, compare selected application observations, recompute private replay fidelity and scenario gates, and check a scenario lock against fresh evidence. A gate is elevated only when the supplied evidence verifies and the displayed arms match that evidence. A source label is a claim in the files, not independent authentication of their origin. Verification is a point-in-time snapshot that expires after 30 seconds; rerun it when files change. A complete discovery-mode recording does not prove every intended producer joined. Application comparisons are recomputed from supplied observations, whose original capture provenance is not authenticated here.
+
+For the committed ADAS example, start `dlab serve --dir evidence/adas-replay` and select **Verify available evidence**. A private-replay bundle can contain `plan.json`, `replay.json` and `fidelity-config.json` with a `tolerance_ns` field. A scenario bundle contains `scenario.json`, `gate.json` and its `evidence/` folder; a scenario lock bundle uses `lock.json` and fresh `evidence/`. Missing or invalid evidence remains Unconfirmed or inconclusive. General application equivalence is not inferred from selected cases.
 
 ## Shareable links
 
@@ -48,7 +69,7 @@ One **selected stop** drives every section. Selecting a stop updates the replay,
 | Select a stop | Click a red dot or a column in the every-stop chart, use Worst stop, Typical stop or the trial box, or use Select in the late-stop table |
 | Step through late stops | Previous and Next in the selected-stop bar, or focus the every-stop chart and press the left and right arrow keys |
 | Zoom | Drag across the every-stop chart or the thread timeline. Double-click, Escape or Reset zoom to go back. A zoomed chart pans to follow the selected stop |
-| Replay | Replay in the selected-stop bar plays the selected stop at 1/400 speed |
+| Animate | Animate in the selected-stop bar visualizes the recorded timing at 1/400 speed; it does not launch a target replay |
 
 Late-stop dots are keyboard-focusable (when a run has 300 or fewer) and show their tooltip on focus. Every chart has a table view.
 
@@ -67,7 +88,7 @@ Add `?source=demo` to the URL to force demo data even when served.
 
 - Demo data carries a banner saying nothing on the page was measured on QNX.
 - Any run whose `meta.source` is not `qnx-target` is named in a warning banner.
-- A comparison of two live runs is always labelled **Unconfirmed**. Stronger verdicts come only from gate files, which record replays.
+- A comparison of two live runs is **Unconfirmed**. A stored gate verdict is not accepted merely because a file claims it: the server must recompute it from the underlying evidence, or it is shown as Unconfirmed.
 - Statistics match `host/dlab/stats.py` exactly (Wilson intervals, Newcombe difference, linear-interpolation percentiles).
 
 ## Files
@@ -121,7 +142,7 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 }
 ```
 
-`dlab shrink` ([PHASE3.md](PHASE3.md)) writes this file and adds `verdict` (Minimal cause confirmed, Partial or Unconfirmed), `reason`, `margins`, `replay_timing` and `experiments` (every replay run it rests on). The page shows the file's verdict only when it is one of those labels and `source` is `qnx-target`; otherwise it shows Unconfirmed.
+`dlab shrink` ([PHASE3.md](PHASE3.md)) writes this file and adds `verdict` (Minimal cause confirmed, Partial or Unconfirmed), `reason`, `margins`, `replay_timing` and `experiments` (every replay run it rests on). The page shows the file-reported candidate events but keeps the verdict Unconfirmed until its underlying experiments can be independently checked.
 
 ### margin-<mode>.json
 
@@ -151,7 +172,7 @@ A trace file may also hold several traces, one per stop: `{"kind": "traces", "tr
 
 `pass` may be `true`, `false` or `null` (stage not run). `verdict` uses the fixed labels: Reproduced, Minimal cause confirmed, Fix accepted, Partial, Unconfirmed.
 
-`dlab gate` ([PHASE3.md](PHASE3.md)) writes these files, with the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl` (named in `baseline` and `variant`), and adds optional fields the page shows when present: `diagnosis` (the proposer's reading of the evidence, labelled as such, never as a measurement), `reason` (why this verdict) and `replay_timing` (`timer`, `worst_signal_late_us`, `worst_burst_start_us`, `limit_us`, `runs`). The page shows a file's verdict only when both arms were measured on QNX; `make check` also recomputes every committed gate's verdict from its replays.
+`dlab gate` ([PHASE3.md](PHASE3.md)) writes these files, with the two Full arms as `results-fix-<variant>-before.jsonl` and `results-fix-<variant>.jsonl` (named in `baseline` and `variant`), and adds optional fields the page shows when present: `diagnosis` (the proposer's reading of the evidence, labelled as such, never as a measurement), `reason` (why this verdict) and `replay_timing` (`timer`, `worst_signal_late_us`, `worst_burst_start_us`, `limit_us`, `runs`). The served page shows an accepted verdict only after the server recomputes the gate and binds the displayed arms to its evidence. Standalone file claims remain Unconfirmed; `make check` separately recomputes committed gates.
 
 ## `dlab serve` endpoints
 

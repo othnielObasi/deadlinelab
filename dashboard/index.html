@@ -650,18 +650,18 @@ footer p { margin: 4px 0; max-width: 90ch; }
 <main id="view-home" class="view">
   <section class="home-hero" aria-labelledby="home-title">
     <h1 id="home-title">Your tests check what your software does. DeadlineLab checks when.</h1>
-    <p class="home-sub">A crash-test lab for real-time software on QNX 8.0: record a rare late response, replay it, find its cause, and prove the fix.</p>
+    <p class="home-sub">A timing lab for QNX 8.0: record supported calls, inspect late responses and evaluate supported replay scenarios.</p>
     <div class="cta" id="home-cta">
       <a class="button primary" href="#evidence">See the evidence</a>
       <a class="button" href="#lab">Open the lab</a>
     </div>
     <ul class="proof" id="proof" aria-label="Results measured on QNX 8.0" hidden></ul>
     <figure class="panel home-replay" aria-labelledby="home-figure-title">
-      <p class="figure-title" id="home-figure-title">A late stop that DeadlineLab recorded on QNX, replayed at 1/400 speed</p>
+      <p class="figure-title" id="home-figure-title">A recorded stop visualized at 1/400 speed; the animation does not run a target replay</p>
       <div class="chart" id="home-track"></div>
       <figcaption class="home-caption">
         <span id="home-readout" aria-live="polite"></span>
-        <button type="button" id="home-replay">Replay this stop</button>
+        <button type="button" id="home-replay">Animate this stop</button>
       </figcaption>
       <div class="legend track-legend">
         <span><i class="lg-signal"></i>Stop signal</span>
@@ -697,10 +697,10 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <p class="lede" style="margin-bottom:16px">A tool you run beside your QNX system, not a service or a library to build against. Three parts, joined by plain files and exit codes.</p>
     <ol class="parts">
       <li><div class="part-where">On the QNX 8.0 target</div><h3>Recorder</h3>
-        <p>Records every message between your programs, and every driver call, with no code changes.</p>
+        <p>Records supported message and driver calls. Preload supports dynamically linked programs; other programs require wrappers.</p>
         <pre class="cmd"><code>sh dlab-record.sh -o run.dlr -- ./start.sh</code></pre></li>
       <li><div class="part-where">On your computer or in CI</div><h3>The <code>dlab</code> command</h3>
-        <p>Times every response against its budget; replays, shrinks, proves and locks.</p>
+        <p>Measures configured responses against their budgets; supports replay and locks for selected scenarios.</p>
         <pre class="cmd"><code>dlab deadlines deadlines.toml run.dlr</code></pre></li>
       <li><div class="part-where">In a browser</div><h3>Dashboard and report</h3>
         <p>This dashboard, live, or one HTML file to share, with no network requests.</p>
@@ -709,17 +709,17 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <p class="note" id="use-codelab"></p>
     <h3 class="uses-title">Use cases</h3>
     <ul class="uses">
-      <li><h4>Find the rare late response</h4><p>Record your usual soak test. Every response over its budget, with its time.</p><span class="avail">Any QNX 8.0 system</span></li>
-      <li><h4>Fail CI on a timing regression</h4><p><code>dlab deadlines</code> exits with 3 when a response is late, so any CI job can stop on it.</p><span class="avail">Any QNX 8.0 system</span></li>
-      <li><h4>Time your drivers</h4><p>Every <code>read</code>, <code>write</code> and <code>devctl</code>, timed and named by its device.</p><span class="avail">Any QNX 8.0 system</span></li>
+      <li><h4>Find the rare late response</h4><p>Record your usual soak test. Every response over its budget, with its time.</p><span class="avail">Supported QNX 8.0 applications</span></li>
+      <li><h4>Fail CI on a timing regression</h4><p><code>dlab deadlines</code> exits with 3 when a response is late, so any CI job can stop on it.</p><span class="avail">Supported QNX 8.0 applications</span></li>
+      <li><h4>Time your drivers</h4><p>Supported <code>read</code>, <code>write</code> and <code>devctl</code> calls, timed and named by device where observed.</p><span class="avail">Supported QNX 8.0 applications</span></li>
       <li><h4>Prove a fix before it ships</h4><p>Replay the failure with and without the fix; accept it only when the replays agree, then lock it into CI.</p><span class="avail next">E-stop scenario today</span></li>
-      <li><h4>Evidence for a safety case</h4><p>Every number names its file and <code>make check</code> recomputes it. One report file for review or an isolated lab.</p><span class="avail">Any QNX 8.0 system</span></li>
+      <li><h4>Evidence for review</h4><p>Inspect source files and verify the evidence for a result. Export an offline report for review.</p><span class="avail">Supported QNX 8.0 applications</span></li>
     </ul>
   </section>
 
   <section id="evidence" aria-labelledby="h-evidence">
     <div class="section-head"><h2 id="h-evidence">What it showed on QNX 8.0</h2></div>
-    <p class="lede">Recomputed from the files measured on the QNX target, as <code>make check</code> does. Open a result for its evidence.</p>
+    <p class="lede">File-reported evidence summaries. Verdicts are Unconfirmed until independently verified from the underlying files.</p>
     <div id="ledger"></div>
     <p class="note" id="ledger-target"></p>
   </section>
@@ -728,7 +728,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
     <div class="section-head"><h2 id="h-checks">How we know it works</h2></div>
     <p class="lede" style="margin-bottom:16px">Checked against answers it was not given, against counts the systems keep themselves, and against failures made on purpose.</p>
     <ul class="checks" id="checks-list"></ul>
-    <p class="note" id="checks-limits">Limits: every number comes from a QNX 8.0 target in QEMU, not hardware. Replay, shrink and the evidence gate run on the e-stop scenario so far; recording and measuring have run on two systems and on QNX's own dd.</p>
+    <p class="note" id="checks-limits">The committed results were measured on QNX 8.0 in QEMU. The complete accepted-fix workflow has run for the e-stop example. Restricted private stand-in replay was also evaluated; broader application equivalence remains unverified.</p>
   </section>
 
   <section id="second" aria-labelledby="h-second">
@@ -761,25 +761,33 @@ footer p { margin: 4px 0; max-width: 90ch; }
   </section>
 
 
+  <section id="advanced-evidence" aria-labelledby="h-advanced-evidence">
+    <div class="section-head"><h2 id="h-advanced-evidence">Recording and private replay evidence</h2></div>
+    <p class="lede">Check recordings, selected application comparisons and private stand-in gate evidence in the served run directory. Comparisons describe only the supplied cases; application equivalence remains Unconfirmed.</p>
+    <p class="note">For the ADAS evaluation, run <code>dlab serve --dir evidence/adas-replay</code> from the repository. To check a private replay, put its <code>plan.json</code>, CLI output as <code>replay.json</code>, and <code>fidelity-config.json</code> containing <code>{"tolerance_ns": 500000}</code> together in a subdirectory. Source labels identify the supplied files; they are not independently authenticated.</p>
+    <button type="button" id="verify-evidence">Verify available evidence</button>
+    <div id="advanced-evidence-results" aria-live="polite"><p class="note">Verification is read-only and runs on the local server. Standalone files cannot be verified here.</p></div>
+  </section>
+
   <section id="why" aria-labelledby="h-why">
     <div class="section-head"><h2 id="h-why">Why it matters</h2></div>
     <p class="lede">For teams shipping robots, vehicles, medical devices and controllers on QNX, where a response must arrive in time, not only be correct. Timing failures are rare and gone when you look; DeadlineLab makes them bugs you can reproduce, fix and keep fixed.</p>
-    <p class="note">Not done yet: replay for any system (today, the e-stop scenario), and measurement on hardware rather than QEMU.</p>
+    <p class="note">General application replay and physical hardware timing remain unverified. Private stand-in replay is available for restricted scenarios.</p>
   </section>
 
   <section id="qnx" aria-labelledby="h-qnx">
     <div class="section-head"><h2 id="h-qnx">Built on QNX 8.0</h2></div>
-    <p class="lede" style="margin-bottom:14px">QNX programs pass every message through the kernel, so one recording sees every program. Fixed priorities and high-resolution timers make a replay a proof.</p>
+    <p class="lede" style="margin-bottom:14px">DeadlineLab captures supported QNX calls. Priority and high-resolution timing help reproduce selected scenarios; fidelity and evidence checks determine what a result supports.</p>
     <div class="panel">
       <table class="qnx">
         <thead><tr><th scope="col">QNX mechanism</th><th scope="col">Used for</th></tr></thead>
         <tbody>
-          <tr><td><code>MsgSend</code>, <code>MsgReceive</code>, <code>MsgReply</code>, <code>MsgError</code>, <code>MsgSendPulse</code>, <code>MsgReceivePulse</code>, and the multi-part <code>MsgSendv</code>, <code>MsgSendvs</code>, <code>MsgSendsv</code>, <code>MsgReceivev</code>, <code>MsgReplyv</code></td><td>What is recorded: every message, and when</td></tr>
-          <tr><td><code>LD_PRELOAD</code>, <code>dlsym(RTLD_NEXT)</code></td><td>Recording programs with no code changes and no rebuild</td></tr>
-          <tr><td>I/O messages: <code>_IO_READ</code>, <code>_IO_WRITE</code>, <code>_IO_DEVCTL</code> (<code>sys/iomsg.h</code>); <code>open</code>, <code>openat</code></td><td>Timing each <code>read</code>, <code>write</code> and <code>devctl</code> to a driver, named by its device</td></tr>
+          <tr><td><code>MsgSend</code>, <code>MsgReceive</code>, <code>MsgReply</code>, <code>MsgError</code>, <code>MsgSendPulse</code>, <code>MsgReceivePulse</code>, and the multi-part <code>MsgSendv</code>, <code>MsgSendvs</code>, <code>MsgSendsv</code>, <code>MsgReceivev</code>, <code>MsgReplyv</code></td><td>Supported message calls and their timing</td></tr>
+          <tr><td><code>LD_PRELOAD</code>, <code>dlsym(RTLD_NEXT)</code></td><td>Preload recording for supported dynamically linked programs</td></tr>
+          <tr><td>I/O messages: <code>_IO_READ</code>, <code>_IO_WRITE</code>, <code>_IO_DEVCTL</code> (<code>sys/iomsg.h</code>); <code>open</code>, <code>openat</code></td><td>Timing supported driver calls and identifying observed devices</td></tr>
           <tr><td><code>shm_open</code> on <code>/dev/shmem</code></td><td>A lock-free recording buffer per program, and finding every program that records</td></tr>
           <tr><td><code>_NTO_CHF_FIXED_PRIORITY</code>, client-driven priority</td><td>The planted priority inversion, and one of its fixes</td></tr>
-          <tr><td><code>timer_create</code>, <code>timer_settime(TIMER_TOLERANCE)</code>, <code>SIGEV_PULSE_INIT</code></td><td>Replay wake-ups that land where the recording says, below the 1 ms tick</td></tr>
+          <tr><td><code>timer_create</code>, <code>timer_settime(TIMER_TOLERANCE)</code>, <code>SIGEV_PULSE_INIT</code></td><td>High-resolution replay wake-ups; timing fidelity must be checked</td></tr>
           <tr><td><code>ClockCycles</code>, system page <code>qtime</code></td><td>Timing every response to the CPU cycle</td></tr>
           <tr><td><code>ThreadCtl</code> runmask, <code>SCHED_FIFO</code></td><td>Real priorities and interference on the CPU the recording names</td></tr>
           <tr><td><code>name_attach</code>, <code>name_open</code>, two threads on one channel</td><td>The ADAS example's services, and its fix</td></tr>
@@ -795,7 +803,7 @@ footer p { margin: 4px 0; max-width: 90ch; }
       <div class="panel">
         <h3>On any computer, no QNX needed</h3>
         <pre class="cmd"><code>make check</code></pre>
-        <p>Recomputes every verdict on this page from the raw files measured on QNX, and fails if any file claims more than its evidence shows.</p>
+        <p>Checks committed repository evidence and tests. A displayed file is not verified until checked against its own underlying evidence.</p>
       </div>
       <div class="panel">
         <h3>On a QNX 8.0 target, in about 20 seconds</h3>
@@ -840,7 +848,7 @@ dlab serve --dir runs</code></pre></li>
       <div class="chart" id="track"></div>
       <div class="replay-readout" id="replay-readout" aria-live="polite"></div>
       <div class="replay-controls">
-        <button type="button" class="primary" id="replay-play" data-word="Replay {one}">Replay stop</button>
+        <button type="button" class="primary" id="replay-play" data-word="Animate {one}">Animate stop</button>
         <button type="button" id="replay-worst" data-word="Worst {one}">Worst stop</button>
         <button type="button" id="replay-typical" data-word="Typical {one}">Typical stop</button>
         <span class="spacer"></span>
@@ -1280,6 +1288,8 @@ const state = {
   refocus: false,
   problems: [],
   ledger: null,              // the evidence ledger, from dlab ledger
+  verifiedEvidence: null,     // snapshot recomputed by the local server on request
+  evidenceRevision: 0,
 };
 
 /* Readable, distinct run names: the evidence ledger's where it names a run, otherwise the
@@ -1315,7 +1325,11 @@ function setRuns(runs, mode, problems = [], ledger = null) {
   state.ledger = acceptLedger(ledger, problems);
   applyNames(runs, state.ledger);
   state.runs = new Map(runs.map((r) => [r.id, r]));
-  state.mode = mode; state.problems = problems;
+  state.mode = mode; state.problems = problems; state.evidenceRevision++;
+  if (state.verifiedEvidence) {
+    state.verifiedEvidence = null;
+    $("#advanced-evidence-results").replaceChildren(h("p", {class: "note"}, "Run files changed. Verify the evidence again."));
+  }
   const ids = [...state.runs.keys()].sort();
   state.runId = state.runs.has(prevRun) ? prevRun : pickPrimary(ids);
   const others = ids.filter((id) => id !== state.runId);
@@ -1651,6 +1665,92 @@ function gateFor(run) {
   const arm = prove && state.runs.get(prove.run);
   return (arm && arm.gate) || null;
 }
+// Only a result freshly recomputed by the local server can elevate a gate verdict.
+function verifiedGate(gate) {
+  if (!gate || state.mode !== "live" || !state.verifiedEvidence) return null;
+  const match = (state.verifiedEvidence.gates || []).find((item) => item.verified && item.combined_match && item.gate &&
+    item.gate.baseline === gate.baseline && item.gate.variant === gate.variant && item.gate.trial === gate.trial);
+  return match ? match.gate : null;
+}
+
+async function verifyEvidence() {
+  const box = $("#advanced-evidence-results");
+  state.verifiedEvidence = null;
+  renderGate(); renderTail();
+  if (state.mode !== "live") {
+    box.replaceChildren(h("p", {class: "note"}, "Open this dashboard with dlab serve to verify files on the local server."));
+    return;
+  }
+  box.replaceChildren(h("p", {class: "note"}, "Checking the supplied evidence. Large recordings may take a moment."));
+  try {
+    const revision = state.evidenceRevision;
+    const result = await fetchJson(state.live.base + "api/evidence", 60000);
+    if (state.mode !== "live" || state.evidenceRevision !== revision) {
+      box.replaceChildren(h("p", {class: "note"}, "Run files changed during verification. Please verify again."));
+      return;
+    }
+    state.verifiedEvidence = result;
+    const checkedAt = new Date().toLocaleTimeString();
+    // The server checks a snapshot. It does not watch nested evidence folders.
+    // Expire the result even when the polled top-level run files did not change.
+    setTimeout(() => {
+      if (state.verifiedEvidence !== result) return;
+      state.verifiedEvidence = null;
+      box.replaceChildren(h("p", {class: "note"}, "Verification snapshot expired. Verify again to check the current files."));
+      renderGate(); renderTail();
+    }, 30000);
+    const cards = [];
+    cards.push(h("p", {class: "note"}, `Evidence snapshot checked at ${checkedAt}; recheck after changes. It expires in 30 seconds.`));
+    for (const record of result.recordings || []) {
+      const counts = Object.values(record.components || {});
+      const dropped = counts.reduce((n, c) => n + (Number(c.dropped) || 0), 0);
+      const gaps = counts.reduce((n, c) => n + (Number(c.gaps) || 0), 0);
+      cards.push(h("div", {class: "panel"}, h("h3", {}, `Recording: ${record.name}`),
+        h("p", {}, record.complete ? "No drops or sequence gaps detected" : "Incomplete or unreadable"),
+        h("p", {class: "note"}, `Dropped: ${dropped}; gaps: ${gaps}; events with incomplete payload: ${record.incomplete_payload_events || 0}. Source: ${record.source || "unknown"}.`),
+        h("p", {class: "note"}, "Discovery mode cannot verify that every intended process joined; confirm the expected components separately."),
+        ...(record.problems || []).map((p) => h("p", {class: "note"}, p))));
+    }
+    for (const comp of result.comparisons || []) {
+      cards.push(h("div", {class: "panel"}, h("h3", {}, `Selected application comparison: ${comp.name}`),
+        verdictChip("Unconfirmed"), h("p", {}, comp.verified ? `${comp.matched} of ${comp.cases} selected cases matched.` : "Comparison could not be verified."),
+        h("p", {class: "note"}, comp.reason || "Missing or inconsistent observations prevent verification."),
+        h("p", {class: "note"}, "The comparison is recomputed from supplied observations; original captures are not authenticated."),
+        ...(comp.problems || []).map((p) => h("p", {class: "note"}, p)),
+        ...(comp.observations || []).map((o) => h("p", {class: "note"}, `${o.case_id}: ${(o.problems || []).length ? o.problems.join(", ") : "request, response, status, declared state and duration matched"}.`))));
+    }
+    for (const fidelity of result.fidelity || []) {
+      cards.push(h("div", {class: "panel"}, h("h3", {}, `Private replay fidelity: ${fidelity.name}`),
+        verdictChip("Unconfirmed"), h("p", {}, fidelity.verified ? `${fidelity.matched} of ${fidelity.expected} planned operations matched.` : "Replay observations could not be verified."),
+        h("p", {class: "note"}, fidelity.verified ? `Senders: ${fidelity.senders.join(", ")}; destinations: ${fidelity.destinations.join(", ")}. Reply expectations: ${fidelity.response_expectations ? "present" : "not supplied for every operation"}; state expectations: ${fidelity.state_expectations ? "present" : "not supplied for every operation"}.` : "Supply a plan, private replay observations and a fidelity tolerance."),
+        ...(fidelity.problems || []).map((p) => h("p", {class: "note"}, p))));
+    }
+    for (const scenario of result.scenarios || []) {
+      const full = (scenario.stages || []).find((s) => s.name === "Full");
+      const solo = (scenario.stages || []).find((s) => s.name === "Solo");
+      cards.push(h("div", {class: "panel"}, h("h3", {}, `Private stand-in gate: ${scenario.scenario_id || scenario.name}`),
+        verdictChip(scenario.verdict, !!scenario.verified), h("p", {}, scenario.reason || "Evidence unavailable or invalid."),
+        full ? h("p", {}, `Interleaved baseline: ${full.baseline_misses}/${full.trials} late; variant: ${full.variant_misses}/${full.trials} late.`) : null,
+        solo ? h("p", {}, `Variant alone: ${solo.variant_misses}/${solo.trials} late.`) : null,
+        ...(scenario.problems || []).map((p) => h("p", {class: "note"}, p))));
+    }
+    for (const lock of result.locks || []) cards.push(h("div", {class: "panel"},
+      h("h3", {}, `Scenario lock: ${lock.lock || lock.name}`),
+      h("p", {}, lock.verified ? `Recomputed outcome: ${lock.outcome}` : "Inconclusive: lock evidence is missing or invalid."),
+      h("p", {class: "note"}, lock.reason || "The lock requires fresh replay evidence."),
+      ...(lock.problems || []).map((p) => h("p", {class: "note"}, p))));
+    for (const gate of result.gates || []) cards.push(h("div", {class: "panel"}, h("h3", {}, `Evidence gate: ${gate.name}`),
+      verdictChip(gate.verdict, !!gate.verified), h("p", {class: "note"}, gate.verified ? "Recomputed from supplied replay files." : "Underlying replay evidence did not verify."),
+      ...(gate.problems || []).map((p) => h("p", {class: "note"}, p))));
+    for (const p of result.problems || []) cards.push(h("p", {class: "note"}, p));
+    if (!cards.length) cards.push(h("p", {class: "note"}, "No supported evidence bundles were found in the served directory."));
+    box.replaceChildren(...cards);
+    renderGate(); renderTail();
+  } catch (e) {
+    box.replaceChildren(h("p", {class: "note"}, `Evidence verification failed: ${e.message}. Verdicts remain Unconfirmed.`));
+  }
+}
+
 function selectTrial(t, { animate = false, refocus = false } = {}) {
   if (!t) return;
   state.refocus = refocus && players.lab.trial !== t.n;   // only a re-render needs focus restored
@@ -1695,7 +1795,7 @@ function renderCase() {
     if (!disabled) b.addEventListener("click", () => selectTrial(target));
     return b;
   };
-  const replay = h("button", { type: "button", class: "primary" }, "Replay");
+  const replay = h("button", { type: "button", class: "primary" }, "Animate");
   replay.addEventListener("click", () => { $("#overview").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth" }); playReplay(t, !REDUCED_MOTION); });
   const copy = h("button", { type: "button", "aria-label": "Copy a link to this stop" }, "Copy link");
   copy.addEventListener("click", async () => {
@@ -1741,7 +1841,7 @@ function drawTrack(run, trial, elapsedUs, player = players.lab) {
   const box = $(player.track);
   const W = Math.max(300, box.clientWidth), H = 196;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
-    "aria-label": `Replay of trial ${trial.n}: the ${words(run).end} arrived after ${fmtMs(trial.r)} against a ${fmtMs(run.deadlineUs, 1)} deadline.` });
+    "aria-label": `Animation of trial ${trial.n}: the ${words(run).end} arrived after ${fmtMs(trial.r)} against a ${fmtMs(run.deadlineUs, 1)} deadline.` });
   const defs = svgEl("defs", {}, svg);
   const hatchId = `hatch-hazard-${player.key}`;   // unique per view: patterns in a hidden view do not paint
   const pat = svgEl("pattern", { id: hatchId, width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
@@ -1811,7 +1911,7 @@ function playReplay(trial, animate, player = players.lab, quiet = false) {
   if (!animate) { drawTrack(run, trial, trial.r, player); readout.textContent = verdict; return; }
   const slow = 400;                          // 1 ms of real time plays over 0.4 s
   const t0 = performance.now();
-  readout.textContent = `Replaying ${noun.toLowerCase()} ${fmtInt(trial.n)} at 1/${slow} speed`;
+  readout.textContent = `Animating recorded ${noun.toLowerCase()} ${fmtInt(trial.n)} at 1/${slow} speed`;
   const step = (now) => {
     const us = ((now - t0) / slow) * 1000;
     drawTrack(run, trial, Math.min(us, trial.r), player);
@@ -2137,7 +2237,8 @@ function renderTail() {
   renderCompare(run, other);
 }
 
-function verdictChip(label) {
+function verdictChip(label, verified = false) {
+  if (!verified && label !== "Unconfirmed") label = "Unconfirmed";
   const cls = { "Fix accepted": "accepted", "Reproduced": "reproduced", "Minimal cause confirmed": "confirmed", "Partial": "partial", "Unconfirmed": "unconfirmed", "Rejected": "rejected" }[label] || "unconfirmed";
   const icon = cls === "unconfirmed" ? "○" : cls === "partial" ? "◐" : cls === "rejected" ? "✕" : "✓";
   return h("span", { class: `verdict ${cls}` }, h("span", { "aria-hidden": "true" }, icon), label);
@@ -2186,11 +2287,12 @@ function renderCompare(run, other) {
 /* Two arms of one evidence gate are interleaved replays of the same recorded failure:
    their comparison is the gate's, and so is the verdict. Anything else stays Unconfirmed. */
 function comparisonVerdict(a, b) {
-  const g = a.gateId && a.gateId === b.gateId ? gateFor(a) || gateFor(b) : null;
+  const fileGate = a.gateId && a.gateId === b.gateId ? gateFor(a) || gateFor(b) : null;
+  const g = verifiedGate(fileGate);
   if (g) {
     const known = ["Fix accepted", "Partial", "Unconfirmed"];
     const v = g.source === "qnx-target" && isMeasured(a) && isMeasured(b) && known.includes(g.verdict) ? g.verdict : "Unconfirmed";
-    return [h("div", {}, verdictChip(v)),
+    return [h("div", {}, verdictChip(v, true)),
       h("p", { class: "note" }, "These are the evidence gate's two arms: interleaved replays of the same recorded failure, before and with the change. The verdict is the gate's. See Fix verdict.")];
   }
   return [h("div", {}, verdictChip("Unconfirmed")), h("p", { class: "note" }, compareReason(a, b))];
@@ -2344,12 +2446,11 @@ function renderCause() {
   const n = mc.causing_events.length;
   // Show the file's verdict only if it is a known label and the file was measured on QNX;
   // otherwise it is Unconfirmed, whatever the file claims.
-  const mcKnown = ["Minimal cause confirmed", "Partial", "Unconfirmed"];
-  const mcVerdict = mc.source === "qnx-target" && mcKnown.includes(mc.verdict) ? mc.verdict : "Unconfirmed";
+  const mcVerdict = "Unconfirmed";  // Raw experiment evidence has not been independently checked in this view.
   body.replaceChildren(h("div", { class: "panel" },
     h("div", { class: "reduction" },
       h("span", { class: "big" }, `${n} event${n === 1 ? "" : "s"}`),
-      h("span", {}, "cause the miss, out of"),
+      h("span", {}, "candidate events, out of"),
       h("span", { class: "from" }, `${fmtInt(mc.recorded_events)} recorded`),
       h("span", { style: "margin-left:auto" }, verdictChip(mcVerdict))),
     h("ol", { class: "causes" }, mc.causing_events.map((ev) => h("li", {},
@@ -2359,7 +2460,7 @@ function renderCause() {
     keepOpen(body, h("details", { class: "more" }, h("summary", {}, "How it was shown"),
       typeof mc.reason === "string" && mc.reason ? h("p", {}, mc.reason) : null,
       mc.conclusion ? h("p", {}, mc.conclusion) : null,
-      h("p", {}, `${Array.isArray(mc.experiments) ? `${fmtInt(mc.experiments.length)} experiments, each` : "Each event"} confirmed by ${mc.replays_per_test || 10} replays on the QNX target. Experimental evidence, not formal proof.`)))));
+      h("p", {}, `The file reports ${Array.isArray(mc.experiments) ? fmtInt(mc.experiments.length) : "an unspecified number of"} experiments. Verify the source evidence before accepting this claim.`)))));
 }
 
 /* =====================================================================
@@ -2406,7 +2507,9 @@ function renderMargin() {
    ===================================================================== */
 function renderGate() {
   const run = current(), body = $("#gate-body");
-  const gate = gateFor(run);
+  const fileGate = gateFor(run);
+  const verified = verifiedGate(fileGate);
+  const gate = verified || fileGate;
   showSection("gate", [...state.runs.values()].some((r) => r.gate));
   if (!gate) {
     body.replaceChildren(emptyState("This run has not been through the evidence gate", elsewhere(run, (r) => r.gate, "Changes were put through the gate in")));
@@ -2418,10 +2521,8 @@ function renderGate() {
   const known = ["Reproduced", "Minimal cause confirmed", "Fix accepted", "Bounded by analysis", "Partial", "Unconfirmed"];
   const onQnx = [gate.baseline, gate.variant].every((id) => isMeasured(state.runs.get(id)));
   const claimed = known.includes(gate.verdict) ? gate.verdict : "Unconfirmed";
-  const shownVerdict = onQnx ? claimed : "Unconfirmed";
-  const capNote = shownVerdict !== gate.verdict
-    ? (onQnx ? ` The file's verdict "${gate.verdict}" is not a DeadlineLab label.` : ` The file claims "${gate.verdict}", but its runs were not both measured on QNX, so it is shown as Unconfirmed.`)
-    : "";
+  const shownVerdict = verified && onQnx ? claimed : "Unconfirmed";
+  const capNote = !verified ? "This is a file-reported gate. Its underlying evidence has not been verified by the server; the stages below are unverified claims." : (!onQnx ? "Both associated run files must identify a QNX target." : "Verdict recomputed from the server evidence at the last verification.");
   const stages = gate.stages.map((st) => {
     const status = st.pass === true ? "pass" : st.pass === false ? "fail" : "skip";
     const nums = st.trials
@@ -2438,7 +2539,7 @@ function renderGate() {
   const main = gate.stages.filter((st) => st.trials && st.baseline_misses !== undefined && st.variant_misses !== undefined)
     .sort((a, b) => b.trials - a.trials)[0];
   body.replaceChildren(h("div", { class: "panel" },
-    h("div", { class: "gate-head" }, verdictChip(shownVerdict),
+    h("div", { class: "gate-head" }, verdictChip(shownVerdict, !!verified),
       h("span", {}, h("strong", {}, "Change: "), gate.change)),
     main ? h("div", { class: "gate-bars" }, h("div", { class: "kicker" }, `${main.name}: ${fmtInt(main.trials)} replays of trial ${fmtInt(gate.trial)} each way, on QNX`),
       evBars(main.baseline_misses, main.variant_misses, main.trials)) : null,
@@ -2476,7 +2577,7 @@ const LINKS = { repo: "https://github.com/othnielObasi/deadlinelab", video: "", 
 
 /* Update as phases land. built | in-progress | planned */
 const PIPELINE = [
-  { name: "Record", status: "built", text: "Capture every message and its timing." },
+  { name: "Record", status: "built", text: "Capture supported calls and their timing." },
   { name: "Replay", status: "built", text: "Make a rare failure happen on demand." },
   { name: "Shrink", status: "built", text: "Cut it down to the events that cause it." },
   { name: "Propose", status: "built", text: "Optional: an AI ranks fixes from a fixed catalogue." },
@@ -2517,8 +2618,8 @@ function stepLabHref(s) {
 }
 function stepTag(s) {
   if (s.verdict) return verdictChip(s.verdict);
-  if (s.outcome === "holds") return h("span", { class: "verdict holds" }, h("span", { "aria-hidden": "true" }, "✓"), "Holds");
-  if (s.outcome) return h("span", { class: "verdict partial" }, cap(s.outcome));
+  if (s.outcome === "holds") return h("span", { class: "verdict unconfirmed" }, "Unverified");
+  if (s.outcome) return h("span", { class: "verdict unconfirmed" }, "Unverified");
   return h("span", { class: "verdict measured" }, "Measured");
 }
 function noLedger(what) {
@@ -2540,7 +2641,7 @@ function renderProof() {
   const items = [];
   const rp = step("replay"), sh = step("shrink"), pr = step("prove"), sy = L && L.second_system && L.second_system.bug;
   if (rp) items.push([`${fmtInt(rp.numbers.late)} of ${fmtInt(rp.numbers.replays)}`, "replays brought the recorded late stop back", rp.verdict]);
-  if (sh) items.push([`${fmtInt(sh.numbers.causes)} of ${fmtInt(sh.numbers.recorded_events)}`, "recorded events turned out to cause it", sh.verdict]);
+  if (sh) items.push([`${fmtInt(sh.numbers.causes)} of ${fmtInt(sh.numbers.recorded_events)}`, "reported contributing events", sh.verdict]);
   if (pr) items.push([`${fmtInt(pr.numbers.before)} → ${fmtInt(pr.numbers.after)}`, "late replays, before and after the fix", pr.verdict]);
   if (sy) items.push([`${fmtInt(sy.late)} = ${fmtInt(sy.ecu_late)}`, "late frames on a second system: from outside, and by its own count", null]);
   box.hidden = !items.length;
@@ -2565,10 +2666,10 @@ function evHeadline(s) {
   switch (s.id) {
     case "measure": return [`${fmtInt(n.late)} / ${fmtInt(n.trials)}`, `emergency stops late, deadline ${fmtMs(n.deadline_us, 0)}`];
     case "replay": return [`${fmtInt(n.late)} / ${fmtInt(n.replays)}`, `replays brought late stop ${fmtInt(n.trial)} back`];
-    case "shrink": return [`${fmtInt(n.recorded_events)} \u2192 ${fmtInt(n.causes)}`, "recorded events \u2192 the ones that cause it"];
-    case "prove": return [`${fmtInt(n.before)} \u2192 ${fmtInt(n.after)}`, `late replays with the fix: ${firstSentence(s.result, /^Accepted:\s*/)}`];
+    case "shrink": return [`${fmtInt(n.recorded_events)} \u2192 ${fmtInt(n.causes)}`, "recorded events \u2192 reported contributors"];
+    case "prove": return [`${fmtInt(n.before)} \u2192 ${fmtInt(n.after)}`, `file-reported late replays with the change: ${firstSentence(s.result, /^Accepted:\s*/)}`];
     case "reject": return [`${fmtInt(n.before)} \u2192 ${fmtInt(n.after)}`, `the obvious fix: ${firstSentence(s.result, /^Not accepted:\s*/).replace(/, the fix that looks obvious$/, "")}`];
-    case "lock": return [`${fmtInt(n.held_late)} / ${fmtInt(n.held_replays)}`, `late with the fix, on every push. Without it: ${fmtInt(n.sanity_late)} of ${fmtInt(n.sanity_replays)}; broken on purpose: ${fmtInt(n.broken_late)} of ${fmtInt(n.broken_replays)}`];
+    case "lock": return [`${fmtInt(n.held_late)} / ${fmtInt(n.held_replays)}`, `late with the fix. Without it: ${fmtInt(n.sanity_late)} of ${fmtInt(n.sanity_replays)}; broken on purpose: ${fmtInt(n.broken_late)} of ${fmtInt(n.broken_replays)}`];
     case "second-system": return [`${fmtInt(n.late)} = ${fmtInt(n.ecu_late)}`, `late frames of ${fmtInt(n.frames)}: from outside, and by the system's own count`];
     case "real-drivers": return [`${fmtInt(n.late)} / ${fmtInt(n.reads)}`, `disk reads over ${fmtMs(n.budget_us, 0)}, QNX's own dd, timed one by one`];
     default: return [null, s.result];
@@ -2587,7 +2688,7 @@ function renderLedger() {
     const [num, what] = evHeadline(s);
     const n = s.numbers || {};
     const details = h("details", { "data-id": s.id }, h("summary", {}, "Evidence"),
-      h("p", { class: "detail" }, s.result + (s.result.endsWith(".") ? " " : ". ") + (s.detail || "")), h("div", { class: "links" }, links));
+      h("p", { class: "detail" }, "File reports (not independently verified here): " + s.result + (s.result.endsWith(".") ? " " : ". ") + (s.detail || "")), h("div", { class: "links" }, links));
     if (open.has(s.id)) details.open = true;
     return h("li", {},
       h("div", { class: "ev-top" }, h("div", { class: "ev-step" }, `${i + 1} \u00b7 ${s.step}`), stepTag(s)),
@@ -2639,7 +2740,7 @@ function renderChecks() {
     ["Recording moved the typical stop from ", b(fmtMs(plain.summary.p50, 3)), " to ", b(fmtMs(rec.summary.p50, 3)), ", so recorded and unrecorded runs are never compared as equals."],
     evidenceHref("results-fixed.jsonl"));
   add("Recomputed, not trusted", "Every result on this page, from the raw files measured on QNX.",
-    [b("make check"), " recomputes each verdict and fails if a file claims more than its evidence; CI replays the lock on a QNX target on every push."],
+    [b("make check"), " recomputes each verdict and fails if a file claims more than its evidence; CI replays the lock on a QNX target on pushes to main and manual runs."],
     `${LINKS.repo.replace(/\/$/, "")}/blob/main/.github/workflows/qnx-timing.yml`);
   box.replaceChildren(...items.map((it) => h("li", {}, h("h4", {}, it.title), h("p", { class: "how" }, it.how),
     h("p", { class: "got" }, ...it.got), h("a", { class: "ev", href: it.ev, rel: "noopener" }, "Evidence"))));
@@ -2817,6 +2918,7 @@ function effectiveTheme() {
 }
 function syncThemeButton() { $("#theme-toggle").textContent = effectiveTheme() === "dark" ? "Light" : "Dark"; }
 
+$("#verify-evidence").addEventListener("click", verifyEvidence);
 $("#theme-toggle").addEventListener("click", () => {
   const next = effectiveTheme() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next; safeStore("dlab-theme", next); syncThemeButton();

@@ -43,6 +43,22 @@ esac
 # Fault injector runs a little longer than the trials themselves.
 DURATION_S=$(( TRIALS * PERIOD_MS / 1000 + 5 ))
 
+# The e-stop workload has single-run service/output paths. Its recorder still
+# needs a collision-resistant namespace that cannot be reused after PID reuse.
+new_dlab_session() {
+    random_bytes=$(LC_ALL=C od -An -tx1 -N8 /dev/urandom) || return 1
+    random_hex=$(printf '%s' "$random_bytes" | tr -d '[:space:]') || return 1
+    [ "${#random_hex}" -eq 16 ] || return 1
+    case "$random_hex" in *[!0123456789abcdef]*) return 1 ;; esac
+    printf '%s' "$random_hex"
+}
+if [ "$RECORD" != 0 ]; then
+    if [ "${DLAB_SESSION+x}" != x ]; then
+        DLAB_SESSION=$(new_dlab_session) || { echo "error: cannot generate a recording session from /dev/urandom" >&2; exit 2; }
+    fi
+    export DLAB_SESSION
+fi
+
 mkdir -p /tmp/dlab
 rm -f /tmp/dlab/controller /tmp/dlab/actuator /tmp/dlab/log-server /tmp/dlab/recorder.ready
 
@@ -69,7 +85,7 @@ wait_for() {
 
 echo "DeadlineLab e-stop: mode=$MODE trials=$TRIALS deadline=${DEADLINE_US}us cpu=$CPU hog=${HOG_BURST_US}us@${HOG_PPM}ppm seed=$SEED record=$RECORD"
 
-# Start the components only once the recorder has cleared old rings and is listening.
+# Start the components only once the recorder is listening.
 wait_recorder_ready() {
     n=0
     while [ ! -f /tmp/dlab/recorder.ready ]; do
@@ -151,7 +167,11 @@ if [ -n "$REC_PID" ]; then
     wait "$REC_PID"
     rc=$?
     REC_PID=""
-    [ $rc -eq 3 ] && echo "WARNING: the recording lost events; raise DLAB_RING_SLOTS and run again."
-    [ $rc -eq 4 ] && echo "WARNING: the recording file could not be fully written (disk full?); do not use it."
+    if [ "$rc" -ne 0 ]; then
+        [ "$rc" -eq 3 ] && echo "ERROR: the recording lost events; raise DLAB_RING_SLOTS and run again." >&2
+        [ "$rc" -eq 4 ] && echo "ERROR: the recording file could not be fully written (disk full?); do not use it." >&2
+        echo "error: dlab-recorder failed (exit $rc); do not use this recording." >&2
+        exit "$rc"
+    fi
 fi
 echo "Done. Copy /tmp/dlab/*-$MODE.* to the host."

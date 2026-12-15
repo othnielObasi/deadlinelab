@@ -1,0 +1,13 @@
+DeadlineLab e-stop: mode=fixed trials=100 deadline=5000us cpu=0 hog=6000us@10000ppm seed=42 record=preload
+Done. Copy /tmp/dlab-overhead-run.0AVW16/random-work/*-fixed.* to the host.
+log-server: priority 10, FIXED priority (inversion possible), 200 us per log call
+dlab-recorder: recording estop-sensor
+dlab-recorder: recording estop-controller
+dlab-recorder: recording estop-actuator
+dlab-recorder: recording log-server
+estop-sensor: sent 100 stop signals
+estop-controller: shutting down
+estop-actuator: 100 trials, 0 deadline misses (deadline 5000 us) -> /tmp/dlab-overhead-run.0AVW16/random-work/results-fixed.jsonl
+log-server: served 100 log calls
+dlab-fault: 9 bursts of 6000 us at priority 30 -> /tmp/dlab-overhead-run.0AVW16/random-work/faults-fixed.jsonl
+dlab-recorder: 1308 events, 0 dropped, 0 unread -> /tmp/dlab-overhead-run.0AVW16/random-work/preload-run-fixed.dlr

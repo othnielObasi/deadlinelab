@@ -260,6 +260,14 @@ static void test_extended_capture(void)
     CHECK(dlab_ring_pop(r, &ev) == 1);
     MsgSend(2, msg, sizeof msg, NULL, 0);
     CHECK(dlab_ring_pop(r, &ev) == 1 && ev.len == 256 && ev.full_len == 300);
+    CHECK(dlab_ring_pop(r, &ev) == 1); /* send_done */
+    CHECK(MsgReply(9, 0, msg, 200) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_REPLY && ev.len == 200 && ev.full_len == 200);
+    CHECK(memcmp(ev.payload, msg, 200) == 0);
+    struct iovec parts[2] = {{msg, 120}, {msg + 120, 180}};
+    CHECK(MsgReplyv(9, 0, parts, 2) == 0);
+    CHECK(dlab_ring_pop(r, &ev) == 1 && ev.kind == DLAB_EV_REPLY && ev.len == 256 && ev.full_len == 300);
+    CHECK(memcmp(ev.payload, msg, 256) == 0);
     dlab_ring_close(r);
     test_close_stops_recording();
     setenv("DLAB_CAPTURE", "1025", 1);

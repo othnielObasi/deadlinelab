@@ -318,6 +318,20 @@ fi
 
 # ---------------------------------------------------------------- Gate 7
 gate "Gate 7: record and replay (Phase 2)"
+if [ ! -f evidence/recording-overhead-qemu/manifest.json ]; then
+    pend "paired QNX recording-overhead evidence" "see docs/RECORDING-OVERHEAD.md"
+elif quiet "$PY" scripts/check-overhead.py; then
+    pass "paired QNX QEMU recording-overhead report and source snapshot recompute"
+else
+    fail "paired QNX recording-overhead evidence"; last_lines
+fi
+if [ ! -f evidence/recording-overhead-qemu/native-session-check.json ]; then
+    pend "native QNX recorder session and reply evidence" "run target/tests/qnx_session_test.sh"
+elif quiet "$PY" scripts/check-native-recorder.py; then
+    pass "native QNX QEMU recorder session, collision and reply evidence"
+else
+    fail "native QNX recorder session and reply evidence"; last_lines
+fi
 if [ ! -f evidence/recording-fixed.dlr ]; then
     pend "evidence/recording-fixed.dlr" "follow docs/PHASE2.md"
 elif quiet "${DLAB[@]}" inspect-recording evidence/recording-fixed.dlr; then

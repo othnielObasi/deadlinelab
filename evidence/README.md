@@ -4,7 +4,7 @@ This folder proves that DeadlineLab builds for and runs on QNX 8.0. It is commit
 
 **Reading a recording.** A `.dlr` recording is one JSON line per message, with its first bytes in hex: tens of thousands of lines, more than GitHub will show. Beside each is a readable view, `<recording>.dlr.txt`, made by `scripts/readable-recordings.py` with `dlab inspect-recording --events 80` and `dlab deadlines --suggest`; `make check` fails if a view no longer matches its recording.
 
-Only files produced on a real QNX 8.0 target belong here, apart from the readable views made from them. Copy them as they are, and never edit them.
+Raw target recordings and results retain their QNX origin. Derived reports, readable views, source snapshots and verification logs identify their inputs and conditions; preserve raw target evidence unchanged.
 
 | File | How to make it | Gate |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ Only files produced on a real QNX 8.0 target belong here, apart from the readabl
 | `minimal-fixed.json`, `margin-fixed.json`, `shrink-trial1839/` | `dlab shrink --plan plan.txt --recording recording-fixed.dlr --run 'bash scripts/shrink-run.sh ...'`: the causes, the margins and every experiment's plan, results and wake-up log; `make check` recomputes them | 7c |
 | `lock-<name>/pass`, `lock-<name>/injected-regression` | `sh lock-check.sh <name>.plan.txt <variant>` on the target for each lock in `../locks/`: on the committed build, and on a build broken as `injected-regression.diff` shows | 7b |
 | `proposal.json`, `proposal-request.json` | `dlab propose` with `--provider openai`: the AI diagnostician's answer, and exactly what was sent (`--dry-run`) | 7b |
+| `recording-overhead-qemu/` | Two paired e-stop baseline/preload runs, raw recordings, reproducible source snapshot, and native recorder checks on QNX 8.0 QEMU; see [results](../docs/RESULTS.md#qnx-qemu-recorder-checks) | 7 |
 
 The QNX SDP 8.0 Quick Start QEMU image refuses root over SSH: copy files as `qnxuser` and run the scripts with `sudo`.
 

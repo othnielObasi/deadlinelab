@@ -2,9 +2,8 @@
  * dlab-recorder - drains the components' recording rings into one file.
  *
  * Runs at low priority so it never competes with the workload. Start it
- * before the components: it first removes any ring left behind by an
- * earlier run (otherwise it could attach to that dead ring and miss the
- * new one), then signals readiness with --ready PATH. It opens
+ * before the components: it refuses pre-existing rings in its namespace
+ * and signals readiness with --ready PATH. It opens
  * each component's ring as soon as that component starts, copies events
  * out every --poll-us microseconds, and on SIGINT or SIGTERM does a final
  * drain, writes a summary (events and drops per component), and removes
@@ -35,6 +34,9 @@
 #include "dlab_ring.h"
 
 #include <dirent.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #include <signal.h>
 
 #define MAX_COMPONENTS 64
@@ -45,7 +47,7 @@
 #else
 #define SHM_DIR "/dev/shm"
 #endif
-#define RING_PREFIX "dlab-"
+static char g_prefix[32];
 
 typedef struct {
     char name[DLAB_COMPONENT_MAX];
@@ -130,24 +132,21 @@ static int add_source(source_t *src, int *nsrc, const char *name)
     return 1;
 }
 
-/* --all: for each ring in the shared-memory folder, either remove it (at
-   start-up: it is left from an earlier run) or start recording it. */
+/* --all: reject pre-existing namespace rings at startup; discover only
+   this session's rings while the recorder runs. */
 static void scan_rings(source_t *src, int *nsrc, int remove_stale, int *full_warned)
 {
     DIR *dir = opendir(SHM_DIR);
-    if (dir == NULL) return;
+    if (dir == NULL) { *full_warned = 1; return; }
     struct dirent *de;
     while ((de = readdir(dir)) != NULL) {
         const char *name = de->d_name;
-        if (strncmp(name, RING_PREFIX, strlen(RING_PREFIX)) != 0) continue;
-        const char *component = name + strlen(RING_PREFIX);
+        if (strncmp(name, g_prefix + 1, strlen(g_prefix + 1)) != 0) continue;
+        const char *component = name + strlen(g_prefix + 1);
         if (*component == '\0' || strlen(component) >= DLAB_COMPONENT_MAX) continue;
         if (remove_stale) {
-            char shm[64];
-            dlab_ring_name(shm, sizeof shm, component);
-            if (dlab_ring_unlink(shm) == 0) {
-                fprintf(stderr, "dlab-recorder: removed a stale ring %s left by an earlier run\n", shm);
-            }
+            fprintf(stderr, "dlab-recorder: ring %s already exists; choose a fresh DLAB_SESSION or clean it after stopping its producer\n", name);
+            *full_warned = 1;
         } else {
             int added = add_source(src, nsrc, component);
             if (added == 1) {
@@ -156,6 +155,50 @@ static void scan_rings(source_t *src, int *nsrc, int remove_stale, int *full_war
                 fprintf(stderr, "dlab-recorder: WARNING: more than %d programs are recording; the rest are not\n",
                         MAX_COMPONENTS);
                 *full_warned = 1;
+            }
+        }
+    }
+    closedir(dir);
+}
+
+/* Explicit component lists cannot silently ignore a second producer whose
+   colliding component was renamed <component>.<pid>. The producer truncates
+   long component names to make room for that suffix, so match that rule too. */
+static void scan_unlisted_copies(const source_t *src, int nsrc, int *incomplete)
+{
+    DIR *dir = opendir(SHM_DIR);
+    if (dir == NULL) {
+        if (!*incomplete) fprintf(stderr, "dlab-recorder: cannot inspect component rings: %s\n", strerror(errno));
+        *incomplete = 1;
+        return;
+    }
+    struct dirent *de;
+    while ((de = readdir(dir)) != NULL) {
+        const char *name = de->d_name;
+        size_t prefix_len = strlen(g_prefix + 1);
+        if (strncmp(name, g_prefix + 1, prefix_len) != 0) continue;
+        const char *component = name + prefix_len;
+        if (!*component || strlen(component) >= DLAB_COMPONENT_MAX) continue;
+        int listed = 0;
+        for (int i = 0; i < nsrc; i++) {
+            if (strcmp(component, src[i].name) == 0) { listed = 1; break; }
+        }
+        if (listed) continue;
+        const char *dot = strrchr(component, '.');
+        if (!dot || !dot[1]) continue;
+        const char *digit = dot + 1;
+        while (*digit >= '0' && *digit <= '9') digit++;
+        if (*digit) continue;
+        size_t suffix_len = strlen(dot);
+        if (suffix_len >= DLAB_COMPONENT_MAX) continue;
+        for (int i = 0; i < nsrc; i++) {
+            size_t keep = strlen(src[i].name);
+            if (keep > DLAB_COMPONENT_MAX - 1 - suffix_len)
+                keep = DLAB_COMPONENT_MAX - 1 - suffix_len;
+            if ((size_t)(dot - component) == keep && strncmp(component, src[i].name, keep) == 0) {
+                if (!*incomplete) fprintf(stderr, "dlab-recorder: unlisted duplicate producer %s; recording incomplete\n", component);
+                *incomplete = 1;
+                break;
             }
         }
     }
@@ -174,6 +217,24 @@ int main(int argc, char **argv)
     const char *ready   = dlab_arg(argc, argv, "--ready", NULL);
     int discover        = dlab_flag(argc, argv, "--all");
     int full_warned     = 0;
+    if (dlab_ring_prefix(g_prefix, sizeof g_prefix) != 0) {
+        fprintf(stderr, "dlab-recorder: invalid DLAB_SESSION (use 1..16 letters, digits or underscores)\n");
+        return EXIT_FAILURE;
+    }
+    /* Hold an advisory lock for the lifetime of the recorder. The lock file
+       is never unlinked: a crashed recorder releases its lock automatically. */
+    char lock_path[80];
+    snprintf(lock_path, sizeof lock_path, "/tmp/%srecorder.lock", g_prefix + 1);
+    int lock_fd = open(lock_path, O_CREAT | O_RDWR, 0600);
+    if (lock_fd == -1) { perror("dlab-recorder: session lock"); return EXIT_FAILURE; }
+    struct flock lock = {0};
+    lock.l_type = F_WRLCK;
+    lock.l_whence = SEEK_SET;
+    if (fcntl(lock_fd, F_SETLK, &lock) == -1) {
+        fprintf(stderr, "dlab-recorder: session already in use or cannot be locked\n");
+        close(lock_fd);
+        return EXIT_FAILURE;
+    }
 
     source_t src[MAX_COMPONENTS];
     int nsrc = 0;
@@ -206,13 +267,23 @@ int main(int argc, char **argv)
     }
     if (discover) {
         scan_rings(src, &nsrc, 1, &full_warned);
+        if (full_warned) return EXIT_FAILURE;
+    } else {
+        scan_unlisted_copies(src, nsrc, &full_warned);
+        if (full_warned) return EXIT_FAILURE;
     }
 
-    /* A ring left by an earlier run (its recorder was killed, say) would look
-       valid; attaching to it would record stale events and miss the new run. */
+    /* Never unlink an existing ring: the writer may still be alive. */
     for (int i = 0; i < nsrc; i++) {
-        if (dlab_ring_unlink(src[i].shm) == 0) {
-            fprintf(stderr, "dlab-recorder: removed a stale ring %s left by an earlier run\n", src[i].shm);
+        int fd = shm_open(src[i].shm, O_RDONLY, 0);
+        if (fd >= 0) {
+            close(fd);
+            fprintf(stderr, "dlab-recorder: ring %s already exists; choose a fresh DLAB_SESSION\n", src[i].shm);
+            return EXIT_FAILURE;
+        }
+        if (errno != ENOENT) {
+            fprintf(stderr, "dlab-recorder: cannot inspect ring %s: %s\n", src[i].shm, strerror(errno));
+            return EXIT_FAILURE;
         }
     }
 
@@ -221,9 +292,38 @@ int main(int argc, char **argv)
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 
-    FILE *out = fopen(outpath, "w");
+    /* Lock regular output files before truncating them: two sessions must
+       not silently overwrite or interleave each other's recording. */
+    int output_fd = open(outpath, O_WRONLY | O_CREAT, 0666);
+    if (output_fd < 0) {
+        fprintf(stderr, "dlab-recorder: cannot write %s: %s\n", outpath, strerror(errno));
+        return EXIT_FAILURE;
+    }
+    struct stat output_stat;
+    if (fstat(output_fd, &output_stat) == -1) {
+        fprintf(stderr, "dlab-recorder: cannot inspect %s: %s\n", outpath, strerror(errno));
+        close(output_fd);
+        return EXIT_FAILURE;
+    }
+    if (S_ISREG(output_stat.st_mode)) {
+        struct flock output_lock = {0};
+        output_lock.l_type = F_WRLCK;
+        output_lock.l_whence = SEEK_SET;
+        if (fcntl(output_fd, F_SETLK, &output_lock) == -1) {
+            fprintf(stderr, "dlab-recorder: output %s is already in use or cannot be locked\n", outpath);
+            close(output_fd);
+            return EXIT_FAILURE;
+        }
+        if (ftruncate(output_fd, 0) == -1) {
+            fprintf(stderr, "dlab-recorder: cannot truncate %s: %s\n", outpath, strerror(errno));
+            close(output_fd);
+            return EXIT_FAILURE;
+        }
+    }
+    FILE *out = fdopen(output_fd, "w");
     if (out == NULL) {
         fprintf(stderr, "dlab-recorder: cannot write %s: %s\n", outpath, strerror(errno));
+        close(output_fd);
         return EXIT_FAILURE;
     }
     fputs("{\"meta\":{\"kind\":\"recording\",\"version\":2,\"label\":", out);
@@ -250,8 +350,9 @@ int main(int argc, char **argv)
     struct timespec nap = { 0, (long)poll_us * 1000L };
     int scan_every = poll_us >= 50000 ? 1 : 50000 / poll_us;   /* look for new programs about every 50 ms */
     for (int round = 0; !g_stop; round++) {
-        if (discover && round % scan_every == 0) {
-            scan_rings(src, &nsrc, 0, &full_warned);
+        if (round % scan_every == 0) {
+            if (discover) scan_rings(src, &nsrc, 0, &full_warned);
+            else scan_unlisted_copies(src, nsrc, &full_warned);
         }
         for (int i = 0; i < nsrc; i++) {
             drain(out, &src[i]);
@@ -260,6 +361,8 @@ int main(int argc, char **argv)
     }
     if (discover) {
         scan_rings(src, &nsrc, 0, &full_warned);   /* a program that started and ended since the last look */
+    } else {
+        scan_unlisted_copies(src, nsrc, &full_warned);
     }
 
     /* Final drain: give in-flight writes one more poll to publish. */
@@ -271,9 +374,14 @@ int main(int argc, char **argv)
     }
 
     uint64_t total = 0, dropped_total = 0, unread_total = 0;
+    int missing_components = discover && nsrc == 0;
     fprintf(out, "{\"summary\":{");
     for (int i = 0; i < nsrc; i++) {
         uint64_t dropped = 0, unread = 0;
+        if (src[i].ring == NULL || src[i].events == 0) {
+            fprintf(stderr, "dlab-recorder: component %s has no captured events\n", src[i].name);
+            missing_components = 1;
+        }
         if (src[i].ring != NULL) {
             dropped = atomic_load(&src[i].ring->dropped);
             unread = atomic_load(&src[i].ring->head) - atomic_load(&src[i].ring->tail);
@@ -290,15 +398,23 @@ int main(int argc, char **argv)
             dlab_ring_unlink(src[i].shm);
         }
     }
+    if (full_warned) {
+        /* A failed discovery pass or too many components means data may be
+           missing even if each attached ring reports no drops. The reserved
+           summary name exceeds the maximum legal component name. */
+        if (nsrc) fputc(',', out);
+        fputs("\"__dlab_recorder_discovery_incomplete__\":{\"events\":0,\"dropped\":0,\"unread\":0,\"opened\":false}", out);
+    }
     fprintf(out, "}}\n");
     int write_failed = dlab_close_output(out, "dlab-recorder", outpath) != 0;
     fprintf(stderr, "dlab-recorder: %" PRIu64 " events, %" PRIu64 " dropped, %" PRIu64 " unread -> %s\n",
             total, dropped_total, unread_total, outpath);
+    if (missing_components) fprintf(stderr, "dlab-recorder: recording incomplete: expected or discovered components have no events\n");
     if (ready != NULL) {
         unlink(ready);
     }
     if (write_failed) {
         return 4;
     }
-    return dropped_total || unread_total ? 3 : EXIT_SUCCESS;   /* exit 3 flags a lossy recording */
+    return dropped_total || unread_total || full_warned || missing_components ? 3 : EXIT_SUCCESS;
 }

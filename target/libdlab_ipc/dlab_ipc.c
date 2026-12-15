@@ -2,7 +2,7 @@
  * dlab_ipc.c - recording wrappers for QNX message passing. See dlab_ipc.h.
  *
  * Hot path: one branch when recording is off; when on, a ClockCycles()
- * read, a copy of at most DLAB_PAYLOAD_MAX bytes and a lock-free ring
+ * read, a bounded payload copy and a lock-free ring
  * push. No system calls, no locks, no allocation.
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -97,17 +97,17 @@ int dlab_rec_init(const char *component)
         slots = (uint32_t)atoi(env_slots);
     }
     slots = dlab_ring_capacity(slots);
-    /* A second running copy of the same program must not take over the first
-       one's ring: its events would be lost while the recording still looked
-       complete. The recorder clears rings left by earlier runs before anything
-       starts, so a ring already there belongs to a running copy, and this one
-       records as <component>.<pid> instead (dlab-recorder --all finds it). */
+    /* Ring creation uses O_EXCL: competing producers can never unlink or
+       replace one another's rings. */
     char name[DLAB_COMPONENT_MAX];
     snprintf(name, sizeof name, "%s", component);
     dlab_ring_name(g_name, sizeof g_name, name);
-    int fd = shm_open(g_name, O_RDONLY, 0);
-    if (fd != -1) {
-        close(fd);
+    if (!g_name[0]) {
+        fprintf(stderr, "dlab: invalid DLAB_SESSION (use 1..16 letters, digits or underscores)\n");
+        return -1;
+    }
+    g_ring = dlab_ring_create_shm_capture(g_name, slots, name, SYSPAGE_ENTRY(qtime)->cycles_per_sec, (uint32_t)g_capture);
+    if (g_ring == NULL && errno == EEXIST) {
         char pid[16];
         size_t n = (size_t)snprintf(pid, sizeof pid, ".%d", (int)getpid());
         size_t keep = strlen(name);
@@ -115,8 +115,8 @@ int dlab_rec_init(const char *component)
         memcpy(name + keep, pid, n + 1);
         dlab_ring_name(g_name, sizeof g_name, name);
         fprintf(stderr, "dlab: another %s is already recording; this copy records as %s\n", component, name);
+        g_ring = dlab_ring_create_shm_capture(g_name, slots, name, SYSPAGE_ENTRY(qtime)->cycles_per_sec, (uint32_t)g_capture);
     }
-    g_ring = dlab_ring_create_shm_capture(g_name, slots, name, SYSPAGE_ENTRY(qtime)->cycles_per_sec, (uint32_t)g_capture);
     if (g_ring == NULL) {
         fprintf(stderr, "dlab: cannot create recording ring %s: %s\n", g_name, strerror(errno));
         return -1;
@@ -140,7 +140,7 @@ void dlab_rec_close(void)
     g_ring = NULL;
 }
 
-/* Record one event: `n` bytes at `data` (at most DLAB_PAYLOAD_MAX are kept) of a
+/* Record one event: `n` bytes at `data`, limited by the event's capture policy, of a
    message whose full length is `full`. */
 static inline void rec_parts(uint16_t kind, int64_t id, int64_t status, const void *data, size_t n, size_t full)
 {
@@ -148,7 +148,7 @@ static inline void rec_parts(uint16_t kind, int64_t id, int64_t status, const vo
     dlab_event_t ev = {0};
     ev.sender_priority = -1;
     ev.sender_policy = -1;
-    size_t limit = kind == DLAB_EV_SEND ? g_capture : DLAB_PAYLOAD_MAX;
+    size_t limit = (kind == DLAB_EV_SEND || kind == DLAB_EV_REPLY) ? g_capture : DLAB_PAYLOAD_MAX;
     if (kind == DLAB_EV_SEND && g_extended) {
         int policy;
         struct sched_param param;
@@ -370,8 +370,8 @@ int dlab_MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *
 int dlab_MsgReplyv(rcvid_t rcvid, long status, const struct iovec *iov, size_t parts)
 {
     if (g_on) {
-        unsigned char buf[DLAB_PAYLOAD_MAX];
-        size_t n, total = gather(iov, parts, buf, sizeof buf, &n);
+        unsigned char buf[DLAB_CAPTURE_MAX];
+        size_t n, total = gather(iov, parts, buf, g_capture, &n);
         rec_parts(DLAB_EV_REPLY, (int64_t)rcvid, status, buf, n, total);
     }
     return REAL_MsgReplyv(rcvid, status, iov, parts);

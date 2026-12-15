@@ -1,0 +1,66 @@
+{
+  "kind": "recording-overhead-observation",
+  "version": 1,
+  "source": "qnx-target",
+  "application": "e-stop fixed-priority, 1000 trials, 10ms period, seed 42; preload capture",
+  "target": "QNX 8.0.0 x86_64 QEMU/KVM; see target.txt",
+  "revision": "working-tree target source sha256 manifest 446c50c764c8b62b9f9a08cfc7cc4da6d077e8ccb3b7688a7dfc9a67ec6cce48",
+  "deadline_us": 5000.0,
+  "pairs": [
+    {
+      "order": "baseline-first",
+      "baseline": {
+        "samples": 1000,
+        "late": 3,
+        "p50_us": 517.752602576914,
+        "p99_us": 1665.4583028399445,
+        "p99_minus_p50_us": 1147.7057002630304,
+        "max_us": 6573.654059284557
+      },
+      "recorded": {
+        "samples": 1000,
+        "late": 3,
+        "p50_us": 515.2459129206502,
+        "p99_us": 757.4670094135378,
+        "p99_minus_p50_us": 242.22109649288757,
+        "max_us": 6577.949115437377
+      },
+      "delta_p50_us": -2.506689656263802,
+      "delta_p99_us": -907.9912934264067,
+      "evidence": {
+        "baseline": "block-1-baseline.jsonl",
+        "recorded": "block-1-recorded.jsonl",
+        "recording": "block-1-recording.dlr"
+      }
+    },
+    {
+      "order": "recorded-first",
+      "baseline": {
+        "samples": 1000,
+        "late": 2,
+        "p50_us": 545.6733530121137,
+        "p99_us": 653.7323946696923,
+        "p99_minus_p50_us": 108.05904165757863,
+        "max_us": 6563.350298240198
+      },
+      "recorded": {
+        "samples": 1000,
+        "late": 2,
+        "p50_us": 558.3576035973626,
+        "p99_us": 1575.69002858509,
+        "p99_minus_p50_us": 1017.3324249877273,
+        "max_us": 6579.733229703813
+      },
+      "delta_p50_us": 12.684250585248947,
+      "delta_p99_us": 921.9576339153977,
+      "evidence": {
+        "baseline": "block-2-baseline.jsonl",
+        "recorded": "block-2-recorded.jsonl",
+        "recording": "block-2-recording.dlr"
+      }
+    }
+  ],
+  "median_delta_p50_us": 5.088780464492572,
+  "median_delta_p99_us": 6.983170244495454,
+  "interpretation": "Observed differences for the supplied runs, not a general or causal overhead estimate."
+}

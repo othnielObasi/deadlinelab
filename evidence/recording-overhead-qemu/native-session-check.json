@@ -1,0 +1,18 @@
+{
+  "source": "qnx-target",
+  "target": "QNX 8.0 x86_64 QEMU/KVM",
+  "sessions": 2,
+  "same_session_rejected": true,
+  "same_output_rejected": true,
+  "empty_discovery_rejected": true,
+  "missing_expected_component_rejected": true,
+  "server_reply_payload_bytes": [
+    100,
+    100
+  ],
+  "sender_reply_capture_bytes": 48,
+  "recordings": [
+    "native-a.dlr",
+    "native-b.dlr"
+  ]
+}

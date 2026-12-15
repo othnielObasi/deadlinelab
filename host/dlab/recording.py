@@ -287,6 +287,8 @@ def inspect(rec: Recording) -> RecordingReport:
         problems.append("The last line was cut off: the recorder stopped while writing.")
     if rec.summary is None:
         problems.append("No summary line: the recorder did not finish cleanly, so events may be missing.")
+    if not rec.events:
+        problems.append("The recording contains no events, so completeness cannot be established.")
     reports: dict[str, ComponentReport] = {}
     # --all recordings list no components up front: use what the summary and events show.
     declared = set(rec.meta.get("components") or [])
@@ -307,6 +309,8 @@ def inspect(rec: Recording) -> RecordingReport:
             problems.append(f"{name}: {unread} events were claimed but never finished (was it killed mid-write?)")
         if rec.summary is not None and not info.get("opened", bool(evs)):
             problems.append(f"{name}: never recorded (did it start with DLAB_RECORD=1?)")
+        elif rec.summary is not None and not evs:
+            problems.append(f"{name}: opened but no events were captured; completeness cannot be established")
         if dropped:
             problems.append(f"{name}: {dropped} events dropped because its ring was full")
         if gaps:

@@ -1,6 +1,11 @@
 """Offline replay observation comparison; not a native evidence gate."""
 from dataclasses import dataclass
 from collections.abc import Mapping, Sequence
+import re
+
+class InvalidPayloadError(ValueError):
+    """A plan contains an invalid encoded payload."""
+
 
 @dataclass(frozen=True)
 class Fidelity:
@@ -32,6 +37,11 @@ def compare_observations(plan: Mapping, observations: Sequence[Mapping], *, tole
             return None
         return (component, *identity)
 
+    def valid_hex(value):
+        # Match the native executor's canonical byte encoding and payload limit.
+        return (isinstance(value, str) and len(value) <= 2048
+                and re.fullmatch(r'(?:[0-9a-f]{2})*', value) is not None)
+
     expected = {}
     for op in operations:
         k = key(op)
@@ -41,9 +51,11 @@ def compare_observations(plan: Mapping, observations: Sequence[Mapping], *, tole
             raise ValueError('duplicate planned operation')
         if (any(type(op.get(field)) is not int or op[field] < 0 for field in ('offset_ns', 'duration_ns'))
                 or type(op.get('expected_status')) is not int
-                or any(not isinstance(op.get(field), str) for field in ('payload_hex', 'destination'))):
+                or not isinstance(op.get('destination'), str) or not op['destination']):
             raise ValueError(f'{k}: invalid planned operation')
-        if 'expected_response_hex' in op and not isinstance(op['expected_response_hex'], str):
+        if not valid_hex(op.get('payload_hex')):
+            raise InvalidPayloadError(f'{k}: invalid planned payload')
+        if 'expected_response_hex' in op and not valid_hex(op['expected_response_hex']):
             raise ValueError(f'{k}: invalid response expectation')
         if 'expected_state' in op and (type(op['expected_state']) is not int or op['expected_state'] < 0):
             raise ValueError(f'{k}: invalid state expectation')

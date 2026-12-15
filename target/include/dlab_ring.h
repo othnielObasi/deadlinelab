@@ -47,7 +47,7 @@ typedef struct {
     uint32_t pid;
     uint32_t tid;
     uint16_t kind;       /* enum dlab_ev_kind */
-    uint16_t len;        /* payload bytes kept, at most DLAB_PAYLOAD_MAX */
+    uint16_t len;        /* payload bytes kept, up to the configured capture capacity */
     uint32_t full_len;   /* message length before truncation */
     int64_t  id;         /* coid (send, pulse), chid (receive), rcvid (reply), code (mark) */
     int64_t  status;     /* return value, reply status, pulse priority or mark value */
@@ -100,6 +100,7 @@ void dlab_ring_close(dlab_ring_t *r);
 int  dlab_ring_unlink(const char *name);
 
 /* Shared-memory name for a component: "/dlab-<component>". */
+int dlab_ring_prefix(char *buf, size_t len);
 void dlab_ring_name(char *buf, size_t len, const char *component);
 
 #endif /* DLAB_RING_H */

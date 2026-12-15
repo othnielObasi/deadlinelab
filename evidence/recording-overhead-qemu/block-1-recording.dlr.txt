@@ -1,0 +1,130 @@
+A readable view of evidence/recording-overhead-qemu/block-1-recording.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/recording-overhead-qemu/block-1-recording.dlr --events 80
+  dlab deadlines --suggest evidence/recording-overhead-qemu/block-1-recording.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+
+
+Recording preload-estop-fixed: 12288 events, 0 trials marked
+  estop-actuator         2222 events  dropped 0  gaps 0  over 10100 ms  (attach 2, receive 1001, reply 1001, send 109, send_done 109)
+  estop-controller       6037 events  dropped 0  gaps 0  over 10094 ms  (attach 5, receive 1001, reply 1001, send 2015, send_done 2015)
+  estop-sensor           2014 events  dropped 0  gaps 0  over 10091 ms  (attach 2, send 1006, send_done 1006)
+  log-server             2015 events  dropped 0  gaps 0  over 10101 ms  (attach 1, receive 1001, reply 1001, send 6, send_done 6)
+Complete: no drops, no gaps.
+
+First 80 of 12,288 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+       0.000  log-server            1  send      0x0100     61  connect fd 0x40000000
+       0.010  log-server            1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       0.012  log-server            1  attach         -     20  mark 3
+       0.012  log-server            1  send      0x0100     64  connect fd 3
+       0.055  log-server            1  send_done      -   1556  reply on connection 3, status 0
+       0.076  log-server            1  send      0x0102     28  write fd 3
+       0.119  log-server            1  send_done      -      0  reply on connection 3, status 12
+       0.120  log-server            1  send      0x0116      4  close fd 3
+       0.130  log-server            1  send_done      -      0  reply on connection 3, status 0
+       0.135  log-server            1  send      0x0102     98  write fd 2
+       0.193  log-server            1  send_done      -      0  reply on connection 2, status 82
+       6.284  estop-actuator        1  send      0x0100     59  connect fd 0x40000000
+       6.288  estop-actuator        1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       6.290  estop-actuator        1  attach         -     20  mark 3
+       6.290  estop-actuator        1  send      0x0100     62  connect fd 3
+       6.327  estop-actuator        1  send_done      -   1556  reply on connection 3, status 0
+       6.338  estop-actuator        1  send      0x0102     28  write fd 3
+       6.362  estop-actuator        1  send_done      -      0  reply on connection 3, status 12
+       6.362  estop-actuator        1  send      0x0116      4  close fd 3
+       6.366  estop-actuator        1  send_done      -      0  reply on connection 3, status 0
+       6.475  estop-controller      1  send      0x0100     61  connect fd 0x40000000
+       6.495  estop-controller      1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       6.496  estop-controller      1  attach         -     20  mark 3
+       6.496  estop-controller      1  send      0x0100     64  connect fd 3
+       6.521  estop-controller      1  send_done      -   1556  reply on connection 3, status 0
+       6.531  estop-controller      1  send      0x0102     28  write fd 3
+       6.547  estop-controller      1  send_done      -      0  reply on connection 3, status 12
+       6.547  estop-controller      1  send      0x0116      4  close fd 3
+       6.551  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+       6.553  estop-controller      1  send      0x0100     61  connect fd 0x40000000
+       6.557  estop-controller      1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       6.558  estop-controller      1  attach         -     20  mark 3
+       6.558  estop-controller      1  send      0x0100     64  connect fd 3
+       6.569  estop-controller      1  send_done      -   1556  reply on connection 3, status 0
+       6.576  estop-controller      1  send      0x0101     16  read fd 3
+       6.580  estop-controller      1  send_done      -   1024  reply on connection 3, status 12
+       6.583  estop-controller      1  send      0x0116      4  close fd 3
+       6.589  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+       6.592  estop-controller      1  attach         -     20  mark 1073741825
+       6.593  estop-controller      1  send      0x0100     59  connect fd 0x40000000
+       6.596  estop-controller      1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       6.597  estop-controller      1  attach         -     20  mark 3
+       6.597  estop-controller      1  send      0x0100     62  connect fd 3
+       6.606  estop-controller      1  send_done      -   1556  reply on connection 3, status 0
+       6.611  estop-controller      1  send      0x0101     16  read fd 3
+       6.614  estop-controller      1  send_done      -   1024  reply on connection 3, status 12
+       6.616  estop-controller      1  send      0x0116      4  close fd 3
+       6.621  estop-controller      1  send_done      -      0  reply on connection 3, status 0
+       6.623  estop-controller      1  attach         -     20  mark 1073741826
+       9.286  estop-sensor          1  send      0x0100     61  connect fd 0x40000000
+       9.291  estop-sensor          1  send_done      -   1556  reply on connection 0x40000000, status 0x800b0000
+       9.292  estop-sensor          1  attach         -     20  mark 3
+       9.292  estop-sensor          1  send      0x0100     64  connect fd 3
+       9.311  estop-sensor          1  send_done      -   1556  reply on connection 3, status 0
+       9.319  estop-sensor          1  send      0x0101     16  read fd 3
+       9.323  estop-sensor          1  send_done      -   1024  reply on connection 3, status 12
+       9.326  estop-sensor          1  send      0x0116      4  close fd 3
+       9.333  estop-sensor          1  send_done      -      0  reply on connection 3, status 0
+       9.350  estop-sensor          1  attach         -     20  mark 1073741825
+     110.063  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     110.067  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     110.067  estop-controller      1  reply          -      0  replied, rcvid 0x4000000100000001
+     110.068  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     110.069  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     110.076  log-server            1  receive   0x1002     16  message received, rcvid 1
+     110.277  log-server            1  reply          -      0  replied, rcvid 0x4000000100000001
+     110.278  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     110.579  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+     110.580  estop-actuator        1  receive   0x1003     16  message received, rcvid 1
+     110.580  estop-actuator        1  reply          -      0  replied, rcvid 0x4000000100000001
+     110.582  estop-controller      1  send_done      -      0  reply on connection 0x40000002, status 0
+     120.076  estop-sensor          1  send      0x1001     16  message on connection 0x40000001
+     120.080  estop-controller      1  receive   0x1001     16  message received, rcvid 1
+     120.080  estop-controller      1  reply          -      0  replied, rcvid 0x4001000100000001
+     120.081  estop-controller      1  send      0x1002     16  message on connection 0x40000001
+     120.082  estop-sensor          1  send_done      -      0  reply on connection 0x40000001, status 0
+     120.084  log-server            1  receive   0x1002     16  message received, rcvid 1
+     120.285  log-server            1  reply          -      0  replied, rcvid 0x4001000100000001
+     120.286  estop-controller      1  send_done      -      0  reply on connection 0x40000001, status 0
+     120.586  estop-controller      1  send      0x1003     16  message on connection 0x40000002
+
+Message flows in block-1-recording.dlr, most frequent first. A deadline's start and end
+are usually two of these. 'type' is the message's first 2 bytes (marks: their code);
+'what' names QNX I/O (read, write, devctl...) and the device it went to.
+
+  component                event        type    count  bytes  what
+  estop-actuator           receive    0x1003     1000     16
+  estop-controller         receive    0x1001     1000     16
+  estop-controller         send       0x1002     1000     16
+  estop-controller         send       0x1003     1000     16
+  estop-sensor             send       0x1001     1000     16
+  log-server               receive    0x1002     1000     16
+  estop-actuator           send       0x0102      102     48  write fd 3
+  estop-controller         attach     0x0000        5     20
+  estop-controller         send       0x0116        3      4  close fd 3
+  estop-controller         send       0x0100        3     48  connect
+  estop-controller         send       0x0100        3     48  connect fd 3
+  estop-actuator           attach     0x0000        2     20
+  estop-actuator           send       0x0116        2      4  close fd 3
+  estop-actuator           send       0x0100        2     48  connect
+  estop-actuator           send       0x0100        2     48  connect fd 3
+  estop-controller         send       0x10ff        2     16
+  estop-controller         send       0x0101        2     16  read fd 3
+  estop-sensor             attach     0x0000        2     20
+  log-server               send       0x0102        2     48  write fd 2
+  estop-actuator           receive    0x10ff        1     16
+  estop-actuator           send       0x0102        1     48  write fd 2
+  estop-controller         receive    0x10ff        1     16
+  estop-controller         send       0x0102        1     48  write fd 2
+  estop-controller         send       0x0102        1     28  write fd 3
+  estop-sensor             send       0x10ff        1     16
+  ... and 11 more (--limit)
+
+Next: write deadlines.toml (see docs/YOUR-SYSTEM.md) and run: dlab deadlines deadlines.toml RECORDING

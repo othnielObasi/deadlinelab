@@ -1,0 +1,5 @@
+dlab-record: recording to /tmp/dlab-overhead-run.0AVW16/wrapper-missing.dlr; running: true
+dlab-recorder: component missing_probe has no captured events
+dlab-recorder: 0 events, 0 dropped, 0 unread -> /tmp/dlab-overhead-run.0AVW16/wrapper-missing.dlr
+dlab-recorder: recording incomplete: expected or discovered components have no events
+dlab-record: WARNING: the recording is incomplete (dlab-recorder exit 3); see dlab inspect-recording

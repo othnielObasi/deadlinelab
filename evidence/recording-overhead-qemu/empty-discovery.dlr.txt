@@ -1,0 +1,15 @@
+A readable view of evidence/recording-overhead-qemu/empty-discovery.dlr, made from the recording by scripts/readable-recordings.py:
+  dlab inspect-recording evidence/recording-overhead-qemu/empty-discovery.dlr --events 80
+  dlab deadlines --suggest evidence/recording-overhead-qemu/empty-discovery.dlr
+The recording itself holds every event, with the first bytes of each message.
+
+
+
+Recording unlabelled: 0 events, 0 trials marked
+Incomplete:
+  - The recording contains no events, so completeness cannot be established.
+
+First 0 of 0 events, in time order (ms from the first event):
+     time ms  component           tid  event       type  bytes  what
+
+The recording has no messages. Was recording on (DLAB_RECORD=1, or the preload library)?

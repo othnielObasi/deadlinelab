@@ -129,6 +129,12 @@ def _compile_operations(operations, services, expectations):
         if key not in expectations:
             raise ValueError(f'{key}: missing response/state expectation')
         response, state = expectations.pop(key)
+        # A plan may bind independent expected observations. Never replace those
+        # with conflicting stand-in configuration expectations: that would
+        # make the fidelity check validate a different experiment.
+        if ('expected_response_hex' in op and op['expected_response_hex'] != response
+                or 'expected_state' in op and op['expected_state'] != state):
+            raise ValueError(f'{key}: response/state expectation conflicts with plan')
         fidelity_ops.append(dict(op, expected_response_hex=response, expected_state=state))
     if expectations or used_services != services.keys() or len(senders) > MAX_PEERS:
         raise ValueError('stand-ins and expectations must exactly cover the plan, with at most eight senders')
